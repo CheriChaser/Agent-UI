@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire, registerHooks } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -94,6 +95,27 @@ test('themed brand marks retain local gradient references, path geometry and bit
   assert.match(AGENT_BRAND_MARKS.codex, /fill="var\(--background\)"/)
   assert.equal(agentBrandTone(4), 'var(--chart-4)')
   assert.equal(agentBrandTone(NaN), 'var(--chart-1)')
+})
+
+test('session search forwards optional highlights and open actions under exactOptionalPropertyTypes', () => {
+  const root = fileURLToPath(new URL('../', import.meta.url))
+  const file = fileURLToPath(new URL('../registry/blocks/session/session-search.tsx', import.meta.url))
+  const config = ts.readConfigFile(`${root}/tsconfig.json`, ts.sys.readFile)
+  const { options } = ts.parseJsonConfigFileContent(config.config, ts.sys, root, { exactOptionalPropertyTypes: true })
+  const program = ts.createProgram([file], options)
+  const source = program.getSourceFile(file)
+  assert.ok(source)
+  assert.deepEqual(program.getSemanticDiagnostics(source).map(d => ts.flattenDiagnosticMessageText(d.messageText, '\n')), [])
+
+  const { SessionSearch } = require('../registry/blocks/session/session-search.tsx')
+  const hit = { sessionId: 'one', title: '历史讨论', snippet: '一处命中', role: 'user' }
+  const props = { query: '命中', onQueryChange() {} }
+  const readOnly = render(SessionSearch, { ...props, results: [hit] })
+  assert.match(readOnly, /一处命中/)
+  assert.doesNotMatch(readOnly, /<mark|aria-label="打开会话/)
+  const interactive = render(SessionSearch, { ...props, results: [{ ...hit, match: { start: 2, length: 2 } }], onOpenSession() {} })
+  assert.match(interactive, /<mark[^>]*>命中<\/mark>/)
+  assert.match(interactive, /aria-label="打开会话 历史讨论"/)
 })
 
 test('unknown and archive statuses are not presented as idle or running', () => {
