@@ -13,25 +13,25 @@
       }
     },
     "placements": {
-      "total": 178,
-      "uniqueAssets": 177,
+      "total": 179,
+      "uniqueAssets": 178,
       "bySurface": {
         "batch": 72,
-        "page": 106
+        "page": 107
       }
     },
     "coverage": {
-      "previewed": 177,
+      "previewed": 178,
       "internal": 124,
-      "leaf": 10,
+      "leaf": 9,
       "theme": 8
     }
   },
   "coverageByType": {
     "registry:block": {
-      "previewed": 75,
+      "previewed": 76,
       "internal": 80,
-      "leaf": 7,
+      "leaf": 6,
       "theme": 0
     },
     "registry:hook": {
@@ -84,6 +84,7 @@
         "block-paper-detail-drawer",
         "block-agent-workspace",
         "block-research-workbench",
+        "block-topic-create-wizard",
         "block-composer-takeovers",
         "block-agent-chat-thread",
         "block-composer-panel",
@@ -2683,6 +2684,7 @@
       "dependencies": [
         "block-research-types",
         "popover",
+        "tooltip",
         "utils"
       ]
     },
@@ -3287,17 +3289,19 @@
       "description": "新建课题向导：命名、可选资料目录与旧会话，整理期间停留在对话框内，随后变成可编辑的问题卡（课题名 / 核心问题 / 研究目标 / 研究对象），保存后才创建课题与根问题。",
       "path": "registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard.tsx",
       "pathExists": true,
-      "coverage": "leaf",
-      "placements": [],
+      "coverage": "previewed",
+      "placements": [
+        "block-topic-create-wizard"
+      ],
       "dependencies": [
         "block-topic-create-wizard-data",
         "button",
         "chip",
         "dialog",
+        "empty",
         "field",
         "input",
         "progress",
-        "spinner",
         "textarea",
         "utils"
       ]
@@ -5621,7 +5625,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 304
+      "line": 346
     },
     {
       "id": "block-settings-modal",
@@ -5630,7 +5634,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 322
+      "line": 364
     },
     {
       "id": "block-upload-documents",
@@ -5639,7 +5643,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 338
+      "line": 380
     },
     {
       "id": "block-sign-in-showcase",
@@ -5648,7 +5652,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 354
+      "line": 396
     },
     {
       "id": "block-kpi-row",
@@ -5657,7 +5661,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 549
+      "line": 591
     },
     {
       "id": "block-investigation-panel",
@@ -5666,7 +5670,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 572
+      "line": 614
     },
     {
       "id": "block-research-question-canvas",
@@ -5675,7 +5679,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 588
+      "line": 630
     },
     {
       "id": "block-research-agent-hub",
@@ -5684,7 +5688,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 606
+      "line": 648
     },
     {
       "id": "block-auth-card",
@@ -5693,7 +5697,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 612
+      "line": 654
     },
     {
       "id": "block-tex-visual",
@@ -5702,7 +5706,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 634
+      "line": 676
     },
     {
       "id": "block-paper-detail-drawer",
@@ -5711,7 +5715,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 657
+      "line": 699
     },
     {
       "id": "block-agent-workspace",
@@ -5720,7 +5724,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 683
+      "line": 725
     },
     {
       "id": "block-research-workbench",
@@ -5729,7 +5733,16 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 714
+      "line": 756
+    },
+    {
+      "id": "block-topic-create-wizard",
+      "asset": "block-topic-create-wizard",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 775
     },
     {
       "id": "block-composer-takeovers",
@@ -5738,7 +5751,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 733
+      "line": 792
     },
     {
       "id": "block-agent-chat-thread",
@@ -5747,7 +5760,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 750
+      "line": 809
     },
     {
       "id": "block-composer-panel",
@@ -5756,7 +5769,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 774
+      "line": 833
     },
     {
       "id": "block-ai-profile",
@@ -5765,7 +5778,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 802
+      "line": 861
     },
     {
       "id": "block-agent-creator",
@@ -5774,7 +5787,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 823
+      "line": 882
     },
     {
       "id": "block-agent-limits-card",
@@ -5783,7 +5796,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 842
+      "line": 901
     },
     {
       "id": "block-agent-progress",
@@ -5792,7 +5805,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 867
+      "line": 926
     },
     {
       "id": "single-canvas-question-node",
@@ -7234,7 +7247,6 @@
     "block-research-profile": "研究者档案页，仅源码",
     "block-research-run-log": "运行日志页，仅源码",
     "block-skill-detail-dialog": "技能详情弹窗，仅源码",
-    "block-topic-create-wizard": "新建课题向导，暂未接入上游独立展位",
     "block-topic-list": "课题列表，暂未接入上游独立展位",
     "block-topic-session-library": "课题会话库，暂未接入上游独立展位"
   }

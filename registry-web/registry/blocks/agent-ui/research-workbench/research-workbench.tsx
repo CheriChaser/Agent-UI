@@ -252,6 +252,9 @@ export function ResearchWorkbench({
   colorMode: colorModeProp,
   density: densityProp,
   sidebarMode = "standalone",
+  topicSessionLibrary,
+  onOpenTopics,
+  workspaceHint,
   onScreenChange,
   onActiveAgentChange,
   onTopicChange,
@@ -780,10 +783,23 @@ export function ResearchWorkbench({
     setDockOpen(true)
   }
 
+  function openTopicAction(action: () => void) {
+    setNavOpen(false)
+    action()
+  }
+
   const sidebar = (
     <ResearchSidebar
       ingest={libraryData?.ingest}
-      collapsed={sidebarCollapsed && !narrow}
+      collapsed={sidebarCollapsed && (!narrow || (split && !!topicSessionLibrary))}
+      {...(topicSessionLibrary ? {
+        topicSessionLibrary: {
+          ...topicSessionLibrary,
+          onOpen: () => openTopicAction(topicSessionLibrary.onOpen),
+        },
+      } : {})}
+      {...(onOpenTopics ? { onOpenTopics: () => openTopicAction(onOpenTopics) } : {})}
+      {...(workspaceHint ? { workspaceHint } : {})}
       topics={topics}
       {...(topicId !== undefined ? { activeTopicId: topicId } : {})}
       screen={screen}
@@ -804,8 +820,8 @@ export function ResearchWorkbench({
       onOpenAccountModal={(mode) => setAccountModalMode(mode)}
       onExit={() => onExit?.()}
       onToggleSidebar={toggleSidebar}
-      showHeaderToggle={!narrow}
-      hideCollapseButton={inWindowsCaption}
+      showHeaderToggle={!narrow || !!onOpenTopics || !!workspaceHint}
+      hideCollapseButton={inWindowsCaption || narrow}
       {...(onCreateTopic ? { onCreateTopic } : {})}
     />
   )
@@ -1310,7 +1326,22 @@ export function ResearchWorkbench({
 
   const stageInsetClass = inWindowsCaption ? "mt-0" : "mt-2"
 
-  const topbarNode = shellVariant === "unified-host" ? (
+  const topicLibraryOpen = topicSessionLibrary?.active === true && topicSessionLibrary.content != null
+  const topicLibraryLabel = topicSessionLibrary?.label?.trim() || "会话库"
+  const topbarNode = topicLibraryOpen ? (
+    <ResearchTopbar
+      demo={demo}
+      sidebarCollapsed={sidebarCollapsed}
+      showSidebarToggle={sidebarCollapsed && !inWindowsCaption}
+      pageTitle={topicLibraryLabel}
+      detailOpen={false}
+      showDetailToggle={false}
+      onDetailOpenChange={handleDetailToggle}
+      onToggleSidebar={toggleSidebar}
+      onExit={() => onExit?.()}
+      {...(narrow && !split ? { onOpenNavigation: () => setNavOpen(true) } : {})}
+    />
+  ) : shellVariant === "unified-host" ? (
     <ResearchTopbar
       demo={demo}
       sidebarCollapsed={sidebarCollapsed}
@@ -1339,15 +1370,19 @@ export function ResearchWorkbench({
     />
   ) : null
 
+  const stageFrame = cn(
+    "relative flex min-h-0 flex-1 flex-row overflow-hidden border-sidebar-border/80 bg-background",
+    shellVariant === "unified-host"
+      ? cn("rounded-2xl border shadow-xs", !narrow && !sidebarCollapsed ? "mr-2 mb-2 ml-0" : "mx-2 mb-2")
+      : cn("rounded-tl-2xl border-t border-l", stageInsetClass)
+  )
+  // Keep the live conversation subtree stable across topic-library visits. Neither
+  // retained inputs nor the full-width detail/dock are reachable while hidden.
   const stageSurface = (
     <div
       data-slot="research-stage-surface"
-      className={cn(
-        "relative flex min-h-0 flex-1 flex-row overflow-hidden border-sidebar-border/80 bg-background",
-        shellVariant === "unified-host"
-          ? cn("rounded-2xl border shadow-xs", !narrow && !sidebarCollapsed ? "mr-2 mb-2 ml-0" : "mx-2 mb-2")
-          : cn("rounded-tl-2xl border-t border-l", stageInsetClass)
-      )}
+      {...(topicLibraryOpen ? { hidden: true, inert: true } : {})}
+      className={cn(stageFrame, topicLibraryOpen && "hidden")}
     >
       <div
         data-slot="research-main-column"
@@ -1455,6 +1490,17 @@ export function ResearchWorkbench({
     </div>
   )
 
+  const topicLibraryStage = topicLibraryOpen ? (
+    <section
+      key={topicId}
+      data-slot="research-topic-session-library"
+      aria-label={topicLibraryLabel}
+      className={cn(stageFrame, "min-w-0 flex-col")}
+    >
+      {topicSessionLibrary.content}
+    </section>
+  ) : null
+
   const settingsModal = (
     <ResearchSettings
       {...(modelSettings !== undefined ? { modelSettings } : {})}
@@ -1528,7 +1574,8 @@ export function ResearchWorkbench({
         style={{ containerType: "size", containerName: "stage" }}
       >
         {topbarNode}
-          {stageSurface}
+        {stageSurface}
+        {topicLibraryStage}
       </div>
       {!hasFullOverlay ? settingsModal : null}
       {!hasFullOverlay ? accountDialogModal : null}
@@ -1619,6 +1666,7 @@ export function ResearchWorkbench({
         >
           {topbarNode}
           {stageSurface}
+          {topicLibraryStage}
         </div>
         {navOpen && narrow ? (
           <div className="absolute inset-0 z-30 flex bg-foreground/30 backdrop-blur-xs">

@@ -9,6 +9,7 @@ import {
   FlaskConicalIcon,
   ImagesIcon,
   LogOutIcon,
+  MessagesSquareIcon,
   MessageSquareIcon,
   MoonIcon,
   MoreHorizontalIcon,
@@ -27,6 +28,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/registry/ui/popover"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/registry/ui/tooltip"
 
 import type {
   ResearchScreen,
@@ -67,8 +69,109 @@ function formatSidebarYuan(microCny: number | undefined | null): string {
   return `¥${(value / 1_000_000).toFixed(2)}`
 }
 
+function WorkspaceBrand({
+  collapsed,
+  onOpenTopics,
+  workspaceHint,
+}: Pick<ResearchSidebarProps, "collapsed" | "onOpenTopics" | "workspaceHint">) {
+  const content = (
+    <>
+      <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-2xs">
+        <FlaskConicalIcon className="size-3.5" />
+      </span>
+      {!collapsed && <span className="truncate">科研工作台</span>}
+    </>
+  )
+  const classes = "flex min-w-0 items-center gap-2.5 text-sm font-semibold tracking-tight text-sidebar-foreground"
+  const brand = onOpenTopics ? (
+    <button
+      type="button"
+      data-slot="research-sidebar-topics"
+      aria-label="科研工作台，返回全部课题"
+      onClick={onOpenTopics}
+      className={cn(classes, "cursor-pointer rounded-xl outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-sidebar-ring/50")}
+    >
+      {content}
+    </button>
+  ) : (
+    <span className={classes} tabIndex={workspaceHint ? 0 : undefined} aria-label={collapsed ? "科研工作台" : undefined}>
+      {content}
+    </span>
+  )
+  const hint = workspaceHint || (onOpenTopics && "返回全部课题")
+  return hint ? (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>{brand}</TooltipTrigger>
+        <TooltipContent side={collapsed ? "right" : "bottom"} sideOffset={6} className="max-w-xs wrap-anywhere">
+          {hint}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  ) : brand
+}
+
+function NavigationItem({
+  label, icon: Icon, screen, active, collapsed, onOpen, ingest,
+}: {
+  label: string
+  icon: LucideIcon
+  screen?: ResearchScreen
+  active: boolean
+  collapsed: boolean
+  onOpen: () => void
+  ingest?: ResearchSidebarProps["ingest"]
+}) {
+  const progress = screen === "library" && ingest?.running ? `${ingest.done}/${ingest.total}` : null
+  return (
+    <li className="list-none">
+      <button
+        type="button"
+        aria-label={progress ? `${label}，已完成 ${progress}` : label}
+        aria-current={active ? "page" : undefined}
+        title={label}
+        data-slot={screen ? "research-sidebar-item" : "research-sidebar-topic-session-library"}
+        data-screen={screen}
+        data-active={active ? "" : undefined}
+        onClick={onOpen}
+        className={cn(
+          "group flex min-w-0 cursor-pointer items-center gap-2.5 overflow-hidden rounded-xl text-left text-sm outline-none transition-all focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none",
+          collapsed ? "size-9 justify-center" : "h-10 w-full px-2.5",
+          active
+            ? "bg-card/95 font-medium text-card-foreground shadow-xs ring-1 ring-sidebar-border/85 dark:bg-sidebar-accent dark:text-sidebar-accent-foreground"
+            : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
+        )}
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "flex size-6.5 shrink-0 items-center justify-center rounded-lg transition-colors motion-reduce:transition-none",
+            active
+              ? "bg-primary/12 text-primary dark:bg-primary/20"
+              : "bg-sidebar-accent/65 text-muted-foreground group-hover:bg-sidebar-accent group-hover:text-sidebar-foreground"
+          )}
+        >
+          <Icon className="size-4" />
+        </span>
+        {!collapsed && <span className="truncate">{label}</span>}
+        {!collapsed && (progress ? (
+          <span data-slot="ingest-nav-indicator" className="ml-auto flex items-center gap-1 text-xs tabular-nums">
+            <span aria-hidden className="size-3 rounded-full border border-primary border-r-transparent motion-safe:animate-spin" />
+            {progress}
+          </span>
+        ) : active ? (
+          <span aria-hidden className="ml-auto size-1.5 shrink-0 rounded-full bg-primary/80" />
+        ) : null)}
+      </button>
+    </li>
+  )
+}
+
 function ResearchSidebar({
   ingest,
+  topicSessionLibrary,
+  onOpenTopics,
+  workspaceHint,
   collapsed,
   screen,
   userName,
@@ -104,6 +207,38 @@ function ResearchSidebar({
     }
   }
 
+  const brand = (
+    <WorkspaceBrand
+      collapsed={collapsed}
+      {...(onOpenTopics ? { onOpenTopics } : {})}
+      {...(workspaceHint ? { workspaceHint } : {})}
+    />
+  )
+  const navigation = (
+    <ul className={cn("flex w-full min-w-0 flex-col gap-1", collapsed && "items-center")}>
+      {MAIN_ENTRIES.map((entry) => (
+        <React.Fragment key={entry.screen}>
+          <NavigationItem
+            {...entry}
+            active={!topicSessionLibrary?.active && (entry.screen === "home" ? isChatScreen(screen) : entry.screen === screen)}
+            collapsed={collapsed}
+            onOpen={() => onScreenChange(entry.screen)}
+            ingest={ingest}
+          />
+          {entry.screen === "capabilities" && topicSessionLibrary && (
+            <NavigationItem
+              label={topicSessionLibrary.label?.trim() || "会话库"}
+              icon={MessagesSquareIcon}
+              active={topicSessionLibrary.active}
+              collapsed={collapsed}
+              onOpen={topicSessionLibrary.onOpen}
+            />
+          )}
+        </React.Fragment>
+      ))}
+    </ul>
+  )
+
   // 折叠态（宿主 56px 窄轨）：顶部 48px 与 L 形外框顶栏同基线对齐，左下角常驻返回出口。
   if (collapsed) {
     return (
@@ -130,6 +265,12 @@ function ResearchSidebar({
             </button>
           ) : null}
         </div>
+        {(topicSessionLibrary || onOpenTopics || workspaceHint) && (
+          <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-3 overflow-y-auto py-2">
+            {(onOpenTopics || workspaceHint) && brand}
+            {topicSessionLibrary && navigation}
+          </div>
+        )}
         <button
           type="button"
           aria-label="返回 DSH"
@@ -153,18 +294,10 @@ function ResearchSidebar({
         className
       )}
     >
-      {showHeaderToggle ? (
+      {showHeaderToggle || onOpenTopics || workspaceHint ? (
         <div className="flex h-11 shrink-0 items-center justify-between gap-2 px-3.5 pt-1">
-          <span className="flex min-w-0 items-center gap-2.5 text-sm font-semibold tracking-tight text-sidebar-foreground">
-            <span
-              aria-hidden
-              className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-2xs"
-            >
-              <FlaskConicalIcon className="size-3.5" />
-            </span>
-            <span className="truncate">科研工作台</span>
-          </span>
-          {onToggleSidebar && !hideCollapseButton ? (
+          {brand}
+          {showHeaderToggle && onToggleSidebar && !hideCollapseButton ? (
             <button
               type="button"
               aria-label="收起左栏"
@@ -180,52 +313,7 @@ function ResearchSidebar({
       ) : null}
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 py-2">
-        <ul className="flex w-full min-w-0 flex-col gap-1">
-          {MAIN_ENTRIES.map((entry) => {
-            const Icon = entry.icon
-            const isChat = entry.screen === "home"
-            const active = isChat ? isChatScreen(screen) : entry.screen === screen
-            return (
-              <li key={entry.screen} className="list-none">
-                <button
-                  type="button"
-                  aria-label={entry.screen === "library" && ingest?.running ? `${entry.label}，已完成 ${ingest.done}/${ingest.total}` : entry.label}
-                  aria-current={active ? "page" : undefined}
-                  title={entry.label}
-                  data-slot="research-sidebar-item"
-                  data-screen={entry.screen}
-                  data-active={active ? "" : undefined}
-                  onClick={() => onScreenChange(entry.screen)}
-                  className={cn(
-                    "group flex h-10 w-full min-w-0 cursor-pointer items-center gap-2.5 overflow-hidden rounded-xl px-2.5 text-left text-sm outline-none transition-all focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none",
-                    active
-                      ? "bg-card/95 font-medium text-card-foreground shadow-xs ring-1 ring-sidebar-border/85 dark:bg-sidebar-accent dark:text-sidebar-accent-foreground"
-                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
-                  )}
-                >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "flex size-6.5 shrink-0 items-center justify-center rounded-lg transition-colors motion-reduce:transition-none",
-                      active
-                        ? "bg-primary/12 text-primary dark:bg-primary/20"
-                        : "bg-sidebar-accent/65 text-muted-foreground group-hover:bg-sidebar-accent group-hover:text-sidebar-foreground"
-                    )}
-                  >
-                    <Icon className="size-4" />
-                  </span>
-                  <span className="truncate">{entry.label}</span>
-                  {entry.screen === "library" && ingest?.running ? <span data-slot="ingest-nav-indicator" className="ml-auto flex items-center gap-1 text-xs tabular-nums"><span aria-hidden className="size-3 rounded-full border border-primary border-r-transparent motion-safe:animate-spin"/>{ingest.done}/{ingest.total}</span> : active ? (
-                    <span
-                      aria-hidden
-                      className="ml-auto size-1.5 shrink-0 rounded-full bg-primary/80"
-                    />
-                  ) : null}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        {navigation}
       </div>
 
       <div
