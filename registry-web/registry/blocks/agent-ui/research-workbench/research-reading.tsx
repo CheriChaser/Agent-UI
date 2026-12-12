@@ -71,31 +71,79 @@ export function StageTabs<T extends string>({
   value,
   options,
   onChange,
+  panelId,
 }: {
   label: string
   value: T
   options: readonly { id: T; label: string }[]
   onChange: (id: T) => void
+  /** 活动内容区的 id，支持复用一个动态切换的 RecordBody。 */
+  panelId?: string
 }) {
+  const list = React.useRef<HTMLDivElement>(null)
+  const selectedIndex = Math.max(0, options.findIndex((option) => option.id === value))
+  React.useEffect(() => {
+    const row = list.current
+    const active = row?.children[selectedIndex]
+    if (!row || !active) return
+    // 只移动标签条，不能把正文、工作台或外层宿主一起滚走。
+    const reveal = () => {
+      if (row.scrollWidth <= row.clientWidth) return
+      const bounds = row.getBoundingClientRect()
+      const item = active.getBoundingClientRect()
+      if (item.left < bounds.left) row.scrollLeft += item.left - bounds.left
+      else if (item.right > bounds.right) row.scrollLeft += item.right - bounds.right
+    }
+    reveal()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(reveal)
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [selectedIndex, value])
+
+  function navigate(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    let target: number
+    switch (event.key) {
+      case "ArrowLeft": target = (index + options.length - 1) % options.length; break
+      case "ArrowRight": target = (index + 1) % options.length; break
+      case "Home": target = 0; break
+      case "End": target = options.length - 1; break
+      default: return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+    const option = options[target]
+    if (!option) return
+    list.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[target]?.focus({ preventScroll: true })
+    if (option.id !== value) onChange(option.id)
+  }
+
+  if (!options.length) return null
   return (
     <div
+      ref={list}
       role="tablist"
       aria-label={label}
       data-slot="research-stage-tabs"
-      className="flex max-w-full items-center gap-5 overflow-x-auto"
+      className="flex min-w-0 max-w-full items-center gap-4 overflow-x-auto overflow-y-hidden"
     >
-      {options.map((option) => {
-        const selected = option.id === value
+      {options.map((option, index) => {
+        const selected = index === selectedIndex
         return (
           <button
             key={option.id}
             type="button"
             role="tab"
+            id={panelId && selected ? `${panelId}-tab` : undefined}
+            aria-controls={selected ? panelId : undefined}
             aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
             data-state={selected ? "active" : "inactive"}
             onClick={() => onChange(option.id)}
+            onKeyDown={(event) => navigate(event, index)}
             className={cn(
-              "-mb-px inline-flex h-11 shrink-0 cursor-pointer items-center border-b-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+              "inline-flex h-10 shrink-0 cursor-pointer items-center border-b-2 text-sm font-medium whitespace-nowrap outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring",
               selected
                 ? "border-foreground text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"

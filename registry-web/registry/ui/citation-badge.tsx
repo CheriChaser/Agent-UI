@@ -55,6 +55,8 @@ export interface CitationAnchorItem {
 export interface CitationBadgeProps {
   citation: CitationAnchorItem
   onOpenDetail?: (citation: CitationAnchorItem) => void
+  /** 由正文承载原文时仅作可展开按钮，不额外叠加悬浮卡。 */
+  disclosure?: { id: string; expanded: boolean }
   className?: string
 }
 
@@ -111,6 +113,7 @@ const ENGINE_LABEL: Record<NonNullable<CitationAnchorItem["parseEngine"]>, strin
 function CitationBadge({
   citation,
   onOpenDetail,
+  disclosure,
   className,
 }: CitationBadgeProps) {
   const [open, setOpen] = React.useState(false)
@@ -141,30 +144,34 @@ function CitationBadge({
           ? `第 ${citation.page} 页`
           : "无页码"
 
+  const trigger = (
+    <button
+      type="button"
+      data-slot="citation-badge"
+      data-state-verification={citation.state}
+      data-line={citation.line}
+      aria-label={`文献引用 ${visible}：${citation.paperTitle}（${meta.label}）`}
+      aria-expanded={disclosure?.expanded}
+      aria-controls={disclosure?.expanded ? disclosure.id : undefined}
+      onMouseEnter={disclosure ? undefined : () => setOpen(true)}
+      onMouseLeave={disclosure ? undefined : () => setOpen(false)}
+      onClick={() => {
+        setOpen(false)
+        onOpenDetail?.(citation)
+      }}
+      className={cn(
+        "mx-0.5 inline-flex h-5 cursor-pointer items-center gap-1 rounded-md border px-1.5 align-baseline font-mono text-xs font-medium tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+        meta.pillClass,
+        className
+      )}
+    >
+      <span>{visible}</span>
+    </button>
+  )
+  if (disclosure) return trigger
   return (
     <Popover open={open}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          data-slot="citation-badge"
-          data-state-verification={citation.state}
-          data-line={citation.line}
-          aria-label={`文献引用 ${visible}：${citation.paperTitle}（${meta.label}）`}
-          onMouseEnter={() => setOpen(true)}
-          onMouseLeave={() => setOpen(false)}
-          onClick={() => {
-            setOpen(false)
-            onOpenDetail?.(citation)
-          }}
-          className={cn(
-            "mx-0.5 inline-flex h-5 cursor-pointer items-center gap-1 rounded-md border px-1.5 align-baseline font-mono text-xs font-medium tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
-            meta.pillClass,
-            className
-          )}
-        >
-          <span>{visible}</span>
-        </button>
-      </PopoverTrigger>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
 
       <PopoverContent
         side="top"
