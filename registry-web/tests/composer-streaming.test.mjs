@@ -51,22 +51,25 @@ function mount(t) {
   return { root, document: dom.window.document }
 }
 
-test('composer shows two todo rows and expands the remainder without losing updated items', async (t) => {
+test('task progress stays in document flow above the queue and keeps every step', async (t) => {
   const { root, document } = mount(t)
-  const todos = ['Draft', 'Review', 'Publish', 'Archive'].map((label, index) => ({ id: String(index), label, status: 'pending' }))
-  const update = items => act(async () => root.render(React.createElement(ComposerPanel, { todos: items })))
-  const strip = () => document.querySelector('[data-slot="todo-strip"]')
-  await update(todos)
-  const toggle = strip().querySelector('button')
-  assert.equal(strip().querySelectorAll('li').length, 2)
-  assert.equal(toggle.getAttribute('aria-expanded'), 'false')
-  assert.equal(strip().querySelector('ul').id, toggle.getAttribute('aria-controls'))
-  await act(async () => toggle.click())
-  assert.equal(toggle.getAttribute('aria-expanded'), 'true')
-  await update([...todos, { id: 'new', label: 'New task', status: 'active' }])
-  assert.equal(strip().querySelectorAll('li').length, 5)
-  await act(async () => toggle.click())
-  assert.equal(strip().querySelectorAll('li').length, 2)
+  const steps = ['Draft', 'Review', 'Publish', 'Archive']
+  await act(async () => root.render(React.createElement(ComposerPanel, {
+    progress: React.createElement('div', { 'data-slot': 'task-progress' },
+      steps.map((label) => React.createElement('p', { key: label }, label)),
+    ),
+    queue: [{ id: 'q1', text: 'later', status: 'queued' }],
+  })))
+  const progress = document.querySelector('[data-slot="task-progress"]')
+  const leading = document.querySelector('[data-slot="composer-leading"]')
+  const queue = document.querySelector('[data-slot="queue-dock"]')
+  const field = document.querySelector('textarea')
+  assert.ok(progress && leading && queue && field)
+  for (const label of steps) assert.match(progress.textContent, new RegExp(label))
+  assert.equal(leading.className.includes('absolute'), false)
+  assert.equal(leading.parentElement.className.includes('overflow-hidden'), false)
+  assert.ok(progress.compareDocumentPosition(queue) & 4)
+  assert.ok(queue.compareDocumentPosition(field) & 4)
 })
 
 test('context precedes the microphone and microphone activation explains availability', async (t) => {

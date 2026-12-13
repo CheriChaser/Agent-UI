@@ -49,7 +49,6 @@ import {
   type ComposerTakeover,
 } from "@/registry/blocks/agent-ui/composer-panel"
 import { type QueueDockItem } from "@/registry/ui/queue-dock"
-import { type TodoStripItem } from "@/registry/ui/todo-strip"
 import { Button } from "@/registry/ui/button"
 import { KpiRowDemo } from "./kpi-row.demo"
 
@@ -113,10 +112,6 @@ function ComposerPanelInteractive() {
   const [queue, setQueue] = React.useState<QueueDockItem[]>([
     { id: "q1", text: "稍后补一份超时降级说明", status: "queued" },
   ])
-  const todos: TodoStripItem[] = [
-    { id: "t1", label: "收紧空闲连接回收", status: "done" },
-    { id: "t2", label: "补上获取超时", status: "active" },
-  ]
   const [takeoverKind, setTakeoverKind] = React.useState<
     "approval" | "question" | "plan" | "contested" | null
   >(null)
@@ -208,7 +203,6 @@ function ComposerPanelInteractive() {
         </span>
       </div>
 
-      <div className="pt-10">
       <ComposerPanel
         conversation
         value={text}
@@ -239,7 +233,13 @@ function ComposerPanelInteractive() {
           setQueue((current) => current.filter((entry) => entry.id !== id))
           if (item) setLastSubmitSummary(`已插话：${item.text}`)
         }}
-        todos={todos}
+        progress={
+          <AgentProgress
+            className="w-full"
+            paused
+            steps={["收紧空闲连接回收", "补上获取超时"]}
+          />
+        }
         takeover={takeover}
         attachments={attachments}
         onRemoveAttachment={(id) =>
@@ -267,7 +267,6 @@ function ComposerPanelInteractive() {
         }}
         onStop={() => setStatus("idle")}
       />
-      </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
         <Button variant="outline" size="xs" onClick={simulateUpload}>
@@ -873,12 +872,14 @@ import { PlanReviewPanel } from "@/components/ui/plan-review-panel"`,
     registryName: "block-composer-panel",
     sourcePath: "registry-web/registry/blocks/agent-ui/composer-panel.tsx",
     description:
-      "首页保留工作区耳标。对话中收起耳标，上下文环与发送按钮同行，待办条不再挤占它。上传中的附件用星光描边。另有 @ / 菜单、MCP、权限、模型与 Effort。",
+      "首页保留工作区耳标。对话中收起耳标，上下文环与发送按钮同行。任务进度用 Agent Progress，排在输入舱上方。上传中的附件用星光描边。另有 @ / 菜单、MCP、权限、模型与 Effort。",
     keywords:
       "composer panel prompt input ai chat model picker effort mcp permission attachment 输入框 对话舱 模型选择 权限 附件",
-    usageSnippet: `import { ComposerPanel } from "@/components/blocks/agent-ui/composer-panel"
+    usageSnippet: `import { AgentProgress } from "@/components/blocks/agent-ui/agent-progress"
+import { ComposerPanel } from "@/components/blocks/agent-ui/composer-panel"
 
 <ComposerPanel
+  progress={<AgentProgress className="w-full" steps={["收紧空闲连接回收", "补上获取超时"]} />}
   value={draft}
   onValueChange={setDraft}
   status={isStreaming ? "streaming" : "idle"}
