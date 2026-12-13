@@ -3,7 +3,6 @@
 import * as React from "react"
 import {
   AlertTriangleIcon,
-  ArrowUpRightIcon,
   BookOpenCheckIcon,
   CheckCircle2Icon,
   HistoryIcon,
@@ -16,6 +15,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/registry/ui/popover"
+import {
+  ReferenceHoverPanel,
+  type ReferenceHoverModel,
+} from "@/registry/ui/reference-hover-card"
 
 export type CitationVerificationState =
   | "located"
@@ -110,6 +113,27 @@ const ENGINE_LABEL: Record<NonNullable<CitationAnchorItem["parseEngine"]>, strin
   abstract: "公开题录摘要",
 }
 
+function quoteModel(
+  citation: CitationAnchorItem,
+  badge: string,
+  location: string
+): ReferenceHoverModel {
+  const engine = citation.parseEngine ? ENGINE_LABEL[citation.parseEngine] : undefined
+  const fallback =
+    citation.state === "abstract_only"
+      ? "未获取开放 PDF 全文，当前仅能核对公开摘要，不可作为全文实验细节定论。"
+      : "暂无原文片段摘录，请前往右侧详情栏复核。"
+  return {
+    kind: "quote",
+    title: citation.paperTitle,
+    authors: citation.authorsYear,
+    note: engine,
+    badge,
+    location,
+    body: citation.quote ?? fallback,
+  }
+}
+
 function CitationBadge({
   citation,
   onOpenDetail,
@@ -117,8 +141,8 @@ function CitationBadge({
   className,
 }: CitationBadgeProps) {
   const [open, setOpen] = React.useState(false)
+  const [copied, setCopied] = React.useState(false)
   const meta = STATE_META[citation.state]
-  const StatusIcon = meta.Icon
   const lineLabel =
     citation.line !== undefined
       ? citation.lineEnd !== undefined && citation.lineEnd !== citation.line
@@ -175,80 +199,37 @@ function CitationBadge({
 
       <PopoverContent
         side="top"
-        align="start"
+        align="end"
         sideOffset={6}
+        collisionPadding={16}
         data-slot="citation-popover"
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
         onOpenAutoFocus={(event) => event.preventDefault()}
-        className="pointer-events-auto flex w-80 flex-col gap-2.5 rounded-xl border border-border/80 bg-popover p-3.5 text-popover-foreground shadow-lg"
+        className="w-auto overflow-hidden p-0"
       >
-        <div className="flex items-start justify-between gap-2">
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
-              meta.statusClass
-            )}
-          >
-            <StatusIcon aria-hidden className="size-3.5 shrink-0" />
-            {meta.label}
-          </span>
-          <span className="font-mono text-xs tabular-nums text-muted-foreground">
-            {place}
-          </span>
-        </div>
-
-        <div className="flex flex-col gap-0.5">
-          <p className="line-clamp-2 text-xs font-semibold leading-snug text-popover-foreground">
-            {citation.paperTitle}
-          </p>
-          {citation.authorsYear ? (
-            <p className="text-xs text-muted-foreground">{citation.authorsYear}</p>
-          ) : null}
-        </div>
-
-        {citation.quote ? (
-          <blockquote className="flex gap-2 rounded-lg border border-border/60 bg-muted/55 p-2.5 text-xs/relaxed text-foreground">
-            <QuoteIcon
-              aria-hidden
-              className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-            />
-            <p className="line-clamp-4">{citation.quote}</p>
-          </blockquote>
-        ) : (
-          <p className="rounded-lg bg-muted/50 px-2.5 py-2 text-xs text-muted-foreground">
-            {citation.state === "abstract_only"
-              ? "未获取开放 PDF 全文，当前仅能核对公开摘要，不可作为全文实验细节定论。"
-              : "暂无原文片段摘录，请前往右侧详情栏复核。"}
-          </p>
-        )}
-
-        <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2">
-          <span className="truncate text-xs text-muted-foreground">
-            {citation.parseEngine
-              ? ENGINE_LABEL[citation.parseEngine]
-              : citation.precision === "block"
-                ? "块级坐标锚点"
-                : citation.precision === "page"
-                  ? "页级锚点"
-                  : "文本锚点"}
-          </span>
-
-          {onOpenDetail ? (
-            <button
-              type="button"
-              data-slot="citation-open-detail"
-              onClick={() => {
-                setOpen(false)
-                onOpenDetail(citation)
-              }}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50"
-            >
-              <span>对照原文</span>
-              <ArrowUpRightIcon aria-hidden className="size-3.5" />
-            </button>
-          ) : null}
-        </div>
+        <ReferenceHoverPanel
+          model={quoteModel(citation, meta.label, place)}
+          copied={copied}
+          onCopy={() => {
+            const line = [citation.authorsYear, citation.paperTitle].filter(Boolean).join(". ")
+            const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard
+            if (!clipboard || line === "") return
+            void clipboard.writeText(line).then(() => {
+              setCopied(true)
+              window.setTimeout(() => setCopied(false), 1600)
+            })
+          }}
+          onOpen={
+            onOpenDetail
+              ? () => {
+                  setOpen(false)
+                  onOpenDetail(citation)
+                }
+              : undefined
+          }
+          openLabel="对照原文"
+        />
       </PopoverContent>
     </Popover>
   )

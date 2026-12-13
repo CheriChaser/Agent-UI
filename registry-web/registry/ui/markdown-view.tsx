@@ -81,6 +81,8 @@ type MarkdownViewProps = {
   onTextSelection?: (range: MarkdownTextSelection | null) => void
   /** 点击 `werden:` 协议链接或内联地址芯片 */
   onActivateLink?: (href: string) => void
+  /** 首段放大首字，适合文献导语。 */
+  dropCap?: boolean
   className?: string
 }
 
@@ -106,6 +108,8 @@ interface RenderOptions {
   citations?: Record<string, CitationAnchorItem> | undefined
   onOpenCitation?: ((citation: CitationAnchorItem) => void) | undefined
   onActivateLink?: ((href: string) => void) | undefined
+  dropCap?: boolean
+  dropCapGate?: { used: boolean }
 }
 
 function safeHref(href: string | undefined): string | undefined {
@@ -129,11 +133,11 @@ function headingLevel(depth: number, offset: number): 1 | 2 | 3 | 4 | 5 | 6 {
 }
 
 const HEADING_CLASS: Record<1 | 2 | 3 | 4 | 5 | 6, string> = {
-  1: "m-0 text-lg font-semibold tracking-tight text-foreground",
-  2: "m-0 text-base font-semibold tracking-tight text-foreground",
-  3: "m-0 text-sm font-semibold text-foreground",
-  4: "m-0 text-sm font-medium text-foreground",
-  5: "m-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground",
+  1: "m-0 text-2xl font-semibold tracking-tight text-balance text-foreground",
+  2: "m-0 text-xl font-semibold tracking-tight text-foreground",
+  3: "m-0 text-lg font-semibold text-foreground",
+  4: "m-0 text-base font-semibold text-foreground",
+  5: "m-0 text-sm font-medium text-foreground",
   6: "m-0 text-xs font-medium text-muted-foreground",
 }
 
@@ -295,12 +299,108 @@ const HEADING_TAG = {
   6: "h6",
 } as const
 
+type InlineWrap = "mark" | "underline" | "small"
+
+const WRAP_TAG: Record<string, InlineWrap> = { mark: "mark", u: "underline", small: "small" }
+
+function foldInline(tokens: Token[]): Token[] {
+  const out: Token[] = []
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index]
+    if (!token) continue
+    if (token.type === "text" && !token.tokens && token.text.includes("==")) {
+      const parts = token.text.split(/(==[^=\n]+==)/g)
+      for (const part of parts) {
+        const marked = /^==([^=\n]+)==$/.exec(part)
+        if (marked?.[1]) {
+          out.push({
+            type: "mark",
+            raw: part,
+            text: marked[1],
+            tokens: [{ type: "text", raw: marked[1], text: marked[1] }],
+          } as Token)
+        } else if (part !== "") {
+          out.push({ ...token, raw: part, text: part })
+        }
+      }
+      continue
+    }
+    if (token.type === "html") {
+      const open = /^<([a-z0-9]+)>$/i.exec(token.raw.trim())
+      const wrap = open?.[1] ? WRAP_TAG[open[1].toLowerCase()] : undefined
+      if (wrap) {
+        const close = `</${open?.[1]?.toLowerCase()}>`
+        const inner: Token[] = []
+        let cursor = index + 1
+        let found = false
+        for (; cursor < tokens.length; cursor += 1) {
+          const next = tokens[cursor]
+          if (next?.type === "html" && next.raw.trim().toLowerCase() === close) {
+            found = true
+            break
+          }
+          if (next) inner.push(next)
+        }
+        if (found) {
+          out.push({ type: wrap, raw: token.raw, text: "", tokens: foldInline(inner) } as Token)
+          index = cursor
+          continue
+        }
+      }
+    }
+    if ("tokens" in token && Array.isArray(token.tokens)) {
+      out.push({ ...token, tokens: foldInline(token.tokens) })
+    } else {
+      out.push(token)
+    }
+  }
+  return out
+}
+
+function renderWrapped(
+  kind: InlineWrap,
+  key: string,
+  tokens: Token[] | undefined,
+  atoms: MathAtoms,
+  options: RenderOptions
+) {
+  const children = renderTokens(tokens ?? [], key, atoms, options)
+  switch (kind) {
+    case "mark":
+      return (
+        <mark key={key} className="rounded-sm bg-primary/15 px-0.5 text-foreground">
+          {children}
+        </mark>
+      )
+    case "underline":
+      return (
+        <u key={key} className="underline underline-offset-4">
+          {children}
+        </u>
+      )
+    case "small":
+      return (
+        <small key={key} className="text-xs text-muted-foreground">
+          {children}
+        </small>
+      )
+    default: {
+      const unreachable: never = kind
+      return unreachable
+    }
+  }
+}
+
 function renderToken(
   token: Token,
   key: string,
   atoms: MathAtoms,
   options: RenderOptions
 ): React.ReactNode {
+  const kind = token.type as string
+  if (kind === "mark" || kind === "underline" || kind === "small") {
+    return renderWrapped(kind, key, "tokens" in token ? token.tokens : undefined, atoms, options)
+  }
   switch (token.type) {
     case "space":
     case "def":
@@ -328,8 +428,19 @@ function renderToken(
           </div>
         )
       }
+      const drop =
+        options.dropCap && options.dropCapGate && !options.dropCapGate.used
+          ? ((options.dropCapGate.used = true), true)
+          : false
       return (
-        <p key={key} className="m-0 leading-relaxed">
+        <p
+          key={key}
+          className={cn(
+            "m-0 text-sm leading-relaxed",
+            drop &&
+              "first-letter:float-start first-letter:me-2 first-letter:text-4xl first-letter:leading-none first-letter:font-semibold"
+          )}
+        >
           {renderTokens(token.tokens ?? [], key, atoms, options)}
         </p>
       )
@@ -355,9 +466,17 @@ function renderToken(
         </strong>
       )
     case "em":
-      return <em key={key}>{renderTokens(token.tokens ?? [], key, atoms, options)}</em>
+      return (
+        <em key={key} className="italic">
+          {renderTokens(token.tokens ?? [], key, atoms, options)}
+        </em>
+      )
     case "del":
-      return <del key={key}>{renderTokens(token.tokens ?? [], key, atoms, options)}</del>
+      return (
+        <del key={key} className="text-muted-foreground line-through">
+          {renderTokens(token.tokens ?? [], key, atoms, options)}
+        </del>
+      )
     case "codespan": {
       const text = restoreMath(token.text, atoms)
       if (!options.inLink && options.onActivateLink && WERDEN_PROTO.test(text)) {
@@ -407,7 +526,7 @@ function renderToken(
       return (
         <blockquote
           key={key}
-          className="m-0 rounded-r-lg border-s-2 border-primary/45 bg-muted/30 py-1.5 ps-3 pe-2 text-muted-foreground"
+          className="m-0 rounded-r-lg border-s-2 border-primary/45 bg-muted/30 py-1.5 ps-4 pe-2 text-muted-foreground italic"
         >
           {renderTokens(token.tokens ?? [], key, atoms, options)}
         </blockquote>
@@ -484,13 +603,13 @@ function renderToken(
         const start =
           typeof token.start === "number" && token.start !== 1 ? token.start : undefined
         return (
-          <ol key={key} start={start} className="m-0 list-decimal ps-5">
+          <ol key={key} start={start} className="m-0 list-decimal space-y-1.5 ps-5">
             {items}
           </ol>
         )
       }
       return (
-        <ul key={key} className="m-0 list-disc ps-5">
+        <ul key={key} className="m-0 list-disc space-y-1.5 ps-5">
           {items}
         </ul>
       )
@@ -526,7 +645,7 @@ function renderToken(
             </thead>
             <tbody>
               {token.rows.map((row: Tokens.TableCell[], rowIndex: number) => (
-                <tr key={`${key}:${rowIndex}`} className="last:[&>td]:border-b-0">
+                <tr key={`${key}:${rowIndex}`} className="even:bg-muted/50 last:[&>td]:border-b-0">
                   {row.map((cell: Tokens.TableCell, index: number) => (
                     <td
                       key={`${key}:${rowIndex}:${index}`}
@@ -624,7 +743,7 @@ function alignClass(align: "left" | "center" | "right" | null): string {
   const position =
     align === "center" ? "text-center" : align === "right" ? "text-right" : "text-left"
   return cn(
-    "border-b border-border px-2 py-1.5 align-top font-normal",
+    "border-b border-border px-3 py-2 align-top font-normal",
     position
   )
 }
@@ -637,7 +756,7 @@ function renderTokens(
 ): React.ReactNode[] {
   let offset = 0
   const nodes: React.ReactNode[] = []
-  for (const token of tokens) {
+  for (const token of foldInline(tokens)) {
     const key = `${prefix}:${offset}:${token.type}`
     offset += "raw" in token && typeof token.raw === "string" ? token.raw.length : 0
     if (options.inline && (token.type === "paragraph" || token.type === "heading" || token.type === "table" || (token.type === "text" && token.tokens))) {
@@ -658,6 +777,7 @@ function renderMarkdown(source: string, options: RenderOptions): React.ReactNode
   const tokens = lexer(text, { gfm: true }) as Token[]
   return renderTokens(tokens, "md", atoms, {
     ...options,
+    dropCapGate: { used: false },
     ...(options.inline ? { cursor: { occurrence: 0 } } : {}),
     ...(options.selectable ? { offsets: sourceOffsets(source, tokens, atoms) } : {}),
   })
@@ -967,7 +1087,7 @@ function MarkdownVisualEditor({
                 <textarea
                   aria-label={`编辑第 ${index + 1} 块`}
                   value={blockSource(block)}
-                  rows={Math.min(8, Math.max(1, blockSource(block).split("\n").length))}
+                  rows={Math.min(8, Math.max(3, blockSource(block).split("\n").length))}
                   onChange={(event) =>
                     commit(
                       blocks.map((item, itemIndex) =>
@@ -980,15 +1100,27 @@ function MarkdownVisualEditor({
                   className="w-full resize-none rounded-lg border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
               ) : (
-                <button
-                  type="button"
-                  onClick={() => setActive(index)}
+                <div
+                  role="group"
+                  tabIndex={0}
+                  onClick={(event) => {
+                    const target = event.target
+                    if (!(target instanceof Element)) return
+                    if (target.closest("button, a, input, textarea")) return
+                    setActive(index)
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return
+                    if (event.key !== "Enter" && event.key !== " ") return
+                    event.preventDefault()
+                    setActive(index)
+                  }}
                   className="w-full cursor-text rounded-lg px-1 py-1 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <article className="prose-cjk flex min-w-0 flex-col gap-2 text-sm text-foreground">
                     {renderMarkdown(serializeBlocks([block]), options)}
                   </article>
-                </button>
+                </div>
               )}
             </div>
           )
@@ -1020,6 +1152,7 @@ function MarkdownView({
   onExpandedCitationChange,
   onTextSelection,
   onActivateLink,
+  dropCap = false,
   className,
 }: MarkdownViewProps) {
   const [internalMode, setInternalMode] = React.useState<MarkdownViewMode>(defaultMode)
@@ -1073,9 +1206,10 @@ function MarkdownView({
       onOpenCitation,
       onActivateLink,
       selectable,
+      dropCap,
       ...(inline ? { inline } : {}),
     }),
-    [allowRemoteImages, allowHtmlTables, renderLocalImage, citations, offset, onActivateLink, onOpenCitation, inline, selectable]
+    [allowRemoteImages, allowHtmlTables, renderLocalImage, citations, offset, onActivateLink, onOpenCitation, inline, selectable, dropCap]
   )
   const body = React.useMemo(
     () => renderMarkdown(readSource, renderOptions),

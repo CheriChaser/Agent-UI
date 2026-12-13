@@ -1747,6 +1747,7 @@
       "registryDependencies": [
         "direction",
         "icon-button",
+        "progress",
         "scroll-direction",
         "utils"
       ],
@@ -1833,6 +1834,7 @@
       ],
       "registryDependencies": [
         "popover",
+        "reference-hover-card",
         "utils"
       ],
       "files": [
@@ -2063,6 +2065,25 @@
       ]
     },
     {
+      "name": "document-hover-card",
+      "type": "registry:ui",
+      "title": "document-hover-card",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "popover",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/document-hover-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "dropdown-menu",
       "type": "registry:ui",
       "title": "dropdown-menu",
@@ -2113,6 +2134,23 @@
       "files": [
         {
           "path": "registry/ui/field.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "file-tree",
+      "type": "registry:ui",
+      "title": "file-tree",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/file-tree.tsx",
           "type": "registry:ui"
         }
       ]
@@ -2658,6 +2696,26 @@
       "files": [
         {
           "path": "registry/ui/radio-group.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "reference-hover-card",
+      "type": "registry:ui",
+      "title": "reference-hover-card",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "popover",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/reference-hover-card.tsx",
           "type": "registry:ui"
         }
       ]

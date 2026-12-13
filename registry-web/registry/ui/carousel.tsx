@@ -12,9 +12,10 @@ import {
   type ReactNode,
   type Ref,
 } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react"
 import { cn } from "@/registry/lib/utils"
 import { IconButton } from "@/registry/ui/icon-button"
+import { Progress } from "@/registry/ui/progress"
 import { useDirection } from "@/registry/ui/direction"
 import {
   inlineScrollOffset,
@@ -54,6 +55,17 @@ export interface CarouselProps
   align?: "start" | "center"
   /** Gap between cards, in px. */
   gap?: number
+  /** Vertical track fades the edges; horizontal stays a row. */
+  orientation?: "horizontal" | "vertical"
+  /** Soft mask at the two edges of the track. */
+  fade?: boolean
+  /** Inactive slides shrink, so the current one reads as nearer. */
+  scaleInactive?: boolean
+  /** A progress bar in place of the dots. */
+  showProgress?: boolean
+  /** Controlled slide. Omit it and the track follows the scroll position. */
+  index?: number
+  onIndexChange?: (index: number) => void
   ref?: Ref<HTMLDivElement>
 }
 
@@ -93,6 +105,12 @@ export function Carousel({
   showDots = true,
   align = "start",
   gap = 16,
+  orientation = "horizontal",
+  fade = false,
+  scaleInactive = false,
+  showProgress = false,
+  index,
+  onIndexChange,
   className,
   ref,
   ...props
@@ -110,15 +128,34 @@ export function Carousel({
     [],
   )
 
+  const vertical = orientation === "vertical"
+  const onIndexChangeRef = useRef(onIndexChange)
+  onIndexChangeRef.current = onIndexChange
+  const indexRef = useRef(index)
+  indexRef.current = index
+  // A controlled jump scrolls smoothly. Scroll events in between must not
+  // write the halfway slide back to the parent, or the jump never finishes.
+  const programmatic = useRef(false)
+
+  const publish = useCallback((next: number) => {
+    setActive(next)
+    if (programmatic.current) {
+      if (indexRef.current === undefined || next === indexRef.current) programmatic.current = false
+      return
+    }
+    onIndexChangeRef.current?.(next)
+  }, [])
+
   const measure = useCallback(() => {
     const track = trackRef.current
     if (!track) return
 
-    // 1px of slack: scrollLeft is fractional on hi-DPI displays, so an exact
-    // comparison leaves the end arrow enabled on a fully scrolled track.
-    const offset = inlineScrollOffset(track.scrollLeft, direction)
+    // 1px of slack: scroll offsets are fractional on hi-DPI displays, so an
+    // exact comparison leaves the end arrow enabled on a fully scrolled track.
+    const offset = vertical ? track.scrollTop : inlineScrollOffset(track.scrollLeft, direction)
+    const span = vertical ? track.scrollHeight - track.clientHeight : track.scrollWidth - track.clientWidth
     const start = offset <= 1
-    const end = offset >= track.scrollWidth - track.clientWidth - 1
+    const end = offset >= span - 1
     setAtStart(start)
     setAtEnd(end)
 
@@ -130,33 +167,35 @@ export function Carousel({
     // it — leaving the last dot permanently unlit and making a click on it
     // look broken. The ends are therefore pinned rather than measured.
     if (end) {
-      setActive(all.length - 1)
+      publish(all.length - 1)
       return
     }
     if (start) {
-      setActive(0)
+      publish(0)
       return
     }
 
+    const trackBox = track.getBoundingClientRect()
     let nearest = 0
     let shortest = Number.POSITIVE_INFINITY
-    all.forEach((item, index) => {
-      const distance = Math.abs(
-        scrollOffsetForItem(
-          track.getBoundingClientRect(),
-          item.getBoundingClientRect(),
-          0,
-          direction,
-          align,
-        ),
-      )
+    all.forEach((item, itemIndex) => {
+      const box = item.getBoundingClientRect()
+      const distance = vertical
+        ? Math.abs(
+            align === "center"
+              ? box.top + box.bottom - trackBox.top - trackBox.bottom
+              : box.top - trackBox.top,
+          )
+        : Math.abs(
+            scrollOffsetForItem(trackBox, box, 0, direction, align),
+          )
       if (distance < shortest) {
         shortest = distance
-        nearest = index
+        nearest = itemIndex
       }
     })
-    setActive(nearest)
-  }, [items, direction, align])
+    publish(nearest)
+  }, [items, direction, align, vertical, publish])
 
   useEffect(() => {
     const track = trackRef.current
@@ -166,10 +205,15 @@ export function Carousel({
     // measurement — no synchronous setState in the effect body.
     const observer = new ResizeObserver(measure)
     observer.observe(track)
+    const release = () => {
+      programmatic.current = false
+    }
     track.addEventListener("scroll", measure, { passive: true })
+    track.addEventListener("scrollend", release)
     return () => {
       observer.disconnect()
       track.removeEventListener("scroll", measure)
+      track.removeEventListener("scrollend", release)
     }
   }, [measure])
 
@@ -180,15 +224,27 @@ export function Carousel({
     // `matchMedia` rather than a hook: this runs on click, so reading the
     // preference at that moment is both current and cheap.
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    const left = scrollOffsetForItem(
-      track.getBoundingClientRect(),
-      target.getBoundingClientRect(),
-      track.scrollLeft,
-      direction,
-      align,
-    )
-    track.scrollTo({ left, behavior: reduce ? "auto" : "smooth" })
+    const trackBox = track.getBoundingClientRect()
+    const itemBox = target.getBoundingClientRect()
+    const behavior = reduce ? "auto" : "smooth"
+    if (vertical) {
+      const top =
+        track.scrollTop +
+        (align === "center"
+          ? (itemBox.top + itemBox.bottom - trackBox.top - trackBox.bottom) / 2
+          : itemBox.top - trackBox.top)
+      track.scrollTo({ top, behavior })
+      return
+    }
+    const left = scrollOffsetForItem(trackBox, itemBox, track.scrollLeft, direction, align)
+    track.scrollTo({ left, behavior })
   }
+
+  useEffect(() => {
+    if (index === undefined || index === active) return
+    programmatic.current = true
+    scrollToIndex(index)
+  }, [index]) // scrollToIndex closes over the latest track; active is the guard.
 
   return (
     <div
@@ -203,14 +259,14 @@ export function Carousel({
       {showArrows && count > 0 ? (
         <div className="flex items-center justify-end gap-2">
           <IconButton
-            icon={<ChevronLeft />}
+            icon={vertical ? <ChevronUp /> : <ChevronLeft />}
             size="small"
             aria-label="Previous slide"
             disabled={atStart}
             onClick={() => scrollToIndex(active - 1)}
           />
           <IconButton
-            icon={<ChevronRight />}
+            icon={vertical ? <ChevronDown /> : <ChevronRight />}
             size="small"
             aria-label="Next slide"
             disabled={atEnd}
@@ -223,28 +279,68 @@ export function Carousel({
           arrow keys, which is the browser's own behaviour once it has focus.
           The scrollbar is hidden inline rather than through a global class, so
           the component stays self-contained. */}
-      <div
-        ref={trackRef}
-        data-slot="carousel-track"
-        tabIndex={0}
-        className={cn(
-          "relative flex w-full overflow-x-auto overscroll-x-contain outline-none",
-          "snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-          "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          align === "center" && "[&>*]:snap-center",
-        )}
-        style={{ gap }}
-      >
-        {/* The position label is applied here so callers never have to
-            hand-number their own slides. */}
-        {Children.map(children, (child, index) =>
-          isValidElement<CarouselItemProps>(child)
-            ? cloneElement(child, { "aria-label": `${index + 1} of ${count}` })
-            : child,
-        )}
+      <div className="relative min-h-0">
+        <div
+          ref={trackRef}
+          data-slot="carousel-track"
+          data-orientation={orientation}
+          tabIndex={0}
+          className={cn(
+            "relative flex w-full outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+            "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+            vertical
+              ? "h-56 flex-col overflow-y-auto overscroll-y-contain snap-y snap-mandatory"
+              : "overflow-x-auto overscroll-x-contain snap-x snap-mandatory",
+            align === "center" && "[&>*]:snap-center",
+          )}
+          style={{ gap }}
+        >
+          {/* The position label is applied here so callers never have to
+              hand-number their own slides. */}
+          {Children.map(children, (child, itemIndex) =>
+            isValidElement<CarouselItemProps>(child)
+              ? cloneElement(child, {
+                  "aria-label": `${itemIndex + 1} of ${count}`,
+                  className: cn(
+                    child.props.className,
+                    scaleInactive &&
+                      "origin-center transition-transform duration-300 motion-reduce:transition-none",
+                    scaleInactive && itemIndex !== active && "scale-75",
+                  ),
+                })
+              : child,
+          )}
+        </div>
+        {fade ? (
+          <>
+            <div
+              aria-hidden
+              className={cn(
+                "pointer-events-none absolute z-10 from-card to-transparent",
+                vertical ? "inset-x-0 top-0 h-5 bg-linear-to-b" : "inset-y-0 start-0 w-8 bg-linear-to-r",
+              )}
+            />
+            <div
+              aria-hidden
+              className={cn(
+                "pointer-events-none absolute z-10 from-card to-transparent",
+                vertical ? "inset-x-0 bottom-0 h-5 bg-linear-to-t" : "inset-y-0 end-0 w-8 bg-linear-to-l",
+              )}
+            />
+          </>
+        ) : null}
       </div>
 
-      {showDots && count > 1 ? (
+      {showProgress && count > 1 ? (
+        <Progress
+          data-slot="carousel-progress"
+          value={((active + 1) / count) * 100}
+          aria-label="Slide progress"
+          className="ms-auto w-24"
+        />
+      ) : null}
+
+      {showDots && !showProgress && count > 1 ? (
         <div
           data-slot="carousel-dots"
           className="flex items-center justify-center gap-1.5"
