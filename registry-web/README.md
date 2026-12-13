@@ -15,6 +15,16 @@
 
 详见工作区根目录 `AGENTS.md`。
 
+## 对象阅读：嵌入与校验
+
+`pnpm dev` 后打开 `/research-workbench/reading`，或在组合组件里查看「对象阅读」。演示只使用本地样本。请在 100%、560px、375px 和窄侧栏检查标题、提问、版本、焦点和滚动；点「样本」列名查看说明，在「结果与证据」切换两处同名引文、选取一段文字。用 `node --test tests/research-reading.test.mjs` 跑组件回归。
+
+- **自管标题**：`ResearchWorkbench.renderEmbeddedDetail(tab, {actions,narrow,mode})` 只处理外部页签。返回 `undefined` 即沿用原 `renderDetailBody` 与独立标题。接管时将 `actions` 放进 `RecordBar.heading` 的 `{type,title,actions,status}`，`aside` 只挂一个版本入口；`children` 为可选的 `StageTabs`。单一内容传 `null`；多页签为 `StageTabs` 和 `RecordBody` 传相同的 `panelId`（用 `useId`），以后者作唯一正文滚动区。来源和权限由宿主判定，未获准的提问不要传入 `onAskWithReference`。
+- **布局**：窗口窄时直接返回来源，常规全宽保留还原操作。临时全宽时只为正在处理的内嵌页提供 `detailReturn={{label,onReturn}}`，宿主负责还原模式和阅读位置。`RecordBody` 可通过 `ref` 读取滚位。展示发现组时复用语义 `section`、`FieldRows`、`Button`、`Collapsible`，排序与保存由应用负责，组件不解释科学结论。
+- **样本**：仅已声明表头的表格启用 `SheetPreview.headerMode="first-row"`。`stickyRowNumbers` 显示原表行号，不影响复制；`onColumnInspect(index,label)` 的 `index` 从 0 起，同名列不依标题合并。
+- **原文与选段**：`MarkdownView.renderCitationDetail(citation,{blockId,occurrence})` 在所在块后渲染，`occurrence` 是按阅读顺序从 0 起的角标位置（包括缺失的引用）；进一步打开全文的动作由插槽提供。通过 `expandedCitation`（`null` 表示关闭）及 `onExpandedCitationChange` 受控恢复展开状态；按文件和版本隔离，不把角标位置用作原文证据。`onTextSelection` 仅在不传 `sourceToggle` 和 `onChange` 时启用；只接受一行普通段落中同一原文文本节点的连续选择，返回 `{start,end,quote}` 或 `null`。位置是在原始 `source` 中的 UTF-16 半开区间，兼容 CRLF。跨格式、公式、链接、代码和无法核验的映射不猜定位。引用前由调用方重新校验所属文件与版本。
+- **审批**：`ComposerPanel` 的 `type: "approval"` 接管向 `ApprovalPanel` 透传 `waitingLabel`、`confirmLabel` 和 `pending`。一次性决定请指定 `allowSession: false` 与明确的确认文案；提供 `confirmLabel` 时即使误传 `allowSession: true` 也不提供会话级许可。`pending` 只限制交互，不代表成功。原生工具的默认选择和排序不变；权限、幂等和执行收据仍由调用方负责。
+
 ## 线上预览：GitHub Pages
 
 仓库推送到 `main` 后，`.github/workflows/deploy-pages.yml` 会自动：

@@ -12,6 +12,7 @@ import {
 import { ResearchQuestionCanvas } from "@/registry/blocks/agent-ui/research-canvas/research-question-canvas"
 import { TeamHubDemo } from "@/app/research-workbench/team-hub-demo"
 import { ResearchWorkbenchDemo } from "@/app/research-workbench/research-demo"
+import { ResearchReadingDemo } from "@/app/research-workbench/reading-demo"
 import { TopicCreateWizard } from "@/registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard"
 import {
   DEFAULT_DRAFT,
@@ -752,6 +753,22 @@ import { ComposerPanel } from "@/components/blocks/agent-ui/composer-panel"
   onOpenChat={openChat}
 />`,
     render: () => <AgentTemplate />,
+  },
+  {
+    id: "block-research-reading",
+    group: "L2 · 智能体复合块",
+    navTitle: "对象阅读",
+    title: "对象阅读 · 可核对的选段与原文",
+    badge: "工作台",
+    sourceOrigin: "custom-block",
+    registryName: "block-research-reading",
+    sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/research-reading.tsx",
+    description: "方向键切换页签，检查样本列头，在正文中选择文字或点开不同位置的同一条引文。仅使用本地演示数据。",
+    keywords: "research reading object detail evidence tabs 对象 阅读 选段 证据",
+    usageSnippet: `import { StageTabs } from "@/components/blocks/agent-ui/research-workbench/research-reading"
+
+<StageTabs label="实验内容" panelId={panelId} value={stage} options={stages} onChange={setStage} />`,
+    render: () => <ResearchReadingDemo />,
   },
   {
     id: "block-research-onboarding",

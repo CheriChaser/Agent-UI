@@ -2568,6 +2568,9 @@ export type ComposerTakeover =
       summary: string
       detail?: string
       allowSession?: boolean
+      waitingLabel?: string
+      confirmLabel?: string
+      pending?: boolean
       onDecision?: (decision: ApprovalDecision) => void
     }
   | {
@@ -2632,6 +2635,9 @@ function ComposerTakeoverCard({ takeover }: { takeover: ComposerTakeover }) {
           title={takeover.title}
           summary={takeover.summary}
           {...(takeover.allowSession === undefined ? {} : { allowSession: takeover.allowSession })}
+          {...(takeover.waitingLabel === undefined ? {} : { waitingLabel: takeover.waitingLabel })}
+          {...(takeover.confirmLabel === undefined ? {} : { confirmLabel: takeover.confirmLabel })}
+          {...(takeover.pending === undefined ? {} : { pending: takeover.pending })}
           {...(takeover.detail === undefined ? {} : { detail: takeover.detail })}
           {...(takeover.onDecision ? { onDecision: takeover.onDecision } : {})}
         />

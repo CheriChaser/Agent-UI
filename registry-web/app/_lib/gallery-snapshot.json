@@ -13,24 +13,24 @@
       }
     },
     "placements": {
-      "total": 180,
-      "uniqueAssets": 179,
+      "total": 181,
+      "uniqueAssets": 180,
       "bySurface": {
         "batch": 72,
-        "page": 108
+        "page": 109
       }
     },
     "coverage": {
-      "previewed": 179,
-      "internal": 123,
+      "previewed": 180,
+      "internal": 122,
       "leaf": 9,
       "theme": 8
     }
   },
   "coverageByType": {
     "registry:block": {
-      "previewed": 77,
-      "internal": 79,
+      "previewed": 78,
+      "internal": 78,
       "leaf": 6,
       "theme": 0
     },
@@ -83,6 +83,7 @@
         "block-tex-visual",
         "block-paper-detail-drawer",
         "block-agent-workspace",
+        "block-research-reading",
         "block-research-onboarding",
         "block-research-workbench",
         "block-topic-create-wizard",
@@ -2612,8 +2613,10 @@
       "description": "",
       "path": "registry/blocks/agent-ui/research-workbench/research-reading.tsx",
       "pathExists": true,
-      "coverage": "internal",
-      "placements": [],
+      "coverage": "previewed",
+      "placements": [
+        "block-research-reading"
+      ],
       "dependencies": [
         "block-research-types",
         "citation-badge",
@@ -5631,7 +5634,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 347
+      "line": 348
     },
     {
       "id": "block-settings-modal",
@@ -5640,7 +5643,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 365
+      "line": 366
     },
     {
       "id": "block-upload-documents",
@@ -5649,7 +5652,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 381
+      "line": 382
     },
     {
       "id": "block-sign-in-showcase",
@@ -5658,7 +5661,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 397
+      "line": 398
     },
     {
       "id": "block-kpi-row",
@@ -5667,7 +5670,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 592
+      "line": 593
     },
     {
       "id": "block-investigation-panel",
@@ -5676,7 +5679,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 615
+      "line": 616
     },
     {
       "id": "block-research-question-canvas",
@@ -5685,7 +5688,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 631
+      "line": 632
     },
     {
       "id": "block-research-agent-hub",
@@ -5694,7 +5697,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 649
+      "line": 650
     },
     {
       "id": "block-auth-card",
@@ -5703,7 +5706,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 655
+      "line": 656
     },
     {
       "id": "block-tex-visual",
@@ -5712,7 +5715,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 677
+      "line": 678
     },
     {
       "id": "block-paper-detail-drawer",
@@ -5721,7 +5724,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 700
+      "line": 701
     },
     {
       "id": "block-agent-workspace",
@@ -5730,7 +5733,16 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 726
+      "line": 727
+    },
+    {
+      "id": "block-research-reading",
+      "asset": "block-research-reading",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 758
     },
     {
       "id": "block-research-onboarding",
@@ -5739,7 +5751,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 757
+      "line": 774
     },
     {
       "id": "block-research-workbench",
@@ -5748,7 +5760,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 773
+      "line": 790
     },
     {
       "id": "block-topic-create-wizard",
@@ -5757,7 +5769,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 792
+      "line": 809
     },
     {
       "id": "block-composer-takeovers",
@@ -5766,7 +5778,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 809
+      "line": 826
     },
     {
       "id": "block-agent-chat-thread",
@@ -5775,7 +5787,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 826
+      "line": 843
     },
     {
       "id": "block-composer-panel",
@@ -5784,7 +5796,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 850
+      "line": 867
     },
     {
       "id": "block-ai-profile",
@@ -5793,7 +5805,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 878
+      "line": 895
     },
     {
       "id": "block-agent-creator",
@@ -5802,7 +5814,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 899
+      "line": 916
     },
     {
       "id": "block-agent-limits-card",
@@ -5811,7 +5823,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 918
+      "line": 935
     },
     {
       "id": "block-agent-progress",
@@ -5820,7 +5832,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 943
+      "line": 960
     },
     {
       "id": "single-canvas-question-node",

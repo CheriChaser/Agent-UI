@@ -188,6 +188,16 @@ const DETAIL_SCREENS: ResearchScreen[] = ["home", "stream", "canvas", "library"]
 
 const EMPTY_RETRIEVAL = { mode: "keyword" as const, degraded: true, reason: "检索尚未就绪" }
 
+export interface ResearchEmbeddedDetailOptions {
+  /** 自管标题和正文滚动的外部页签。返回 undefined 时保留原有标题和阅读器。 */
+  renderEmbeddedDetail?: (
+    tab: ResearchDetailTab,
+    context: { actions: React.ReactNode; narrow: boolean; mode: "side" | "full" },
+  ) => React.ReactNode
+  /** 仅在当前内嵌页临时全宽时传入，例如返回精修前的阅读位置。 */
+  detailReturn?: { label: string; onReturn: () => void }
+}
+
 export function ResearchWorkbench({
   className,
   userName = "",
@@ -302,6 +312,8 @@ export function ResearchWorkbench({
   onCompareExperiments,
   onOpenAddress,
   renderDetailBody,
+  renderEmbeddedDetail,
+  detailReturn,
   tavotto,
   shellVariant = "inset",
   resolveGuide,
@@ -324,7 +336,7 @@ export function ResearchWorkbench({
   accountActions,
   accountModalMode: accountModalModeProp,
   onAccountModalModeChange,
-}: ResearchWorkbenchProps) {
+}: ResearchWorkbenchProps & ResearchEmbeddedDetailOptions) {
   const defaultAgentId = agents.find((agent) => agent.kind === "auto")?.id ?? agents[0]?.id ?? ""
   const [screen, setScreenState] = useHeld(screenProp, "home" as ResearchScreen)
   const [agentId, setAgentState] = useHeld(agentProp, defaultAgentId)
@@ -399,9 +411,19 @@ export function ResearchWorkbench({
   const showSetup = firstRun !== undefined && topics.length === 0 && isMainScreen
   const detailAvailable = DETAIL_SCREENS.includes(screen)
   const detailVisible = detailOpen && detailAvailable
-  const showFullDock = detailVisible && detailMode === "full"
-  const showSideDock = screen === "canvas" && !showFullDock && topics.length > 0
-  const showDock = showSideDock || showFullDock
+  const covered = detailVisible && (narrow || detailMode === "full")
+  const showFullDock = covered
+  const showSideDock = screen === "canvas" && !covered && topics.length > 0
+  const showDock = showSideDock || covered
+  const mainFocus = React.useRef<HTMLElement | null>(null)
+  const wasCovered = React.useRef(false)
+  React.useLayoutEffect(() => {
+    const previous = mainFocus.current
+    if (wasCovered.current && !covered && !detailVisible && previous?.isConnected) {
+      previous.focus({ preventScroll: true })
+    }
+    wasCovered.current = covered
+  }, [covered, detailVisible])
   const guides = React.useMemo(() => {
     const byId = new Map<string, ResearchDetailGuide>()
     for (const g of BUILTIN_GUIDES) byId.set(g.id, g)
@@ -686,18 +708,23 @@ export function ResearchWorkbench({
     return matches.find((node) => node.topicId === placementTopic) ?? matches.find((node) => !node.ghost)
   }
 
-  function renderObjectHeader(tab: ResearchDetailTab) {
+  function renderObjectHeader(tab: ResearchDetailTab, compact = false) {
     const node = nodeForDetail(tab)
     const reference = node && objectReference(node)
     if (!node || !reference) return undefined
+    if (compact && (node.ghost || node.topicId !== topicId)) return undefined
     const shared = node.sharedTopics && node.sharedTopics.length > 1 ? node.sharedTopics : undefined
     const ghost = node.ghost
     const canShare = !!(ghost && onShareObject && topicId === node.topicId)
     const canAsk = !!(onAskWithReference && topicId)
     const key = `${node.topicId}:${node.id}`
     const action = objectAction?.key === key ? objectAction.status : undefined
+    if (compact && !shared && !canAsk) return undefined
     return (
-      <div data-slot="research-object-header" className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2">
+      <div data-slot="research-object-header" className={cn(
+        "flex flex-wrap items-center",
+        compact ? "justify-end gap-1" : "shrink-0 gap-2 border-b px-4 py-2",
+      )}>
         {tab.ghost ? <Badge variant="outline">只读外部引用 · {tab.ghost.topicTitle}</Badge> : null}
         {shared ? <Badge variant="secondary" title={shared.map((topic) => topic.title).join("、")}>共享 ×{shared.length}</Badge> : null}
         {tab.ghost && !ghost ? <Button type="button" variant="outline" size="xs" onClick={() => openNode(node)}>打开已共享对象</Button> : null}
@@ -709,10 +736,12 @@ export function ResearchWorkbench({
             () => setObjectAction((item) => item?.key === key ? { key, status: "error" } : item),
           )
         }}>{action === "pending" ? "正在引入…" : action === "done" ? "已引入" : "引入并共享到本课题"}</Button> : null}
-        {canAsk ? <Button type="button" variant="ghost" size="xs" onClick={() => {
+        {canAsk ? <Button type="button" variant="ghost" size="xs" aria-label="围绕此对象提问" onClick={() => {
           onAskWithReference(topicId, reference)
+          if (narrow) setDetailOpen(false)
+          if (detailMode === "full") setDetailMode("side")
           setScreen("stream")
-        }}>围绕此对象提问</Button> : null}
+        }}>{compact ? "提问" : "围绕此对象提问"}</Button> : null}
         {action === "error" ? <span role="status" className="text-xs text-destructive">共享失败，请重试。</span> : null}
       </div>
     )
@@ -1289,6 +1318,7 @@ export function ResearchWorkbench({
       onOpenChange={setDockOpen}
       {...(threadActivityKey !== undefined ? { activityKey: threadActivityKey } : {})}
       onExpand={() => {
+        if (narrow && detailVisible) setDetailOpen(false)
         if (detailMode === "full") setDetailMode("side")
         setScreen("stream")
       }}
@@ -1389,6 +1419,8 @@ export function ResearchWorkbench({
     >
       <div
         data-slot="research-main-column"
+        inert={covered}
+        onFocusCapture={(event) => { mainFocus.current = event.target }}
         className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       >
         <ResearchAgentRow
@@ -1442,6 +1474,13 @@ export function ResearchWorkbench({
         topics={topics}
         workspaceEntries={workspaceEntries}
         {...(workspaceDegraded !== undefined ? { workspaceDegraded } : {})}
+        {...(renderEmbeddedDetail ? {
+          renderEmbeddedBody: (tab: ResearchDetailTab) => renderEmbeddedDetail(tab, {
+            actions: renderObjectHeader(tab, true), narrow, mode: detailMode,
+          }),
+        } : {})}
+        {...(detailReturn ? { detailReturn } : {})}
+        narrowBackLabel={screen === "canvas" ? "返回画布" : screen === "library" ? "返回素材库" : screen === "home" ? "返回首页" : "返回对话"}
         renderBody={(tab) => {
           const external = renderDetailBody?.(tab)
           if (external !== undefined) return external
@@ -1464,7 +1503,7 @@ export function ResearchWorkbench({
           }
           return undefined
         }}
-        bottomInset={showFullDock ? DOCK_INSET : 0}
+        bottomInset={showFullDock ? (dockOpen ? DOCK_OPEN_INSET : DOCK_INSET) : 0}
         onActiveTabChange={setActiveTab}
         onCloseTab={(tabId) => closeTabs([tabId])}
         onCloseTabs={closeTabs}
@@ -1475,7 +1514,7 @@ export function ResearchWorkbench({
         {...(onOpenExternal !== undefined ? { onOpenExternal } : {})}
         {...(onTransferFile !== undefined ? { onTransferFile } : {})}
         onOpenWorkspacePath={openWorkspacePath}
-        renderActiveHeader={renderObjectHeader}
+        renderActiveHeader={(tab) => renderObjectHeader(tab)}
         renderGhostPreview={(tab) => {
           const node = nodeForDetail(tab)
           const reference = node && objectReference(node)

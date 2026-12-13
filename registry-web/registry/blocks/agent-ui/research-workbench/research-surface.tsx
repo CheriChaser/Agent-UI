@@ -15,17 +15,54 @@ import {
   CardTitle,
 } from "@/registry/ui/card"
 
-/** 记录页顶栏：下划线页签贴在底边，右侧放主操作。对齐 Accordee 的 TabBar。 */
+/** 顶栏可选内嵌对象头。侧区始终只挂载一次，窄栏及无页签时回到标题行。 */
 export function RecordBar({
   children,
   aside,
+  heading,
 }: {
   children: React.ReactNode
   aside?: React.ReactNode
+  heading?: { type: string; title: string; actions?: React.ReactNode; status?: React.ReactNode }
 }) {
+  if (heading) {
+    const hasTabs = Boolean(children)
+    return (
+      <header data-slot="research-record-header" className="@container/record min-w-0 shrink-0 border-b">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-3 @md/record:px-4">
+          <div
+            data-slot="research-record-title"
+            className={cn(
+              "col-start-1 row-start-1 flex min-h-11 min-w-0 items-center gap-2 py-1.5",
+              !aside ? "col-span-2" : hasTabs && "@md/record:col-span-2",
+            )}
+          >
+            <h2 title={heading.title} className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold wrap-anywhere @md/record:line-clamp-1 @md/record:text-base">
+              <span className="font-normal text-muted-foreground">{heading.type} · </span>{heading.title}
+            </h2>
+            {heading.status || heading.actions ? (
+              <div className="flex max-w-3/5 flex-wrap items-center justify-end gap-1 text-xs">
+                {heading.status}{heading.actions}
+              </div>
+            ) : null}
+          </div>
+          {hasTabs ? (
+            <div className={cn("col-span-2 col-start-1 row-start-2 min-w-0", aside && "@md/record:col-span-1")}>
+              {children}
+            </div>
+          ) : null}
+          {aside ? (
+            <div data-slot="research-record-aside" className={cn("col-start-2 row-start-1 flex items-center justify-end", hasTabs && "@md/record:row-start-2")}>
+              {aside}
+            </div>
+          ) : null}
+        </div>
+      </header>
+    )
+  }
   return (
-    <div className="flex shrink-0 items-end justify-between gap-3 border-b px-4">
-      <div className="min-w-0">{children}</div>
+    <div data-slot="research-record-bar" className="flex min-w-0 shrink-0 items-end justify-between gap-3 border-b px-4">
+      <div className="min-w-0 flex-1">{children}</div>
       {aside ? <div className="flex shrink-0 items-center gap-2 pb-2">{aside}</div> : null}
     </div>
   )
@@ -34,13 +71,26 @@ export function RecordBar({
 export function RecordBody({
   children,
   reading = false,
+  panelId,
+  ref,
 }: {
   children: React.ReactNode
   reading?: boolean
+  /** 与同一组 StageTabs 共享；只有一个内容区时不传。 */
+  panelId?: string
+  ref?: React.Ref<HTMLDivElement>
 }) {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className={cn("flex flex-col gap-5 p-4 md:p-6", reading && "mx-auto w-full max-w-3xl")}>
+    <div
+      ref={ref}
+      data-slot="research-record-body"
+      id={panelId}
+      role={panelId ? "tabpanel" : undefined}
+      aria-labelledby={panelId ? `${panelId}-tab` : undefined}
+      tabIndex={panelId ? 0 : undefined}
+      className="@container/body min-h-0 min-w-0 flex-1 overflow-y-auto outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring/50"
+    >
+      <div className={cn("flex min-w-0 flex-col gap-5 p-4 @3xl/body:p-6", reading && "mx-auto w-full max-w-3xl")}>
         {children}
       </div>
     </div>
