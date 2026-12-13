@@ -65,6 +65,8 @@ export interface AgentTaskGroup {
   content?: React.ReactNode
   /** 组头保持流式光泽。内容组用它表示这一组还在长。 */
   active?: boolean
+  /** Optional control beside the disclosure button. */
+  accessory?: React.ReactNode
 }
 
 export interface AgentTaskListProps {
@@ -513,52 +515,55 @@ function TaskGroupSection({
       {...mask}
       className="overflow-hidden"
     >
-      <button
-        type="button"
-        onClick={() => setManualOpen(!open)}
-        aria-expanded={open}
-        className="group/task-btn flex w-full cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-left transition-colors hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {Icon ? (
-          <Icon
-            className={cn(
-              "size-4 shrink-0",
-              statusIconClass,
-              processStatus === "running" && "animate-spin motion-reduce:animate-none"
-            )}
-          />
-        ) : (
-          <CheckCircle2Icon
-            className={cn(
-              "size-4 shrink-0 transition-colors",
-              done ? "text-success" : "text-muted-foreground"
-            )}
-          />
-        )}
-
-        <span className="min-w-0 flex-1">
-          <TaskHeaderTitle
-            label={headerLabel}
-            running={custom ? Boolean(task.active) : !done}
-            animate={animate}
-          />
-        </span>
-
-        {custom ? null : (
-          <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-            {Math.min(Math.max(0, revealed - headIndex - 1), task.steps.length)}/
-            {task.steps.length}
-          </span>
-        )}
-
-        <ChevronDownIcon
-          aria-hidden
-          className={cn(
-            "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover/task-btn:text-foreground",
-            open && "rotate-180"
+      <div className="flex w-full min-w-0 items-center gap-1">
+        <button
+          type="button"
+          onClick={() => setManualOpen(!open)}
+          aria-expanded={open}
+          className="group/task-btn flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-left transition-colors hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {Icon ? (
+            <Icon
+              className={cn(
+                "size-4 shrink-0",
+                statusIconClass,
+                processStatus === "running" && "animate-spin motion-reduce:animate-none"
+              )}
+            />
+          ) : (
+            <CheckCircle2Icon
+              className={cn(
+                "size-4 shrink-0 transition-colors",
+                done ? "text-success" : "text-muted-foreground"
+              )}
+            />
           )}
-        />
-      </button>
+
+          <span className="min-w-0 flex-1">
+            <TaskHeaderTitle
+              label={headerLabel}
+              running={processStatus ? processStatus === "running" : custom ? Boolean(task.active) : !done}
+              animate={animate}
+            />
+          </span>
+
+          {custom ? null : (
+            <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+              {Math.min(Math.max(0, revealed - headIndex - 1), task.steps.length)}/
+              {task.steps.length}
+            </span>
+          )}
+
+          <ChevronDownIcon
+            aria-hidden
+            className={cn(
+              "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover/task-btn:text-foreground",
+              open && "rotate-180"
+            )}
+          />
+        </button>
+        {task.accessory ?? null}
+      </div>
 
       <motion.div
         animate={{ height: open ? "auto" : 0, opacity: open ? 1 : 0 }}
@@ -650,8 +655,9 @@ export function AgentTaskList({
       data-slot="fx-agent-task-list"
       className={cn("flex w-full flex-col gap-1", className)}
     >
-      {spans.map(({ task, headIndex, endIndex }, idx) =>
-        revealed <= headIndex ? null : (
+      {spans.map(({ task, headIndex, endIndex }, idx) => {
+        const effectiveStatus = task.processStatus ?? processStatus
+        return revealed <= headIndex ? null : (
           <TaskGroupSection
             key={task.id ?? `${task.title}-${idx}`}
             task={processStatus ? { ...task, processStatus } : task}
@@ -661,11 +667,11 @@ export function AgentTaskList({
             total={total}
             collapseOnComplete={collapseOnComplete}
             forceCollapsed={forceCollapsed}
-            processStatus={task.processStatus ?? processStatus}
+            {...(effectiveStatus === undefined ? {} : { processStatus: effectiveStatus })}
             animate={shouldAnimate}
           />
         )
-      )}
+      })}
 
       {/* 尾部独立状态行：刻意脱离树干连线，表明当前动作正在进行而非已归档结论 */}
       {showWorking && (
