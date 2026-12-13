@@ -87,7 +87,7 @@ test('context precedes the microphone and microphone activation explains availab
 
 test('compact toolbar triggers retain names and container-responsive captions', () => {
   const html = render({ knowledge: { state: 'off' } })
-  assert.match(html, /aria-label="执行权限 [^"]+"/)
+  assert.match(html, /aria-label="访问模式，当前：[^"]+"/)
   assert.match(html, /aria-label="领域知识 · 关"/)
   assert.ok((html.match(/@max-\[520px\]\/composer:hidden/g) ?? []).length >= 3)
 })

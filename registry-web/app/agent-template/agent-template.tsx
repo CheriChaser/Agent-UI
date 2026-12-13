@@ -311,7 +311,7 @@ export function AgentTemplate({ className }: { className?: string }) {
   const [agent, setAgent] = React.useState<WorkspaceAgent>(DEFAULT_AGENTS[0])
   const [draft, setDraft] = React.useState("")
   const [status, setStatus] = React.useState<"idle" | "streaming">("idle")
-  const [permission, setPermission] = React.useState<ComposerPermissionMode>("auto")
+  const [permission, setPermission] = React.useState<ComposerPermissionMode>("workspace-write")
   const [modelId, setModelId] = React.useState("anthropic/claude-4.5-sonnet")
   const [effort, setEffort] = React.useState(2)
   const [mcpServers, setMcpServers] =

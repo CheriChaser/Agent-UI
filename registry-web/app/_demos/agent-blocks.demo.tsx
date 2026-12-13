@@ -97,7 +97,7 @@ function ComposerPanelInteractive() {
   const [status, setStatus] = React.useState<"idle" | "streaming">("idle")
   const [contextPct, setContextPct] = React.useState(57)
   const [permission, setPermission] =
-    React.useState<ComposerPermissionMode>("auto")
+    React.useState<ComposerPermissionMode>("workspace-write")
   const [modelId, setModelId] = React.useState("anthropic/claude-4.5-sonnet")
   const [effort, setEffort] = React.useState(2)
   const [mcpServers, setMcpServers] =

@@ -3,9 +3,9 @@
   "generatedBy": "scripts/gallery-index.mjs --write",
   "stats": {
     "registry": {
-      "total": 337,
+      "total": 338,
       "byType": {
-        "registry:block": 164,
+        "registry:block": 165,
         "registry:hook": 6,
         "registry:lib": 21,
         "registry:theme": 9,
@@ -13,15 +13,15 @@
       }
     },
     "placements": {
-      "total": 191,
-      "uniqueAssets": 190,
+      "total": 192,
+      "uniqueAssets": 191,
       "bySurface": {
         "batch": 72,
-        "page": 119
+        "page": 120
       }
     },
     "coverage": {
-      "previewed": 190,
+      "previewed": 191,
       "internal": 129,
       "leaf": 10,
       "theme": 8
@@ -29,7 +29,7 @@
   },
   "coverageByType": {
     "registry:block": {
-      "previewed": 78,
+      "previewed": 79,
       "internal": 80,
       "leaf": 6,
       "theme": 0
@@ -76,6 +76,7 @@
         "block-upload-documents",
         "block-sign-in-showcase",
         "block-kpi-row",
+        "block-funnel-chart-card",
         "block-investigation-panel",
         "block-research-question-canvas",
         "block-research-agent-hub",
@@ -1642,6 +1643,22 @@
       "dependencies": [
         "block-research-types",
         "button",
+        "utils"
+      ]
+    },
+    {
+      "name": "block-funnel-chart-card",
+      "type": "registry:block",
+      "title": "转化漏斗卡",
+      "description": "横向流转漏斗：每阶段一列色带按比例收口，S 曲线或直线两种形态，带比例药丸、悬浮读数与周期切换，单色模式与空态齐备。",
+      "path": "registry/blocks/dashboard/funnel-chart-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-funnel-chart-card"
+      ],
+      "dependencies": [
+        "chart-card",
         "utils"
       ]
     },
@@ -3894,6 +3911,9 @@
       "coverage": "internal",
       "placements": [],
       "dependencies": [
+        "chip",
+        "dropdown-menu",
+        "use-count-up",
         "utils"
       ]
     },
@@ -5924,7 +5944,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 347
+      "line": 348
     },
     {
       "id": "block-settings-modal",
@@ -5933,7 +5953,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 365
+      "line": 366
     },
     {
       "id": "block-upload-documents",
@@ -5942,7 +5962,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 381
+      "line": 382
     },
     {
       "id": "block-sign-in-showcase",
@@ -5951,7 +5971,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 397
+      "line": 398
     },
     {
       "id": "block-kpi-row",
@@ -5960,7 +5980,16 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 592
+      "line": 593
+    },
+    {
+      "id": "block-funnel-chart-card",
+      "asset": "block-funnel-chart-card",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 616
     },
     {
       "id": "block-investigation-panel",
@@ -5969,7 +5998,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 615
+      "line": 641
     },
     {
       "id": "block-research-question-canvas",
@@ -5978,7 +6007,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 631
+      "line": 657
     },
     {
       "id": "block-research-agent-hub",
@@ -5987,7 +6016,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 649
+      "line": 675
     },
     {
       "id": "block-auth-card",
@@ -5996,7 +6025,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 655
+      "line": 681
     },
     {
       "id": "block-tex-visual",
@@ -6005,7 +6034,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 677
+      "line": 703
     },
     {
       "id": "block-paper-detail-drawer",
@@ -6014,7 +6043,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 700
+      "line": 726
     },
     {
       "id": "block-agent-workspace",
@@ -6023,7 +6052,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 726
+      "line": 752
     },
     {
       "id": "block-research-reading",
@@ -6032,7 +6061,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 757
+      "line": 783
     },
     {
       "id": "block-research-onboarding",
@@ -6041,7 +6070,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 773
+      "line": 799
     },
     {
       "id": "block-research-workbench",
@@ -6050,7 +6079,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 789
+      "line": 815
     },
     {
       "id": "block-topic-create-wizard",
@@ -6059,7 +6088,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 808
+      "line": 834
     },
     {
       "id": "block-composer-takeovers",
@@ -6068,7 +6097,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 825
+      "line": 851
     },
     {
       "id": "block-agent-chat-thread",
@@ -6077,7 +6106,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 842
+      "line": 868
     },
     {
       "id": "block-composer-panel",
@@ -6086,7 +6115,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 866
+      "line": 892
     },
     {
       "id": "block-ai-profile",
@@ -6095,7 +6124,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 896
+      "line": 922
     },
     {
       "id": "block-agent-creator",
@@ -6104,7 +6133,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 917
+      "line": 943
     },
     {
       "id": "block-agent-limits-card",
@@ -6113,7 +6142,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 936
+      "line": 962
     },
     {
       "id": "block-agent-progress",
@@ -6122,7 +6151,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 961
+      "line": 987
     },
     {
       "id": "single-citation-mark",
