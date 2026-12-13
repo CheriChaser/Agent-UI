@@ -51,6 +51,7 @@ import {
 import { type QueueDockItem } from "@/registry/ui/queue-dock"
 import { type TodoStripItem } from "@/registry/ui/todo-strip"
 import { Button } from "@/registry/ui/button"
+import { FunnelChartCard } from "@/registry/blocks/dashboard/funnel-chart-card"
 import { KpiRowDemo } from "./kpi-row.demo"
 
 import type { ShowcaseEntry } from "./types"
@@ -611,6 +612,31 @@ export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
   ]}
 />`,
     render: () => <KpiRowDemo />,
+  },
+  {
+    id: "block-funnel-chart-card",
+    group: "L2 · 智能体复合块",
+    navTitle: "转化漏斗卡",
+    title: "转化漏斗卡 (Funnel Chart Card)",
+    badge: "BoardUI 移植",
+    sourceOrigin: "custom-block",
+    registryName: "block-funnel-chart-card",
+    sourcePath: "registry-web/registry/blocks/dashboard/funnel-chart-card.tsx",
+    description:
+      "横向流转漏斗：每阶段一列色带按比例收口，S 曲线与直线两种形态，带比例药丸、悬浮联动读数、周期下拉与单色模式，空态齐备。",
+    keywords: "funnel chart conversion stage dropoff 漏斗 转化 阶段 流失 图表",
+    usageSnippet: `import { FunnelChartCard } from "@/components/blocks/dashboard/funnel-chart-card"
+
+<FunnelChartCard
+  title="转化漏斗"
+  stages={[
+    { label: "打开链接", value: 197 },
+    { label: "开始填写", value: 110 },
+    { label: "完成提交", value: 77 },
+  ]}
+  delta={0.052}
+/>`,
+    render: () => <FunnelChartCard className="mx-auto w-full max-w-xl" />,
   },
   {
     id: "block-investigation-panel",

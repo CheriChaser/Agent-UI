@@ -1731,8 +1731,13 @@
       "name": "chart-card",
       "type": "registry:ui",
       "title": "chart-card",
-      "dependencies": [],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
+        "chip",
+        "dropdown-menu",
+        "use-count-up",
         "utils"
       ],
       "files": [
@@ -6114,6 +6119,24 @@
           "path": "registry/blocks/agent/worker-share-card.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent/worker-share-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-funnel-chart-card",
+      "type": "registry:block",
+      "title": "转化漏斗卡",
+      "description": "横向流转漏斗：每阶段一列色带按比例收口，S 曲线或直线两种形态，带比例药丸、悬浮读数与周期切换，单色模式与空态齐备。",
+      "dependencies": [],
+      "registryDependencies": [
+        "chart-card",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/dashboard/funnel-chart-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/dashboard/funnel-chart-card.tsx"
         }
       ]
     },
