@@ -115,12 +115,14 @@ export function UnderlineTabList<T extends object>({
         return
       }
       const vertical = list?.getAttribute("aria-orientation") === "vertical"
+      const rtl = getComputedStyle(el).direction === "rtl"
       const instant = !shouldAnimate || !shownRef.current
-      if (instant) bar.style.transition = "none"
+      bar.style.transition = instant ? "none" : ""
       bar.style.opacity = "1"
       if (vertical) {
-        bar.style.left = "auto"
-        bar.style.right = "0"
+        // Same edge as border-e: the inline end, which is left in RTL.
+        bar.style.left = rtl ? "0" : "auto"
+        bar.style.right = rtl ? "auto" : "0"
         bar.style.top = "0"
         bar.style.bottom = "auto"
         bar.style.width = "2px"
@@ -135,10 +137,8 @@ export function UnderlineTabList<T extends object>({
         bar.style.width = `${selected.offsetWidth}px`
         bar.style.transform = `translateX(${selected.offsetLeft}px)`
       }
-      if (instant) {
-        void bar.offsetHeight
-        bar.style.transition = shouldAnimate ? "" : "none"
-      }
+      if (instant) void bar.offsetHeight
+      bar.style.transition = shouldAnimate ? "" : "none"
       shownRef.current = true
     }
 
@@ -160,8 +160,21 @@ export function UnderlineTabList<T extends object>({
       subtree: true,
       attributeFilter: ["data-selected", "aria-orientation"],
     })
+    const onDir = new MutationObserver(place)
+    const dirRoot = el.ownerDocument?.documentElement
+    if (dirRoot) {
+      try {
+        onDir.observe(dirRoot, {
+          attributes: true,
+          attributeFilter: ["dir"],
+        })
+      } catch {
+        onDir.disconnect()
+      }
+    }
     return () => {
       mo.disconnect()
+      onDir.disconnect()
       ro.disconnect()
     }
   }, [direction, shouldAnimate])

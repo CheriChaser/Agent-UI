@@ -47,7 +47,7 @@ export function Breadcrumb({
           <Fragment key={item.key ?? index}>
             {index > 0 ? (
               <li aria-hidden data-slot="breadcrumb-separator" className="flex items-center">
-                <ChevronRightIcon className="size-3 shrink-0 text-muted-foreground" />
+                <ChevronRightIcon className="size-3 shrink-0 text-muted-foreground rtl:-scale-x-100" />
               </li>
             ) : null}
             {item}
@@ -99,12 +99,16 @@ export function BreadcrumbItem({
     )
   }
 
+  const labelClass = cn(
+    "flex min-w-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground",
+    className,
+  )
   const interactiveClass = cn(
-    "-mx-1 flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-xs font-medium whitespace-nowrap text-muted-foreground",
+    labelClass,
+    "-mx-1 cursor-pointer rounded-md px-1 py-0.5",
     "outline-none transition-colors duration-150 ease-out motion-reduce:transition-none",
     "hover:bg-accent hover:text-foreground",
     "focus-visible:ring-2 focus-visible:ring-ring",
-    className,
   )
 
   if (href) {
@@ -129,7 +133,7 @@ export function BreadcrumbItem({
 
   return (
     <li data-slot="breadcrumb-item" className="flex min-w-0 items-center">
-      <span className={cn(interactiveClass, "cursor-default")}>{content}</span>
+      <span className={labelClass}>{content}</span>
     </li>
   )
 }

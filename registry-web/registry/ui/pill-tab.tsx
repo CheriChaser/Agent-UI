@@ -79,17 +79,18 @@ export function PillTabList({ children, className, ref, ...props }: PillTabListP
         shownRef.current = false
         return
       }
+      // offsetLeft is physical, so the thumb anchors at left: 0 in both directions.
+      // A logical start edge would pin the thumb to the right in RTL and then
+      // translate it further right, off the selected pill.
       const instant = !shouldAnimate || !shownRef.current
-      if (instant) thumb.style.transition = "none"
+      thumb.style.transition = instant ? "none" : ""
       thumb.dataset.variant = selected.dataset.pillVariant === "gray" ? "gray" : "blue"
       thumb.style.opacity = "1"
       thumb.style.transform = `translate(${selected.offsetLeft}px, ${selected.offsetTop}px)`
       thumb.style.width = `${selected.offsetWidth}px`
       thumb.style.height = `${selected.offsetHeight}px`
-      if (instant) {
-        void thumb.offsetHeight
-        thumb.style.transition = shouldAnimate ? "" : "none"
-      }
+      if (instant) void thumb.offsetHeight
+      thumb.style.transition = shouldAnimate ? "" : "none"
       shownRef.current = true
     }
 
@@ -111,8 +112,21 @@ export function PillTabList({ children, className, ref, ...props }: PillTabListP
       subtree: true,
       attributeFilter: ["data-pill-selected", "data-pill-variant"],
     })
+    const onDir = new MutationObserver(place)
+    const dirRoot = el.ownerDocument?.documentElement
+    if (dirRoot) {
+      try {
+        onDir.observe(dirRoot, {
+          attributes: true,
+          attributeFilter: ["dir"],
+        })
+      } catch {
+        onDir.disconnect()
+      }
+    }
     return () => {
       mo.disconnect()
+      onDir.disconnect()
       ro.disconnect()
     }
   }, [direction, shouldAnimate])
@@ -130,7 +144,7 @@ export function PillTabList({ children, className, ref, ...props }: PillTabListP
         aria-hidden
         data-slot="pill-tab-thumb"
         className={cn(
-          "pointer-events-none absolute start-0 top-0 opacity-0",
+          "pointer-events-none absolute top-0 left-0 opacity-0",
           "transition-[transform,width,height,background-color,border-radius] duration-300 ease-out motion-reduce:transition-none",
           "data-[variant=blue]:rounded-full data-[variant=blue]:bg-glow/15",
           "data-[variant=gray]:rounded-lg data-[variant=gray]:bg-muted",

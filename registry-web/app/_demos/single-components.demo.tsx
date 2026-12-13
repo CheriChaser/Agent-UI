@@ -643,7 +643,7 @@ function CheckboxMicro() {
 function BreadcrumbMicro() {
   const [page, setPage] = React.useState("会话设置")
   const crumbs = [
-    { label: "工作区", icon: FolderGit2Icon },
+    { label: "工作区", icon: FolderGit2Icon, inert: true },
     { label: "智能体" },
     { label: "会话设置" },
   ] as const
@@ -654,7 +654,7 @@ function BreadcrumbMicro() {
           key={crumb.label}
           icon={"icon" in crumb ? crumb.icon : undefined}
           current={crumb.label === page}
-          onClick={() => setPage(crumb.label)}
+          onClick={"inert" in crumb ? undefined : () => setPage(crumb.label)}
         >
           {crumb.label}
         </BreadcrumbItem>
