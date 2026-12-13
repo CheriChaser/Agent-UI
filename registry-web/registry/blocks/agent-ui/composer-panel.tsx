@@ -8,28 +8,31 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
+  CircleIcon,
+  DownloadIcon,
+  EyeIcon,
   FileCode2Icon,
   FileSpreadsheetIcon,
   FileTextIcon,
   FilmIcon,
+  FlagIcon,
   FolderGit2Icon,
   FolderIcon,
-  GitBranchIcon,
   ImageIcon,
   LightbulbIcon,
-  ListChecksIcon,
+  ListTodoIcon,
   MicIcon,
-  PaperclipIcon,
+  PencilIcon,
   PlusIcon,
-  RouteIcon,
   SearchIcon,
-  ShieldCheckIcon,
+  ShieldIcon,
   SlashIcon,
+  SlidersHorizontalIcon,
   SparklesIcon,
   SquareIcon,
   TargetIcon,
+  TriangleAlertIcon,
   XIcon,
-  ZapIcon,
 } from "lucide-react"
 
 import { DOMAIN_KNOWLEDGE_TRADEOFFS } from "@/registry/lib/domain-knowledge-tradeoffs"
@@ -60,41 +63,47 @@ import { Switch } from "@/registry/ui/switch"
  * 0. 类型契约与默认数据集（纯数据驱动，外部业务可完全覆盖）
  * ============================================================================ */
 
-export type ComposerPermissionMode = "auto" | "manual" | "plan" | "bypass"
+/** DSH `ui-permission-presets` machine values. */
+export type ComposerPermissionMode = "read-only" | "workspace-write" | "danger-full-access"
 
 export interface ComposerPermissionOption {
   id: ComposerPermissionMode
   label: string
-  shortLabel: string
   description: string
 }
 
+/** Built-in presets from `permission.access` (仅可查看 / 工作区内修改 / 完全权限). */
 export const COMPOSER_PERMISSIONS: ComposerPermissionOption[] = [
   {
-    id: "auto",
-    label: "Auto 自主模式",
-    shortLabel: "Auto",
-    description: "智能体自行判断安全边界，仅高危操作请求确认",
+    id: "read-only",
+    label: "仅可查看",
+    description: "只读查看，不改工作区文件",
   },
   {
-    id: "manual",
-    label: "Manual 逐步审批",
-    shortLabel: "Manual",
-    description: "每次修改文件或执行终端命令前均需人工批准",
+    id: "workspace-write",
+    label: "工作区内修改",
+    description: "可在当前工作区内修改文件",
   },
   {
-    id: "plan",
-    label: "Plan 规划先行",
-    shortLabel: "Plan",
-    description: "先输出结构化实施方案，对齐后再进入编码执行",
-  },
-  {
-    id: "bypass",
-    label: "Bypass 全权放行",
-    shortLabel: "Bypass",
-    description: "在隔离沙盒内自动放行全部读写与测试命令",
+    id: "danger-full-access",
+    label: "完全权限",
+    description: "减少确认步骤，可执行敏感操作、文件修改或外部命令",
   },
 ]
+
+/** DSH `ui-commands` plus-menu rows. Section order matches the host command menu. */
+export const COMPOSER_COMMANDS = [
+  { section: "添加", id: "file", label: "文件", alias: "file", description: "" },
+  { section: "添加", id: "goal", label: "目标", alias: "goal", description: "设置或查看长期任务目标" },
+  { section: "添加", id: "plan", label: "计划", alias: "plan", description: "进入或退出计划模式" },
+  { section: "添加", id: "feedback", label: "反馈", alias: "feedback", description: "发送关于当前会话的反馈" },
+  { section: "指令", id: "compact", label: "压缩", alias: "compact", description: "压缩以上对话内容" },
+  { section: "指令", id: "permission", label: "权限", alias: "permission", description: "切换权限预设（沙箱模式与审批策略）" },
+  { section: "指令", id: "model", label: "模型", alias: "model", description: "选择本会话使用的模型" },
+  { section: "指令", id: "export", label: "下载日志", alias: "export", description: "将当前会话内容导出为 ZIP" },
+] as const
+
+export type ComposerCommandId = (typeof COMPOSER_COMMANDS)[number]["id"]
 
 export interface ComposerWorkspaceFolder {
   id: string
@@ -558,16 +567,45 @@ function ProviderGlyph({
   return icon
 }
 
-function PermissionGlyph({ mode }: { mode: ComposerPermissionMode }) {
+function PermissionGlyph({ mode, className }: { mode: ComposerPermissionMode; className?: string }) {
+  const iconClass = cn("size-3.5 shrink-0", className)
   switch (mode) {
-    case "auto":
-      return <ZapIcon className="size-3.5 shrink-0" />
-    case "manual":
-      return <GitBranchIcon className="size-3.5 shrink-0" />
+    case "read-only":
+      return <EyeIcon className={iconClass} />
+    case "workspace-write":
+      return <PencilIcon className={iconClass} />
+    case "danger-full-access":
+      return <TriangleAlertIcon className={iconClass} />
+    default: {
+      const unreachable: never = mode
+      return unreachable
+    }
+  }
+}
+
+function CommandGlyph({ id }: { id: ComposerCommandId }) {
+  const iconClass = "size-3.5 shrink-0 text-muted-foreground"
+  switch (id) {
+    case "file":
+      return <AtSignIcon className={iconClass} />
+    case "goal":
+      return <TargetIcon className={iconClass} />
     case "plan":
-      return <RouteIcon className="size-3.5 shrink-0" />
-    case "bypass":
-      return <ShieldCheckIcon className="size-3.5 shrink-0" />
+      return <ListTodoIcon className={iconClass} />
+    case "feedback":
+      return <FlagIcon className={iconClass} />
+    case "compact":
+      return <CircleIcon className={iconClass} />
+    case "permission":
+      return <ShieldIcon className={iconClass} />
+    case "model":
+      return <SlidersHorizontalIcon className={iconClass} />
+    case "export":
+      return <DownloadIcon className={iconClass} />
+    default: {
+      const unreachable: never = id
+      return unreachable
+    }
   }
 }
 
@@ -951,25 +989,27 @@ function mcpStatusLabel(server: ComposerMcpServer) {
 }
 
 /* ============================================================================
- * 4. 模块 4A：左下角「+ 挂载与 MCP 服务即时开关菜单」 (ComposerAddMenu)
+ * 4. 模块 4A：加号菜单，结构对齐 DSH `ui-input-trigger` MenuView + `ui-commands`
+ *    添加：文件 / 目标 / 计划 / 反馈；指令：压缩 / 权限 / 模型 / 下载日志
+ *    连接区保留 MCP 状态点与即时开关。
  * ============================================================================ */
 export interface ComposerAddMenuProps {
-  onAddAttachment?: (kind: ComposerAttachmentKind) => void
-  onSelectQuickAction?: (action: "goal" | "plan") => void
+  onCommand?: (id: ComposerCommandId) => void
   mcpServers?: ComposerMcpServer[]
   onToggleMcpServer?: (serverId: string, enabled: boolean) => void
 }
 
 export function ComposerAddMenu({
-  onAddAttachment,
-  onSelectQuickAction,
+  onCommand,
   mcpServers = DEFAULT_MCP_SERVERS,
   onToggleMcpServer,
 }: ComposerAddMenuProps) {
   const [open, setOpen] = React.useState(false)
+  const [activeId, setActiveId] = React.useState<ComposerCommandId>("file")
   const enabledCount = mcpServers.filter(
-    (s) => s.status === "connected" && s.enabled
+    (server) => server.status === "connected" && server.enabled
   ).length
+  let lastSection = ""
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -978,7 +1018,7 @@ export function ComposerAddMenu({
           type="button"
           variant="secondary"
           size="icon-sm"
-          aria-label="添加上下文与管理 MCP 工具"
+          aria-label="添加与指令"
           className="relative rounded-full"
         >
           <PlusIcon
@@ -1000,153 +1040,149 @@ export function ComposerAddMenu({
         side="top"
         align="start"
         sideOffset={8}
-        className="w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-2"
+        className="w-[min(36rem,calc(100vw-2rem))] rounded-xl p-1 shadow-md"
       >
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-col gap-0.5">
-            <span className="px-2 py-1 text-xs font-medium text-muted-foreground">
-              添加上下文与动作
-            </span>
-            {onAddAttachment ? (
-              <button
-                type="button"
-                onClick={() => {
-                  onAddAttachment("image")
-                  setOpen(false)
-                }}
-                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted/70"
-              >
-                <ImageIcon className="size-4 shrink-0 text-muted-foreground" />
-                <span className="font-medium text-foreground">添加图片</span>
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => {
-                onAddAttachment?.("document")
-                setOpen(false)
-              }}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted/70"
-            >
-              <PaperclipIcon className="size-4 shrink-0 text-muted-foreground" />
-              <span className="font-medium text-foreground">
-                {onAddAttachment ? "添加文件" : "上传文件或目录"}
-              </span>
-              {onAddAttachment ? null : (
-                <span className="ml-auto text-muted-foreground">PDF / CSV / 代码</span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onSelectQuickAction?.("goal")
-                setOpen(false)
-              }}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted/70"
-            >
-              <TargetIcon className="size-4 shrink-0 text-info" />
-              <span className="font-medium text-foreground">设定验收目标</span>
-              <span className="truncate text-muted-foreground">绑定自动化判据</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onSelectQuickAction?.("plan")
-                setOpen(false)
-              }}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted/70"
-            >
-              <ListChecksIcon className="size-4 shrink-0 text-glow" />
-              <span className="font-medium text-foreground">切换至 Plan 模式</span>
-              <span className="truncate text-muted-foreground">先拆解任务图</span>
-            </button>
-          </div>
-
-          <Separator />
-
-          {/* 融合 dashboard settings-tools 的 MCP Server 状态点与即时开关 */}
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center justify-between px-2 py-0.5">
-              <span className="text-xs font-medium text-muted-foreground">
-                MCP 工具服务
-              </span>
-              <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                {enabledCount} 已启用
-              </span>
-            </div>
-
-            {mcpServers.length === 0 ? (
-              <p className="px-2 py-2 text-xs text-muted-foreground">
-                暂无已配置的 MCP 服务
-              </p>
-            ) : (
-              mcpServers.map((server) => (
-                <div
-                  key={server.id}
-                  className="flex items-center justify-between gap-2.5 rounded-xl px-2 py-1.5 hover:bg-muted/50"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="relative flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-xs font-semibold text-secondary-foreground">
-                      {server.initial}
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "absolute -bottom-0.5 -left-0.5 size-2 rounded-full ring-2 ring-popover",
-                          mcpStatusDot(server.status)
-                        )}
-                      />
-                    </span>
-                    <div className="flex min-w-0 flex-col">
-                      <span className="truncate text-xs font-medium text-foreground">
-                        {server.name}
-                      </span>
-                      <span className="truncate text-xs text-muted-foreground tabular-nums">
-                        {mcpStatusLabel(server)}
-                      </span>
-                    </div>
+        <div role="listbox" aria-label="触发候选建议" className="flex max-h-96 flex-col overflow-y-auto">
+          {COMPOSER_COMMANDS.map((row) => {
+            const showSection = row.section !== lastSection
+            lastSection = row.section
+            const active = row.id === activeId
+            return (
+              <React.Fragment key={row.id}>
+                {showSection ? (
+                  <div className="px-2 pt-1.5 pb-0.5 text-xs font-medium text-muted-foreground">
+                    {row.section}
                   </div>
-
-                  <Switch
-                    size="sm"
-                    disabled={
-                      onToggleMcpServer === undefined ||
-                      server.status !== "connected"
-                    }
-                    checked={server.status === "connected" && server.enabled}
-                    aria-label={`启用 ${server.name}`}
-                    onCheckedChange={(checked) =>
-                      onToggleMcpServer?.(server.id, checked)
-                    }
-                  />
-                </div>
-              ))
-            )}
+                ) : null}
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onMouseEnter={() => setActiveId(row.id)}
+                  onClick={() => {
+                    setOpen(false)
+                    onCommand?.(row.id)
+                  }}
+                  className={cn(
+                    "flex h-[34px] w-full cursor-pointer items-center gap-1.5 rounded-md px-2 text-left text-sm leading-5 outline-none",
+                    active ? "bg-accent text-accent-foreground" : "text-foreground"
+                  )}
+                >
+                  <CommandGlyph id={row.id} />
+                  <span className="shrink-0 font-medium">{row.label}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{row.alias}</span>
+                  {row.description ? (
+                    <span className="min-w-0 flex-1 truncate text-right text-xs text-muted-foreground">
+                      {row.description}
+                    </span>
+                  ) : null}
+                </button>
+              </React.Fragment>
+            )
+          })}
+          <div className="flex items-center justify-between px-2 pt-1.5 pb-0.5">
+            <span className="text-xs font-medium text-muted-foreground">连接</span>
+            <span className="font-mono text-xs text-muted-foreground tabular-nums">
+              {enabledCount} 已启用
+            </span>
           </div>
+          {mcpServers.length === 0 ? (
+            <p className="px-2 py-2 text-xs text-muted-foreground">暂无已配置的 MCP 服务</p>
+          ) : (
+            mcpServers.map((server) => (
+              <div
+                key={server.id}
+                className="flex items-center justify-between gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted/50"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="relative flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-xs font-semibold text-secondary-foreground">
+                    {server.initial}
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute -bottom-0.5 -left-0.5 size-2 rounded-full ring-2 ring-popover",
+                        mcpStatusDot(server.status)
+                      )}
+                    />
+                  </span>
+                  <div className="flex min-w-0 flex-col">
+                    <span className="truncate text-xs font-medium text-foreground">
+                      {server.name}
+                    </span>
+                    <span className="truncate text-xs text-muted-foreground tabular-nums">
+                      {mcpStatusLabel(server)}
+                    </span>
+                  </div>
+                </div>
+                <Switch
+                  size="sm"
+                  disabled={
+                    onToggleMcpServer === undefined || server.status !== "connected"
+                  }
+                  checked={server.status === "connected" && server.enabled}
+                  aria-label={`启用 ${server.name}`}
+                  onCheckedChange={(checked) => onToggleMcpServer?.(server.id, checked)}
+                />
+              </div>
+            ))
+          )}
         </div>
+        <p className="border-t px-2 py-1.5 text-xs text-muted-foreground">
+          发消息或创建任务，/ 调用指令，@ 文件或对话
+        </p>
       </PopoverContent>
     </Popover>
   )
 }
 
 /* ============================================================================
- * 5. 模块 4B：左下角「4 档执行权限模式选择器」 (ComposerPermissionMenu)
+ * 5. 模块 4B：权限预设，对齐 DSH `ui-permission-presets` PermissionSelect
+ *    完全权限先过风险确认，文案取自 permission.access。
  * ============================================================================ */
 export function ComposerPermissionMenu({
   value,
-  defaultValue = "auto",
+  defaultValue = "workspace-write",
   onChange,
+  open: controlledOpen,
+  onOpenChange,
 }: {
   value?: ComposerPermissionMode
   defaultValue?: ComposerPermissionMode
   onChange?: (mode: ComposerPermissionMode) => void
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }) {
-  const [open, setOpen] = React.useState(false)
-  const [internal, setInternal] =
-    React.useState<ComposerPermissionMode>(defaultValue)
+  const [internalOpen, setInternalOpen] = React.useState(false)
+  const [internal, setInternal] = React.useState<ComposerPermissionMode>(defaultValue)
+  const [confirming, setConfirming] = React.useState(false)
+  const [acknowledged, setAcknowledged] = React.useState(false)
+  const open = controlledOpen ?? internalOpen
   const selected = value ?? internal
-  const current =
-    COMPOSER_PERMISSIONS.find((p) => p.id === selected) ??
-    COMPOSER_PERMISSIONS[0]
+  const current = COMPOSER_PERMISSIONS.find((item) => item.id === selected) ?? COMPOSER_PERMISSIONS[1]
+
+  function setOpen(next: boolean) {
+    setInternalOpen(next)
+    onOpenChange?.(next)
+    if (!next) {
+      setConfirming(false)
+      setAcknowledged(false)
+    }
+  }
+
+  function choose(id: ComposerPermissionMode) {
+    if (id === selected) {
+      setOpen(false)
+      return
+    }
+    if (id === "danger-full-access") {
+      setConfirming(true)
+      setAcknowledged(false)
+      return
+    }
+    setInternal(id)
+    onChange?.(id)
+    setOpen(false)
+  }
 
   if (!current) return null
 
@@ -1157,17 +1193,16 @@ export function ComposerPermissionMenu({
           type="button"
           variant="ghost"
           size="xs"
-          aria-label={`执行权限 ${current.shortLabel}`}
-          title={`执行权限 ${current.shortLabel}`}
+          aria-label={`访问模式，当前：${current.label}`}
           className={cn(
             "h-8 gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-muted/80 hover:text-foreground",
             open && "bg-muted/80 text-foreground",
-            selected === "plan" && "bg-glow/12 text-foreground",
-            selected === "bypass" && "bg-warning/15 text-warning"
+            selected === "danger-full-access" && "text-warning"
           )}
         >
           <PermissionGlyph mode={current.id} />
-          <span className="@max-[520px]/composer:hidden">{current.shortLabel}</span>
+          <span className="@max-[520px]/composer:hidden">{current.label}</span>
+          <ChevronDownIcon className={cn("size-3.5 transition-transform", open && "rotate-180")} />
         </Button>
       </PopoverTrigger>
 
@@ -1175,48 +1210,64 @@ export function ComposerPermissionMenu({
         side="top"
         align="start"
         sideOffset={8}
-        className="w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-2"
+        className="w-64 rounded-xl p-1 shadow-md"
       >
-        <div className="mb-1 flex items-center justify-between px-2 pt-0.5">
-          <span className="text-xs font-medium text-muted-foreground">
-            智能体执行权限 (Permissions)
-          </span>
-        </div>
-        <div role="radiogroup" aria-label="权限模式" className="flex flex-col gap-1">
-          {COMPOSER_PERMISSIONS.map((opt) => {
-            const active = opt.id === selected
-            return (
-              <button
-                key={opt.id}
+        {confirming ? (
+          <div className="flex flex-col gap-2 p-2">
+            <p className="text-sm font-medium">确认启用完全权限？</p>
+            <p className="text-xs leading-snug text-muted-foreground">
+              启用完全权限后，智能体将减少确认步骤，并且可以直接执行更多操作，包括敏感操作、文件修改或外部命令。仅建议在你信任当前任务时使用。
+            </p>
+            <label className="flex items-start gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={acknowledged}
+                onChange={(event) => setAcknowledged(event.currentTarget.checked)}
+              />
+              <span>我已了解风险，并愿意继续</span>
+            </label>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" size="xs" onClick={() => setConfirming(false)}>
+                取消
+              </Button>
+              <Button
                 type="button"
-                role="radio"
-                aria-checked={active}
+                size="xs"
+                disabled={!acknowledged}
                 onClick={() => {
-                  setInternal(opt.id)
-                  onChange?.(opt.id)
+                  setInternal("danger-full-access")
+                  onChange?.("danger-full-access")
                   setOpen(false)
                 }}
-                className={cn(
-                  "flex w-full cursor-pointer items-start gap-2.5 rounded-xl p-2 text-left transition-colors outline-none",
-                  active ? "bg-accent text-accent-foreground" : "hover:bg-muted/70"
-                )}
               >
-                <span className="mt-0.5 text-muted-foreground">
+                启用完全权限
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div role="listbox" aria-label="权限预设" className="flex flex-col">
+            {COMPOSER_PERMISSIONS.map((opt) => {
+              const active = opt.id === selected
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => choose(opt.id)}
+                  className={cn(
+                    "flex h-[34px] w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm outline-none",
+                    active ? "bg-accent text-accent-foreground" : "hover:bg-accent/60"
+                  )}
+                >
                   <PermissionGlyph mode={opt.id} />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="flex items-center justify-between gap-2 text-xs font-medium text-foreground">
-                    <span>{opt.label}</span>
-                    {active && <CheckIcon className="size-3.5 text-primary" />}
-                  </span>
-                  <span className="text-xs leading-snug text-muted-foreground">
-                    {opt.description}
-                  </span>
-                </span>
-              </button>
-            )
-          })}
-        </div>
+                  <span className="min-w-0 flex-1 truncate">{opt.label}</span>
+                  {active ? <CheckIcon className="size-3.5 shrink-0" /> : null}
+                </button>
+              )
+            })}
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   )
@@ -1399,6 +1450,8 @@ export interface ComposerModelPickerProps {
   /** 严格目录模式：未选中模型显示「请选择模型」、触发器同步展示推理等级、仅对声明了 reasoning 的模型展示真实推理档位 */
   catalogMode?: boolean
   loading?: boolean
+  /** Increment to open the picker from the plus menu. */
+  openRequest?: number
 }
 
 const SOURCE_GROUP_META: readonly {
@@ -1717,6 +1770,7 @@ export function ComposerModelPicker({
   onReasoningEffortChange,
   catalogMode,
   loading = false,
+  openRequest = 0,
 }: ComposerModelPickerProps) {
   const isCatalogMode =
     catalogMode ??
@@ -1726,6 +1780,9 @@ export function ComposerModelPicker({
 
   const [open, setOpen] = React.useState(false)
   const [effortOpen, setEffortOpen] = React.useState(false)
+  React.useEffect(() => {
+    if (openRequest > 0) setOpen(true)
+  }, [openRequest])
   const [internalModel, setInternalModel] = React.useState(defaultModelId)
   const [internalEffort, setInternalEffort] = React.useState(defaultEffort)
   const [internalReasoningEffort, setInternalReasoningEffort] = React.useState<
@@ -2762,6 +2819,24 @@ function detectActiveTrigger(
   return { trigger, query, start, end }
 }
 
+/** 空态灰字：把 @ 和 / 画成键帽，提示点名与调用技能。 */
+function ComposerEmptyHint({ text }: { text: string }) {
+  const parts = text.split(/(@|\/)/g)
+  return (
+    <>
+      {parts.map((part, index) =>
+        part === "@" || part === "/" ? (
+          <Kbd key={index} className="mx-0.5 align-middle">
+            {part}
+          </Kbd>
+        ) : (
+          <span key={index}>{part}</span>
+        )
+      )}
+    </>
+  )
+}
+
 export function ComposerPanel({
   value,
   defaultValue = "",
@@ -2770,7 +2845,7 @@ export function ComposerPanel({
   onStop,
   status = "idle",
   allowSubmitWhileStreaming = false,
-  placeholder = "输入任务指令，输入 @ 引用文件/子智能体，输入 / 唤起工作流技能…",
+  placeholder = "问问小准。输入 @ 点名，输入 / 调用技能。",
   statusTab,
   conversation = false,
   folders,
@@ -2793,7 +2868,7 @@ export function ComposerPanel({
   onReferencesChange,
   defaultReferences = [],
   permission,
-  defaultPermission = "auto",
+  defaultPermission = "workspace-write",
   onPermissionChange,
   providers = DEFAULT_MODEL_PROVIDERS,
   providerFailures,
@@ -2824,6 +2899,8 @@ export function ComposerPanel({
   }
   const [internalPermission, setInternalPermission] =
     React.useState<ComposerPermissionMode>(defaultPermission)
+  const [permissionOpen, setPermissionOpen] = React.useState(false)
+  const [modelRequest, setModelRequest] = React.useState(0)
   const [internalModel, setInternalModel] = React.useState(defaultModelId)
   const [internalEffort, setInternalEffort] = React.useState(defaultEffort)
 
@@ -3097,7 +3174,16 @@ export function ComposerPanel({
         )}
 
         {/* 模块 3：自适应多行文本输入区 */}
-        <div className="px-1.5 py-0.5">
+        <div className="relative px-1.5 py-0.5">
+          {text.length === 0 ? (
+            <div
+              aria-hidden
+              data-slot="composer-empty-hint"
+              className="pointer-events-none absolute inset-x-1.5 top-0.5 text-sm leading-relaxed text-muted-foreground"
+            >
+              <ComposerEmptyHint text={placeholder} />
+            </div>
+          ) : null}
           <textarea
             ref={textareaRef}
             rows={1}
@@ -3114,34 +3200,49 @@ export function ComposerPanel({
               )
             }}
             onKeyDown={handleKeyDown}
-            className="block max-h-52 w-full resize-none bg-transparent text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground"
+            className="block max-h-52 w-full resize-none bg-transparent text-sm leading-relaxed text-foreground outline-none placeholder:text-transparent"
           />
         </div>
 
         {/* 模块 4 & 5：底部双侧控制工具栏 */}
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-1">
-          {/* 左下：+ 挂载与 MCP 开关 + 4 档执行权限模式 */}
+          {/* 左下：DSH 加号指令菜单 + 权限预设 */}
           <div className="flex items-center gap-1.5">
             <ComposerAddMenu
-              {...(onAddAttachment ? { onAddAttachment } : {})}
               {...(mcpServers ? { mcpServers } : {})}
               {...(onToggleMcpServer ? { onToggleMcpServer } : {})}
-              onSelectQuickAction={(action) => {
-                if (action === "plan") {
-                  setInternalPermission("plan")
-                  onPermissionChange?.("plan")
-                } else if (action === "goal") {
-                  const goalCmd = suggestions.find((s) => s.id === "cmd-plan")
+              onCommand={(id) => {
+                if (id === "file") {
+                  onAddAttachment?.("document")
+                  return
+                }
+                if (id === "permission") {
+                  setPermissionOpen(true)
+                  return
+                }
+                if (id === "model") {
+                  setModelRequest((count) => count + 1)
+                  return
+                }
+                if (id === "goal") {
+                  const goalCmd = suggestions.find((item) => item.id === "cmd-plan")
                   if (goalCmd && !references.some((item) => item.id === goalCmd.id)) {
                     updateReferences([...references, goalCmd])
                   }
                 }
+                const token = `/${id} `
+                const next = text.length === 0 || text.endsWith(" ") || text.endsWith("\n")
+                  ? `${text}${token}`
+                  : `${text} ${token}`
+                updateText(next, next.length)
               }}
             />
 
             {showPermission ? (
               <ComposerPermissionMenu
                 value={activePermission}
+                open={permissionOpen}
+                onOpenChange={setPermissionOpen}
                 onChange={(mode) => {
                   setInternalPermission(mode)
                   onPermissionChange?.(mode)
@@ -3177,6 +3278,7 @@ export function ComposerPanel({
               {...(loadingModels !== undefined
                 ? { loading: loadingModels }
                 : {})}
+              openRequest={modelRequest}
             />
 
             {conversation ? (
