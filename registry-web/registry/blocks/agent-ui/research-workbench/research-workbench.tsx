@@ -34,7 +34,7 @@ import { ResearchHome } from "./research-home"
 import { buildCompareAiPrompt } from "./figure-library-helpers"
 import { libraryViews, type LibraryView } from "./library-contract"
 import { ResearchLibrary } from "./research-library"
-import { ResearchOnboarding } from "./research-onboarding"
+import { ResearchSetup, ResearchOnboarding } from "./research-onboarding"
 import { ResearchSettings } from "./research-settings"
 import { ResearchTopbar } from "./research-topbar"
 import { ResearchSidebar } from "./research-sidebar"
@@ -222,6 +222,7 @@ export function ResearchWorkbench({
   modules = [],
   skillItems = [],
   checks = [],
+  firstRun,
   dossierHeadline = "",
   dossierInterests = [],
   workspaceEntries = [],
@@ -262,6 +263,9 @@ export function ResearchWorkbench({
   colorMode: colorModeProp,
   density: densityProp,
   sidebarMode = "standalone",
+  topicSessionLibrary,
+  onOpenTopics,
+  workspaceHint,
   onScreenChange,
   onActiveAgentChange,
   onTopicChange,
@@ -404,6 +408,7 @@ export function ResearchWorkbench({
   const agent = agents.find((item) => item.id === agentId) ?? agents[0]
   const activeTopic = topics.find((topic) => topic.id === topicId)
   const isMainScreen = MAIN_SCREENS.includes(screen)
+  const showSetup = firstRun !== undefined && topics.length === 0 && isMainScreen
   const detailAvailable = DETAIL_SCREENS.includes(screen)
   const detailVisible = detailOpen && detailAvailable
   const covered = detailVisible && (narrow || detailMode === "full")
@@ -809,10 +814,23 @@ export function ResearchWorkbench({
     setDockOpen(true)
   }
 
+  function openTopicAction(action: () => void) {
+    setNavOpen(false)
+    action()
+  }
+
   const sidebar = (
     <ResearchSidebar
       ingest={libraryData?.ingest}
-      collapsed={sidebarCollapsed && !narrow}
+      collapsed={sidebarCollapsed && (!narrow || (split && !!topicSessionLibrary))}
+      {...(topicSessionLibrary ? {
+        topicSessionLibrary: {
+          ...topicSessionLibrary,
+          onOpen: () => openTopicAction(topicSessionLibrary.onOpen),
+        },
+      } : {})}
+      {...(onOpenTopics ? { onOpenTopics: () => openTopicAction(onOpenTopics) } : {})}
+      {...(workspaceHint ? { workspaceHint } : {})}
       topics={topics}
       {...(topicId !== undefined ? { activeTopicId: topicId } : {})}
       screen={screen}
@@ -833,8 +851,8 @@ export function ResearchWorkbench({
       onOpenAccountModal={(mode) => setAccountModalMode(mode)}
       onExit={() => onExit?.()}
       onToggleSidebar={toggleSidebar}
-      showHeaderToggle={!narrow}
-      hideCollapseButton={inWindowsCaption}
+      showHeaderToggle={!narrow || !!onOpenTopics || !!workspaceHint}
+      hideCollapseButton={inWindowsCaption || narrow}
       {...(onCreateTopic ? { onCreateTopic } : {})}
     />
   )
@@ -878,7 +896,8 @@ export function ResearchWorkbench({
     ) : null
 
   const stageBody = (() => {
-    if (topics.length === 0 && onCreateTopic && MAIN_SCREENS.includes(screen)) {
+    if (showSetup) return <ResearchSetup setup={firstRun} reducedMotion={reducedMotion} />
+    if (topics.length === 0 && onCreateTopic && isMainScreen) {
       return (
         <section data-slot="research-first-topic" className="grid h-full place-items-center px-4 py-8">
           <div className="grid w-full max-w-sm justify-items-start gap-3 rounded-xl border bg-card p-6">
@@ -1340,7 +1359,22 @@ export function ResearchWorkbench({
 
   const stageInsetClass = inWindowsCaption ? "mt-0" : "mt-2"
 
-  const topbarNode = shellVariant === "unified-host" ? (
+  const topicLibraryOpen = topicSessionLibrary?.active === true && topicSessionLibrary.content != null
+  const topicLibraryLabel = topicSessionLibrary?.label?.trim() || "会话库"
+  const topbarNode = topicLibraryOpen ? (
+    <ResearchTopbar
+      demo={demo}
+      sidebarCollapsed={sidebarCollapsed}
+      showSidebarToggle={sidebarCollapsed && !inWindowsCaption}
+      pageTitle={topicLibraryLabel}
+      detailOpen={false}
+      showDetailToggle={false}
+      onDetailOpenChange={handleDetailToggle}
+      onToggleSidebar={toggleSidebar}
+      onExit={() => onExit?.()}
+      {...(narrow && !split ? { onOpenNavigation: () => setNavOpen(true) } : {})}
+    />
+  ) : shellVariant === "unified-host" ? (
     <ResearchTopbar
       demo={demo}
       sidebarCollapsed={sidebarCollapsed}
@@ -1369,15 +1403,19 @@ export function ResearchWorkbench({
     />
   ) : null
 
+  const stageFrame = cn(
+    "relative flex min-h-0 flex-1 flex-row overflow-hidden border-sidebar-border/80 bg-background",
+    shellVariant === "unified-host"
+      ? cn("rounded-2xl border shadow-xs", !narrow && !sidebarCollapsed ? "mr-2 mb-2 ml-0" : "mx-2 mb-2")
+      : cn("rounded-tl-2xl border-t border-l", stageInsetClass)
+  )
+  // Keep the live conversation subtree stable across topic-library visits. Neither
+  // retained inputs nor the full-width detail/dock are reachable while hidden.
   const stageSurface = (
     <div
       data-slot="research-stage-surface"
-      className={cn(
-        "relative flex min-h-0 flex-1 flex-row overflow-hidden border-sidebar-border/80 bg-background",
-        shellVariant === "unified-host"
-          ? cn("rounded-2xl border shadow-xs", !narrow && !sidebarCollapsed ? "mr-2 mb-2 ml-0" : "mx-2 mb-2")
-          : cn("rounded-tl-2xl border-t border-l", stageInsetClass)
-      )}
+      {...(topicLibraryOpen ? { hidden: true, inert: true } : {})}
+      className={cn(stageFrame, topicLibraryOpen && "hidden")}
     >
       <div
         data-slot="research-main-column"
@@ -1401,7 +1439,7 @@ export function ResearchWorkbench({
           {...(narrow ? { onOpenNavigation: () => setNavOpen(true) } : {})}
           {...(onExit ? { onExit: () => onExit() } : {})}
           demo={demo}
-          showPresets={isMainScreen}
+          showPresets={isMainScreen && !showSetup}
           detailOpen={detailVisible}
           detailAvailable={detailAvailable}
           onActiveAgentChange={setAgent}
@@ -1419,8 +1457,8 @@ export function ResearchWorkbench({
             : {})}
           {...(headerActions !== undefined ? { headerActions } : {})}
           onScreenChange={setScreen}
-          {...(onNewSession ? { onNewSession } : {})}
-          {...(sessionMenu ? { sessionMenu } : {})}
+          {...(!showSetup && onNewSession ? { onNewSession } : {})}
+          {...(!showSetup && sessionMenu ? { sessionMenu } : {})}
         />
         <div className="min-h-0 min-w-0 flex-1">{stageBody}</div>
         {showSideDock ? dockNode : null}
@@ -1493,6 +1531,17 @@ export function ResearchWorkbench({
       {showFullDock ? dockNode : null}
     </div>
   )
+
+  const topicLibraryStage = topicLibraryOpen ? (
+    <section
+      key={topicId}
+      data-slot="research-topic-session-library"
+      aria-label={topicLibraryLabel}
+      className={cn(stageFrame, "min-w-0 flex-col")}
+    >
+      {topicSessionLibrary.content}
+    </section>
+  ) : null
 
   const settingsModal = (
     <ResearchSettings
@@ -1567,7 +1616,8 @@ export function ResearchWorkbench({
         style={{ containerType: "size", containerName: "stage" }}
       >
         {topbarNode}
-          {stageSurface}
+        {stageSurface}
+        {topicLibraryStage}
       </div>
       {!hasFullOverlay ? settingsModal : null}
       {!hasFullOverlay ? accountDialogModal : null}
@@ -1658,6 +1708,7 @@ export function ResearchWorkbench({
         >
           {topbarNode}
           {stageSurface}
+          {topicLibraryStage}
         </div>
         {navOpen && narrow ? (
           <div className="absolute inset-0 z-30 flex bg-foreground/30 backdrop-blur-xs">

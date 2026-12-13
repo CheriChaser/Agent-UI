@@ -13,6 +13,15 @@ import { ResearchQuestionCanvas } from "@/registry/blocks/agent-ui/research-canv
 import { TeamHubDemo } from "@/app/research-workbench/team-hub-demo"
 import { ResearchWorkbenchDemo } from "@/app/research-workbench/research-demo"
 import { ResearchReadingDemo } from "@/app/research-workbench/reading-demo"
+import { TopicCreateWizard } from "@/registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard"
+import {
+  DEFAULT_DRAFT,
+  DEFAULT_SESSIONS,
+  EMPTY_DRAFT,
+  type DraftSession,
+  type TopicDraft,
+} from "@/registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard-data"
+import { FirstRunDemo } from "@/app/research-workbench/first-run-demo"
 import { TexVisualEditor } from "@/registry/blocks/agent-ui/tex-visual-editor"
 import { PaperDetailDrawerDemo } from "@/app/_demos/paper-detail-drawer-demo"
 import { CreateCardSchemes } from "@/registry/blocks/agent-ui/screens/create-card-schemes"
@@ -46,6 +55,40 @@ import { KpiRowDemo } from "./kpi-row.demo"
 
 import type { ShowcaseEntry } from "./types"
 
+
+function TopicCreateWizardDemo() {
+  const [open, setOpen] = React.useState(false)
+  const [draft, setDraft] = React.useState<TopicDraft>(EMPTY_DRAFT)
+  const [sessions, setSessions] = React.useState<DraftSession[]>([])
+  const [result, setResult] = React.useState("")
+  function confirm(value: TopicDraft) {
+    setResult(`预览已确认：${value.name}（未写入课题）`)
+    setOpen(false)
+  }
+  return (
+    <div className="flex min-w-0 flex-col items-center gap-2 p-4">
+      <Button onClick={() => setOpen(true)}>新建课题</Button>
+      <p role="status" className="max-w-full truncate text-sm text-muted-foreground">
+        {result || "仅演示表单和问题卡，选择会话会载入两条示例。"}
+      </p>
+      {open && (
+        <TopicCreateWizard
+          open={open}
+          onOpenChange={setOpen}
+          draft={draft}
+          onDraftChange={setDraft}
+          sessions={sessions}
+          onPickSessions={() => setSessions(DEFAULT_SESSIONS)}
+          onRemoveSession={(id) => setSessions((rows) => rows.filter((row) => row.id !== id))}
+          sourceHint="演示数据，不会读取文件或调用模型。"
+          onOrganize={() => setDraft({ ...DEFAULT_DRAFT, name: draft.name })}
+          onSaveOnly={confirm}
+          onSave={confirm}
+        />
+      )}
+    </div>
+  )
+}
 
 function ComposerPanelInteractive() {
   const [text, setText] = React.useState(
@@ -728,6 +771,22 @@ import { ComposerPanel } from "@/components/blocks/agent-ui/composer-panel"
     render: () => <ResearchReadingDemo />,
   },
   {
+    id: "block-research-onboarding",
+    group: "L2 · 智能体复合块",
+    navTitle: "科研首启引导",
+    title: "科研首启引导 · 研究者画像与逐项设置",
+    badge: "首启",
+    sourceOrigin: "custom-block",
+    registryName: "block-research-onboarding",
+    sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/research-onboarding.tsx",
+    description: "连接应用面板中的八张研究者画像问答卡。逐题保存草稿，确认后在原位选择模型和偏好。",
+    keywords: "onboarding connect-app-dialog 科研 首启 引导 画像 问答卡 偏好",
+    usageSnippet: `import { ResearchSetup } from "@/components/blocks/agent-ui/research-workbench/research-onboarding"
+
+<ResearchSetup setup={setup} />`,
+    render: () => <div className="h-[42rem] w-full"><FirstRunDemo /></div>,
+  },
+  {
     id: "block-research-workbench",
     group: "L2 · 智能体复合块",
     navTitle: "科研工作台模板",
@@ -745,6 +804,23 @@ import { AgentChatThread } from "@/components/blocks/agent-ui/agent-chat-thread"
 
 <ResearchWorkbench composer={<ComposerPanel />} thread={<AgentChatThread messages={[]} />} />`,
     render: () => <ResearchWorkbenchDemo />,
+  },
+  {
+    id: "block-topic-create-wizard",
+    group: "L2 · 智能体复合块",
+    navTitle: "新建课题",
+    title: "新建课题 · 选择来源与核对问题卡",
+    sourceOrigin: "custom-block",
+    registryName: "block-topic-create-wizard",
+    sourcePath: "registry-web/registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard.tsx",
+    description: "从空表单开始，选择已有会话后可仅关联或整理问题卡。预览只使用示例数据。",
+    keywords: "topic session wizard 课题 来源 整理 会话",
+    usageSnippet: `import { TopicCreateWizard } from "@/components/blocks/agent-ui/topic-create-wizard/topic-create-wizard"
+
+<TopicCreateWizard open={open} onOpenChange={setOpen} draft={draft}
+  onDraftChange={setDraft} sessions={selected} onOrganize={organize}
+  onSaveOnly={saveLinks} onSave={confirmQuestion} />`,
+    render: () => <TopicCreateWizardDemo />,
   },
   {
     id: "block-composer-takeovers",

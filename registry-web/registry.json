@@ -1836,6 +1836,7 @@
       "type": "registry:ui",
       "title": "connect-app-dialog",
       "dependencies": [
+        "class-variance-authority",
         "lucide-react"
       ],
       "registryDependencies": [
@@ -3996,7 +3997,6 @@
         "slider",
         "switch",
         "todo-strip",
-        "use-motion-config",
         "utils"
       ],
       "files": [
@@ -4938,7 +4938,11 @@
       "registryDependencies": [
         "block-research-types",
         "button",
+        "connect-app-dialog",
         "empty",
+        "skeleton",
+        "textarea",
+        "use-motion-config",
         "utils"
       ],
       "files": [
@@ -5090,6 +5094,7 @@
       "registryDependencies": [
         "block-research-types",
         "popover",
+        "tooltip",
         "utils"
       ],
       "files": [
@@ -5506,10 +5511,10 @@
         "button",
         "chip",
         "dialog",
+        "empty",
         "field",
         "input",
         "progress",
-        "spinner",
         "textarea",
         "utils"
       ],
