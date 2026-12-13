@@ -693,7 +693,7 @@ export function ComposerStatusTab({
     <div
       data-slot="composer-status-tab"
       className={cn(
-        "mx-6 flex h-8 items-center justify-between gap-3 rounded-t-2xl border border-b-0 border-border/70 bg-muted/60 px-3 text-xs text-muted-foreground",
+        "mx-6 flex h-8 items-center justify-between gap-3 rounded-t-xl border border-b-0 border-border/70 bg-muted/60 px-3 text-xs text-muted-foreground",
         className
       )}
     >
@@ -3021,7 +3021,7 @@ export function ComposerPanel({
           {progress ? <div className="min-w-0">{progress}</div> : null}
           {queue && queue.length > 0 ? (
             <QueueDock
-              className="min-h-11 justify-center rounded-3xl"
+              className="min-h-11 justify-center rounded-2xl"
               items={queue}
               {...(onEditQueue ? { onEdit: onEditQueue } : {})}
               {...(onRemoveQueue ? { onRemove: onRemoveQueue } : {})}
@@ -3047,7 +3047,7 @@ export function ComposerPanel({
       {/* 主圆角输入舱卡片（流式生成时呈现克制的 --glow 呼吸边框高亮） */}
       <div
         className={cn(
-          "relative flex w-full flex-col rounded-3xl border bg-card p-3 text-card-foreground shadow-xs transition-all duration-200 focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20",
+          "relative flex w-full flex-col rounded-2xl border bg-card p-3 text-card-foreground shadow-xs transition-all duration-200 focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20",
           isStreaming && "border-glow/50 ring-2 ring-glow/15"
         )}
       >
