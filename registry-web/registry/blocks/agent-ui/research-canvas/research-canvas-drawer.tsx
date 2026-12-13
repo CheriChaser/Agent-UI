@@ -14,6 +14,7 @@ import {
 
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
+import { PaperTable, type PaperTableItem } from "@/registry/ui/paper-table"
 import {
   Empty,
   EmptyDescription,
@@ -61,6 +62,20 @@ const MODULE_SLABS: ModuleSlabConfig[] = [
     Icon: LayersIcon,
   },
 ]
+
+function drawerPaperItem(paper: DrawerPaperRecord): PaperTableItem {
+  return {
+    id: paper.id,
+    title: paper.title,
+    authors: paper.authors,
+    journal: paper.venue,
+    year: paper.year,
+    summary: paper.summary,
+    fullText: paper.parsed ? "md" : "pdf",
+    hasMd: paper.parsed,
+    hasPdf: true,
+  }
+}
 
 export interface ResearchCanvasDrawerProps {
   open: boolean
@@ -315,36 +330,7 @@ function ResearchCanvasDrawer({
                 </EmptyHeader>
               </Empty>
             ) : (
-              <ul className="flex flex-col gap-2">
-                {papers.map((paper) => (
-                  <li
-                    key={paper.id}
-                    className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-3"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-xs leading-snug font-semibold text-foreground">
-                        {paper.title}
-                      </span>
-                      <span
-                        className={cn(
-                          "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
-                          paper.parsed
-                            ? "bg-success/15 text-success"
-                            : "bg-warning/15 text-warning"
-                        )}
-                      >
-                        {paper.parsed ? "已解析" : "待解析"}
-                      </span>
-                    </div>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {paper.authors} · {paper.venue} · {paper.year}
-                    </span>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      {paper.summary}
-                    </p>
-                  </li>
-                ))}
-              </ul>
+              <PaperTable items={papers.map(drawerPaperItem)} />
             )}
           </div>
         ) : activeTab.artifactKindFilter !== undefined ? (

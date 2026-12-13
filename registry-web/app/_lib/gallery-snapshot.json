@@ -3,26 +3,26 @@
   "generatedBy": "scripts/gallery-index.mjs --write",
   "stats": {
     "registry": {
-      "total": 331,
+      "total": 333,
       "byType": {
         "registry:block": 164,
         "registry:hook": 6,
-        "registry:lib": 20,
+        "registry:lib": 21,
         "registry:theme": 9,
-        "registry:ui": 132
+        "registry:ui": 133
       }
     },
     "placements": {
-      "total": 188,
-      "uniqueAssets": 187,
+      "total": 189,
+      "uniqueAssets": 188,
       "bySurface": {
         "batch": 72,
-        "page": 116
+        "page": 117
       }
     },
     "coverage": {
-      "previewed": 187,
-      "internal": 127,
+      "previewed": 188,
+      "internal": 128,
       "leaf": 9,
       "theme": 8
     }
@@ -42,7 +42,7 @@
     },
     "registry:lib": {
       "previewed": 0,
-      "internal": 20,
+      "internal": 21,
       "leaf": 0,
       "theme": 0
     },
@@ -53,7 +53,7 @@
       "theme": 8
     },
     "registry:ui": {
-      "previewed": 108,
+      "previewed": 109,
       "internal": 21,
       "leaf": 3,
       "theme": 0
@@ -111,6 +111,7 @@
         "single-reference-list",
         "single-paper-hover-card",
         "single-selection-float",
+        "single-paper-table",
         "single-canvas-question-node",
         "single-canvas-artifact-node",
         "single-canvas-version-pill",
@@ -2266,6 +2267,7 @@
         "block-research-canvas-types",
         "button",
         "empty",
+        "paper-table",
         "utils"
       ]
     },
@@ -2510,6 +2512,7 @@
         "button",
         "empty",
         "masonry",
+        "paper-table",
         "skeleton",
         "utils"
       ]
@@ -4792,6 +4795,34 @@
       "dependencies": []
     },
     {
+      "name": "paper-list",
+      "type": "registry:lib",
+      "title": "paper-list",
+      "description": "",
+      "path": "registry/lib/paper-list.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": []
+    },
+    {
+      "name": "paper-table",
+      "type": "registry:ui",
+      "title": "paper-table",
+      "description": "",
+      "path": "registry/ui/paper-table.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-paper-table"
+      ],
+      "dependencies": [
+        "button",
+        "paper-list",
+        "utils"
+      ]
+    },
+    {
       "name": "permission-editor",
       "type": "registry:ui",
       "title": "permission-editor",
@@ -6035,7 +6066,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "literature-citation-stages.tsx",
-      "line": 187
+      "line": 238
     },
     {
       "id": "single-reference-list",
@@ -6044,7 +6075,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "literature-citation-stages.tsx",
-      "line": 202
+      "line": 253
     },
     {
       "id": "single-paper-hover-card",
@@ -6053,7 +6084,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "literature-citation-stages.tsx",
-      "line": 216
+      "line": 267
     },
     {
       "id": "single-selection-float",
@@ -6062,7 +6093,16 @@
       "slice": "singles",
       "kind": "card",
       "file": "literature-citation-stages.tsx",
-      "line": 232
+      "line": 283
+    },
+    {
+      "id": "single-paper-table",
+      "asset": "paper-table",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "literature-citation-stages.tsx",
+      "line": 297
     },
     {
       "id": "single-canvas-question-node",

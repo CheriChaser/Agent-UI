@@ -967,6 +967,19 @@
       ]
     },
     {
+      "name": "paper-list",
+      "type": "registry:lib",
+      "title": "paper-list",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/paper-list.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "scroll-direction",
       "type": "registry:lib",
       "title": "scroll-direction",
@@ -2460,6 +2473,23 @@
       "files": [
         {
           "path": "registry/ui/paper-hover-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "paper-table",
+      "type": "registry:ui",
+      "title": "paper-table",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "paper-list",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/paper-table.tsx",
           "type": "registry:ui"
         }
       ]
@@ -4285,6 +4315,7 @@
         "block-research-canvas-types",
         "button",
         "empty",
+        "paper-table",
         "utils"
       ],
       "files": [
@@ -5058,6 +5089,7 @@
         "button",
         "empty",
         "masonry",
+        "paper-table",
         "skeleton",
         "utils"
       ],
