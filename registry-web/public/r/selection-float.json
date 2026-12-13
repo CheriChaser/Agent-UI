@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "selection-float",
+  "title": "selection-float",
+  "dependencies": [],
+  "registryDependencies": [
+    "use-layer-host",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/selection-float.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\nimport { createPortal } from \"react-dom\"\n\nimport { layerFrame, useLayerHost } from \"@/registry/hooks/use-layer-host\"\nimport { cn } from \"@/registry/lib/utils\"\n\nexport interface SelectionFloatProps {\n  /** 选区锚点的视口坐标。按钮在锚点上方居中。 */\n  left: number\n  top: number\n  label?: string\n  onSelect: () => void\n  className?: string\n}\n\n/**\n * 选中正文后出现的「引用到对话」浮条。\n * 按下时阻止默认行为，避免选区在点击前被清掉。\n */\nfunction SelectionFloat({\n  left,\n  top,\n  label = \"引用到对话\",\n  onSelect,\n  className,\n}: SelectionFloatProps) {\n  const host = useLayerHost()\n  const [placed, setPlaced] = React.useState<{\n    position: \"fixed\" | \"absolute\"\n    left: number\n    top: number\n  } | null>(null)\n\n  React.useLayoutEffect(() => {\n    if (host === null) return\n    const frame = layerFrame(host)\n    setPlaced({\n      position: frame.position,\n      left: left - frame.originLeft,\n      top: top - frame.originTop,\n    })\n  }, [host, left, top])\n\n  if (host === null || placed === null) return null\n\n  return createPortal(\n    <button\n      type=\"button\"\n      data-slot=\"selection-float\"\n      aria-label={label}\n      style={{ position: placed.position, left: placed.left, top: placed.top }}\n      className={cn(\n        \"pointer-events-auto z-50 -translate-x-1/2 -translate-y-[calc(100%+0.5rem)]\",\n        \"cursor-pointer rounded-lg border border-glow/45 bg-popover px-2.5 py-1.5\",\n        \"text-xs font-medium whitespace-nowrap text-popover-foreground shadow-lg outline-none\",\n        \"transition-colors hover:bg-accent hover:text-accent-foreground\",\n        \"focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none\",\n        className,\n      )}\n      onMouseDown={(event) => event.preventDefault()}\n      onClick={onSelect}\n    >\n      {label}\n    </button>,\n    host,\n  )\n}\n\nexport { SelectionFloat }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

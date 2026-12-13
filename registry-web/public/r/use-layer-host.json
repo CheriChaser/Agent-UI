@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "use-layer-host",
+  "title": "use-layer-host",
+  "dependencies": [],
+  "registryDependencies": [
+    "portal-container"
+  ],
+  "files": [
+    {
+      "path": "registry/hooks/use-layer-host.ts",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\n\nimport { usePortalContainer } from \"@/registry/ui/portal-container\"\n\nexport interface LayerFrame {\n  position: \"fixed\" | \"absolute\"\n  originLeft: number\n  originTop: number\n  width: number\n  height: number\n}\n\n/** 浮层挂到门户容器；没有门户时挂到 document.body。服务端返回 null。 */\nexport function useLayerHost(): HTMLElement | null {\n  const container = usePortalContainer()\n  const [body, setBody] = React.useState<HTMLElement | null>(null)\n  React.useEffect(() => {\n    setBody(document.body)\n  }, [])\n  return container ?? body\n}\n\n/** 视口或门户容器的坐标系。只在客户端布局阶段调用。 */\nexport function layerFrame(host: HTMLElement): LayerFrame {\n  if (host === document.body) {\n    return {\n      position: \"fixed\",\n      originLeft: 0,\n      originTop: 0,\n      width: window.innerWidth,\n      height: window.innerHeight,\n    }\n  }\n  const rect = host.getBoundingClientRect()\n  return {\n    position: \"absolute\",\n    originLeft: rect.left,\n    originTop: rect.top,\n    width: rect.width,\n    height: rect.height,\n  }\n}\n",
+      "type": "registry:hook"
+    }
+  ],
+  "type": "registry:hook"
+}

@@ -3,26 +3,26 @@
   "generatedBy": "scripts/gallery-index.mjs --write",
   "stats": {
     "registry": {
-      "total": 324,
+      "total": 331,
       "byType": {
         "registry:block": 164,
-        "registry:hook": 5,
-        "registry:lib": 18,
+        "registry:hook": 6,
+        "registry:lib": 20,
         "registry:theme": 9,
-        "registry:ui": 128
+        "registry:ui": 132
       }
     },
     "placements": {
-      "total": 184,
-      "uniqueAssets": 183,
+      "total": 188,
+      "uniqueAssets": 187,
       "bySurface": {
         "batch": 72,
-        "page": 112
+        "page": 116
       }
     },
     "coverage": {
-      "previewed": 183,
-      "internal": 124,
+      "previewed": 187,
+      "internal": 127,
       "leaf": 9,
       "theme": 8
     }
@@ -36,13 +36,13 @@
     },
     "registry:hook": {
       "previewed": 0,
-      "internal": 5,
+      "internal": 6,
       "leaf": 0,
       "theme": 0
     },
     "registry:lib": {
       "previewed": 0,
-      "internal": 18,
+      "internal": 20,
       "leaf": 0,
       "theme": 0
     },
@@ -53,7 +53,7 @@
       "theme": 8
     },
     "registry:ui": {
-      "previewed": 104,
+      "previewed": 108,
       "internal": 21,
       "leaf": 3,
       "theme": 0
@@ -107,6 +107,10 @@
         "single-components.demo.tsx"
       ],
       "placements": [
+        "single-citation-mark",
+        "single-reference-list",
+        "single-paper-hover-card",
+        "single-selection-float",
         "single-canvas-question-node",
         "single-canvas-artifact-node",
         "single-canvas-version-pill",
@@ -3932,6 +3936,35 @@
       ]
     },
     {
+      "name": "citation-mark",
+      "type": "registry:ui",
+      "title": "citation-mark",
+      "description": "",
+      "path": "registry/ui/citation-mark.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-citation-mark"
+      ],
+      "dependencies": [
+        "button",
+        "citation-marks",
+        "popover",
+        "utils"
+      ]
+    },
+    {
+      "name": "citation-marks",
+      "type": "registry:lib",
+      "title": "citation-marks",
+      "description": "",
+      "path": "registry/lib/citation-marks.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": []
+    },
+    {
       "name": "code-block",
       "type": "registry:ui",
       "title": "code-block",
@@ -4729,6 +4762,36 @@
       ]
     },
     {
+      "name": "paper-hover-card",
+      "type": "registry:ui",
+      "title": "paper-hover-card",
+      "description": "",
+      "path": "registry/ui/paper-hover-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-paper-hover-card"
+      ],
+      "dependencies": [
+        "button",
+        "paper-hover-placement",
+        "use-layer-host",
+        "use-motion-config",
+        "utils"
+      ]
+    },
+    {
+      "name": "paper-hover-placement",
+      "type": "registry:lib",
+      "title": "paper-hover-placement",
+      "description": "",
+      "path": "registry/lib/paper-hover-placement.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": []
+    },
+    {
       "name": "permission-editor",
       "type": "registry:ui",
       "title": "permission-editor",
@@ -4863,6 +4926,23 @@
       ]
     },
     {
+      "name": "reference-list",
+      "type": "registry:ui",
+      "title": "reference-list",
+      "description": "",
+      "path": "registry/ui/reference-list.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-reference-list"
+      ],
+      "dependencies": [
+        "button",
+        "citation-marks",
+        "utils"
+      ]
+    },
+    {
       "name": "resizable",
       "type": "registry:ui",
       "title": "resizable",
@@ -4957,6 +5037,22 @@
       ],
       "dependencies": [
         "portal-container",
+        "utils"
+      ]
+    },
+    {
+      "name": "selection-float",
+      "type": "registry:ui",
+      "title": "selection-float",
+      "description": "",
+      "path": "registry/ui/selection-float.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-selection-float"
+      ],
+      "dependencies": [
+        "use-layer-host",
         "utils"
       ]
     },
@@ -5637,6 +5733,19 @@
       "dependencies": []
     },
     {
+      "name": "use-layer-host",
+      "type": "registry:hook",
+      "title": "use-layer-host",
+      "description": "",
+      "path": "registry/hooks/use-layer-host.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "portal-container"
+      ]
+    },
+    {
       "name": "use-mobile",
       "type": "registry:hook",
       "title": "use-mobile",
@@ -5919,6 +6028,42 @@
       "line": 960
     },
     {
+      "id": "single-citation-mark",
+      "asset": "citation-mark",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "literature-citation-stages.tsx",
+      "line": 191
+    },
+    {
+      "id": "single-reference-list",
+      "asset": "reference-list",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "literature-citation-stages.tsx",
+      "line": 206
+    },
+    {
+      "id": "single-paper-hover-card",
+      "asset": "paper-hover-card",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "literature-citation-stages.tsx",
+      "line": 220
+    },
+    {
+      "id": "single-selection-float",
+      "asset": "selection-float",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "literature-citation-stages.tsx",
+      "line": 235
+    },
+    {
       "id": "single-canvas-question-node",
       "asset": "canvas-question-node",
       "surface": "page",
@@ -5997,7 +6142,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1105
+      "line": 1107
     },
     {
       "id": "single-deliverable-card",
@@ -6006,7 +6151,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1150
+      "line": 1152
     },
     {
       "id": "single-token-input",
@@ -6015,7 +6160,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1178
+      "line": 1180
     },
     {
       "id": "single-steps",
@@ -6024,7 +6169,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1196
+      "line": 1198
     },
     {
       "id": "single-stepper",
@@ -6033,7 +6178,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1219
+      "line": 1221
     },
     {
       "id": "single-masonry",
@@ -6042,7 +6187,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1236
+      "line": 1238
     },
     {
       "id": "single-chip",
@@ -6051,7 +6196,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1264
+      "line": 1266
     },
     {
       "id": "single-command-palette",
@@ -6060,7 +6205,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1279
+      "line": 1281
     },
     {
       "id": "single-context-menu",
@@ -6069,7 +6214,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1297
+      "line": 1299
     },
     {
       "id": "single-combobox",
@@ -6078,7 +6223,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1316
+      "line": 1318
     },
     {
       "id": "single-input-otp",
@@ -6087,7 +6232,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1332
+      "line": 1334
     },
     {
       "id": "single-tree-view",
@@ -6096,7 +6241,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1346
+      "line": 1348
     },
     {
       "id": "single-markdown-view",
@@ -6105,7 +6250,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1364
+      "line": 1366
     },
     {
       "id": "single-theme-panel",
@@ -6114,7 +6259,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1378
+      "line": 1380
     },
     {
       "id": "single-user-menu",
@@ -6123,7 +6268,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1392
+      "line": 1394
     },
     {
       "id": "single-account-switcher",
@@ -6132,7 +6277,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1406
+      "line": 1408
     },
     {
       "id": "single-connect-app-dialog",
@@ -6141,7 +6286,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1420
+      "line": 1422
     },
     {
       "id": "single-memory-index",
@@ -6150,7 +6295,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1434
+      "line": 1436
     },
     {
       "id": "single-data-table",
@@ -6159,7 +6304,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1448
+      "line": 1450
     },
     {
       "id": "single-fx-agent-task-list",
@@ -6168,7 +6313,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1478
+      "line": 1480
     },
     {
       "id": "single-tool-call-card",
@@ -6177,7 +6322,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1497
+      "line": 1499
     },
     {
       "id": "single-turn-rail",
@@ -6186,7 +6331,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1516
+      "line": 1518
     },
     {
       "id": "single-turn-trigger",
@@ -6195,7 +6340,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1539
+      "line": 1541
     },
     {
       "id": "single-thread-notice",
@@ -6204,7 +6349,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1569
+      "line": 1571
     },
     {
       "id": "single-queue-dock",
@@ -6213,7 +6358,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1588
+      "line": 1590
     },
     {
       "id": "single-todo-strip",
@@ -6222,7 +6367,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1610
+      "line": 1612
     },
     {
       "id": "single-approval-panel",
@@ -6231,7 +6376,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1633
+      "line": 1635
     },
     {
       "id": "single-question-panel",
@@ -6240,7 +6385,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1653
+      "line": 1655
     },
     {
       "id": "single-branched-menu",
@@ -6249,7 +6394,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1682
+      "line": 1684
     },
     {
       "id": "single-file-upload",
@@ -6258,7 +6403,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1696
+      "line": 1698
     },
     {
       "id": "single-social-button",
@@ -6267,7 +6412,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1713
+      "line": 1715
     },
     {
       "id": "single-carousel",
@@ -6276,7 +6421,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1735
+      "line": 1737
     },
     {
       "id": "single-fx-agent-thinking",
@@ -6285,7 +6430,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1766
+      "line": 1768
     },
     {
       "id": "single-alert",
@@ -6294,7 +6439,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1780
+      "line": 1782
     },
     {
       "id": "single-input-group",
@@ -6303,7 +6448,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1798
+      "line": 1800
     },
     {
       "id": "single-pagination",
@@ -6312,7 +6457,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1818
+      "line": 1820
     },
     {
       "id": "single-popover",
@@ -6321,7 +6466,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1836
+      "line": 1838
     },
     {
       "id": "single-progress",
@@ -6330,7 +6475,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1853
+      "line": 1855
     },
     {
       "id": "single-radio-group",
@@ -6339,7 +6484,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1867
+      "line": 1869
     },
     {
       "id": "single-message",
@@ -6348,7 +6493,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1887
+      "line": 1889
     },
     {
       "id": "single-bubble",
@@ -6357,7 +6502,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1922
+      "line": 1924
     },
     {
       "id": "single-code-block",
@@ -6366,7 +6511,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1946
+      "line": 1948
     },
     {
       "id": "single-attachment",
@@ -6375,7 +6520,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1974
+      "line": 1976
     },
     {
       "id": "single-marker",
@@ -6384,7 +6529,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2007
+      "line": 2009
     },
     {
       "id": "single-message-scroller",
@@ -6393,7 +6538,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2028
+      "line": 2030
     },
     {
       "id": "single-fx-dither",
@@ -6402,7 +6547,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2040
+      "line": 2042
     },
     {
       "id": "single-fx-star-border",
@@ -6411,7 +6556,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2069
+      "line": 2071
     },
     {
       "id": "single-fx-spotlight-card",
@@ -6420,7 +6565,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2087
+      "line": 2089
     },
     {
       "id": "single-fx-count-up",
@@ -6429,7 +6574,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2111
+      "line": 2113
     },
     {
       "id": "single-fx-trend-sparkline",
@@ -6438,7 +6583,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2125
+      "line": 2127
     },
     {
       "id": "single-button",
@@ -6447,7 +6592,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2144
+      "line": 2146
     },
     {
       "id": "single-button-group",
@@ -6456,7 +6601,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2175
+      "line": 2177
     },
     {
       "id": "single-field",
@@ -6465,7 +6610,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2201
+      "line": 2203
     },
     {
       "id": "single-select",
@@ -6474,7 +6619,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2229
+      "line": 2231
     },
     {
       "id": "single-switch",
@@ -6483,7 +6628,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2258
+      "line": 2260
     },
     {
       "id": "single-slider",
@@ -6492,7 +6637,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2272
+      "line": 2274
     },
     {
       "id": "single-checkbox",
@@ -6501,7 +6646,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2286
+      "line": 2288
     },
     {
       "id": "single-input",
@@ -6510,7 +6655,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2300
+      "line": 2302
     },
     {
       "id": "single-textarea",
@@ -6519,7 +6664,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2327
+      "line": 2329
     },
     {
       "id": "single-label",
@@ -6528,7 +6673,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2348
+      "line": 2350
     },
     {
       "id": "single-badge",
@@ -6537,7 +6682,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2382
+      "line": 2384
     },
     {
       "id": "single-item",
@@ -6546,7 +6691,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2414
+      "line": 2416
     },
     {
       "id": "single-empty",
@@ -6555,7 +6700,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2447
+      "line": 2449
     },
     {
       "id": "single-card",
@@ -6564,7 +6709,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2476
+      "line": 2478
     },
     {
       "id": "single-avatar",
@@ -6573,7 +6718,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2505
+      "line": 2507
     },
     {
       "id": "single-kbd",
@@ -6582,7 +6727,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2540
+      "line": 2542
     },
     {
       "id": "single-spinner",
@@ -6591,7 +6736,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2571
+      "line": 2573
     },
     {
       "id": "single-skeleton",
@@ -6600,7 +6745,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2596
+      "line": 2598
     },
     {
       "id": "single-separator",
@@ -6609,7 +6754,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2618
+      "line": 2620
     },
     {
       "id": "single-breadcrumb",
@@ -6618,7 +6763,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2648
+      "line": 2650
     },
     {
       "id": "single-underline-tabs",
@@ -6627,7 +6772,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2666
+      "line": 2668
     },
     {
       "id": "single-pill-tab",
@@ -6636,7 +6781,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2708
+      "line": 2710
     },
     {
       "id": "single-tabs",
@@ -6645,7 +6790,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2729
+      "line": 2731
     },
     {
       "id": "single-dropdown-menu",
@@ -6654,7 +6799,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2773
+      "line": 2775
     },
     {
       "id": "single-tooltip",
@@ -6663,7 +6808,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2813
+      "line": 2815
     },
     {
       "id": "single-collapsible",
@@ -6672,7 +6817,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2846
+      "line": 2848
     },
     {
       "id": "single-sheet",
@@ -6681,7 +6826,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2858
+      "line": 2860
     },
     {
       "id": "single-resizable",
@@ -6690,7 +6835,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2887
+      "line": 2889
     },
     {
       "id": "single-scroll-area",
@@ -6699,7 +6844,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2916
+      "line": 2918
     },
     {
       "id": "single-sidebar",
@@ -6708,7 +6853,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2939
+      "line": 2941
     },
     {
       "id": "tokens-typography",
