@@ -89,6 +89,8 @@ function ResearchSidebar({
   className,
 }: ResearchSidebarProps) {
   const [menuOpen, setMenuOpen] = React.useState(false)
+  // Keep the menu above a host drawer backdrop within the sidebar stacking context.
+  const [menuContainer, setMenuContainer] = React.useState<HTMLElement | null>(null)
   const [status, setStatus] = React.useState<UserStatusId>("online")
   const currentStatus =
     USER_STATUSES.find((item) => item.id === status) ?? USER_STATUSES[0]
@@ -146,6 +148,7 @@ function ResearchSidebar({
 
   return (
     <nav
+      ref={setMenuContainer}
       data-slot="research-sidebar"
       aria-label="科研工作台导航"
       className={cn(
@@ -307,6 +310,7 @@ function ResearchSidebar({
             side="top"
             align="start"
             sideOffset={8}
+            container={menuContainer}
             data-slot="research-user-menu"
             className="pointer-events-auto w-60 rounded-2xl border bg-card p-2 text-card-foreground shadow-lg"
           >
