@@ -5,6 +5,7 @@ import * as React from "react"
 import {
   formatReference,
   referenceStatusLabel,
+  splitFormattedReference,
   type CitationDetail,
   type CitationKind,
   type ReferenceState,
@@ -40,11 +41,7 @@ export interface ReferenceListProps {
 function referenceCopy(item: ReferenceListItem): { body: string; doi: string } {
   if (item.state === "doi") return { body: "", doi: item.value }
   if (item.state !== "ready") return { body: item.value, doi: "" }
-  const formatted = formatReference(item, item.detail)
-  const marker = ". DOI: "
-  const at = formatted.lastIndexOf(marker)
-  if (at === -1) return { body: formatted, doi: "" }
-  return { body: formatted.slice(0, at + 1), doi: formatted.slice(at + marker.length).trim() }
+  return splitFormattedReference(formatReference(item, item.detail))
 }
 
 function ImportAction({

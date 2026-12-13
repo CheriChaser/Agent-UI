@@ -140,7 +140,26 @@ export function formatReference(ref: CitationRef | undefined, detail: CitationDe
   const doi = String(detail?.doi ?? (ref?.kind === "doi" ? ref.value : "")).trim()
   const head = [authors, title].filter(Boolean).join(". ")
   const tail = [venue, year].filter(Boolean).join(", ")
-  return [head, tail].filter(Boolean).join(". ") + (doi === "" ? "" : `. DOI: ${doi}`)
+  const citation = [head, tail].filter(Boolean).join(". ")
+  if (doi === "") return citation
+  if (citation === "") return `DOI: ${doi}`
+  return `${citation}. DOI: ${doi}`
+}
+
+/** 题录正文和 DOI 分开。只有 DOI 时正文留空，不单独留一个句号。 */
+export function splitFormattedReference(formatted: string): { body: string; doi: string } {
+  const marker = ". DOI: "
+  const at = formatted.lastIndexOf(marker)
+  if (at === -1) {
+    const prefix = "DOI: "
+    if (formatted.startsWith(prefix)) return { body: "", doi: formatted.slice(prefix.length).trim() }
+    return { body: formatted, doi: "" }
+  }
+  const body = formatted.slice(0, at + 1).trim()
+  return {
+    body: body === "." ? "" : body,
+    doi: formatted.slice(at + marker.length).trim(),
+  }
 }
 
 /**
