@@ -51,15 +51,7 @@ function ImportAction({
   onOpen?: (item: ReferenceListItem) => void
   onImport?: (item: ReferenceListItem) => void
 }) {
-  if (!onImport) return null
   const importing = item.importState
-  if (importing?.status === "importing") {
-    return (
-      <Button type="button" variant="outline" size="xs" disabled>
-        导入中…
-      </Button>
-    )
-  }
   if (importing?.status === "imported") {
     if (onOpen) {
       return (
@@ -69,6 +61,14 @@ function ImportAction({
       )
     }
     return <span className="text-xs text-muted-foreground">已导入</span>
+  }
+  if (!onImport) return null
+  if (importing?.status === "importing") {
+    return (
+      <Button type="button" variant="outline" size="xs" disabled>
+        导入中…
+      </Button>
+    )
   }
   const failed = importing?.status === "failed"
   return (

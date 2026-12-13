@@ -11,7 +11,7 @@ import {
   referenceStatusLabel,
   splitCitationMarks,
 } from "../registry/lib/citation-marks.ts"
-import { placePaperHoverCard } from "../registry/lib/paper-hover-placement.ts"
+import { placePaperHoverCard, placeSelectionFloat } from "../registry/lib/paper-hover-placement.ts"
 
 test("编号按首次出现，同一篇共用一个号", () => {
   const text = "结论 [[paper:p1|2017]] 与 [[paper:p1|2017]]，另见 [[paper:ghost|2022]]"
@@ -84,4 +84,49 @@ test("悬浮卡优先放在锚点上方，放不下就翻到下方，并夹在�
   )
   assert.equal(cramped.placement, "below")
   assert.equal(cramped.top, 34)
+
+  const narrow = placePaperHoverCard(
+    { left: 20, top: 200, right: 80, bottom: 220, width: 60 },
+    { width: 352, height: 180 },
+    { width: 240, height: 500 },
+  )
+  assert.equal(narrow.width, 216)
+})
+
+test("选区浮条上方放不下就翻到下方，并夹住左右", () => {
+  const above = placeSelectionFloat({
+    left: 200,
+    top: 80,
+    bottom: 100,
+    width: 96,
+    height: 32,
+    frameWidth: 800,
+    frameHeight: 600,
+  })
+  assert.equal(above.placement, "above")
+  assert.equal(above.top, 40)
+  assert.equal(above.left, 152)
+
+  const flipped = placeSelectionFloat({
+    left: 200,
+    top: 10,
+    bottom: 30,
+    width: 96,
+    height: 32,
+    frameWidth: 800,
+    frameHeight: 600,
+  })
+  assert.equal(flipped.placement, "below")
+  assert.equal(flipped.top, 38)
+
+  const edge = placeSelectionFloat({
+    left: 8,
+    top: 80,
+    bottom: 100,
+    width: 96,
+    height: 32,
+    frameWidth: 800,
+    frameHeight: 600,
+  })
+  assert.equal(edge.left, 8)
 })

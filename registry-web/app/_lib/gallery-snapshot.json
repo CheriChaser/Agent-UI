@@ -5052,6 +5052,7 @@
         "single-selection-float"
       ],
       "dependencies": [
+        "paper-hover-placement",
         "use-layer-host",
         "utils"
       ]
@@ -6034,7 +6035,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "literature-citation-stages.tsx",
-      "line": 191
+      "line": 187
     },
     {
       "id": "single-reference-list",
@@ -6043,7 +6044,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "literature-citation-stages.tsx",
-      "line": 206
+      "line": 202
     },
     {
       "id": "single-paper-hover-card",
@@ -6052,7 +6053,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "literature-citation-stages.tsx",
-      "line": 220
+      "line": 216
     },
     {
       "id": "single-selection-float",
@@ -6061,7 +6062,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "literature-citation-stages.tsx",
-      "line": 235
+      "line": 232
     },
     {
       "id": "single-canvas-question-node",

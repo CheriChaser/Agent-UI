@@ -105,24 +105,19 @@ function ReferenceListStage() {
 function PaperHoverStage() {
   const hover = usePaperHoverDisclosure()
   const [note, setNote] = React.useState("悬停「Anderson 2024」")
-  const bind = {
-    onMouseEnter: (event: React.MouseEvent<HTMLButtonElement>) => hover.showFrom(event.currentTarget),
-    onMouseLeave: hover.scheduleHide,
-    onFocus: (event: React.FocusEvent<HTMLButtonElement>) => hover.showFrom(event.currentTarget),
-    onBlur: hover.scheduleHide,
-  }
   return (
     <div className="flex w-full flex-col items-center gap-2 text-center">
       <button
         type="button"
         className="rounded-md bg-primary/15 px-2 py-1 text-xs font-medium text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        {...bind}
+        {...hover.triggerProps}
       >
         Anderson 2024
       </button>
       <p className="text-xs text-muted-foreground">{note}</p>
       {hover.anchor ? (
         <PaperHoverCard
+          contentRef={hover.cardRef}
           state="known"
           detail={HOVER_DETAIL}
           anchor={hover.anchor}
@@ -139,7 +134,7 @@ function PaperHoverStage() {
 
 function SelectionFloatStage() {
   const paragraph = React.useRef<HTMLParagraphElement | null>(null)
-  const [anchor, setAnchor] = React.useState<{ left: number; top: number; text: string } | null>(null)
+  const [anchor, setAnchor] = React.useState<{ left: number; top: number; bottom: number; text: string } | null>(null)
   const [cited, setCited] = React.useState("")
 
   const sync = () => {
@@ -160,7 +155,7 @@ function SelectionFloatStage() {
       setAnchor(null)
       return
     }
-    setAnchor({ left: rect.left + rect.width / 2, top: rect.top, text })
+    setAnchor({ left: rect.left + rect.width / 2, top: rect.top, bottom: rect.bottom, text })
   }
 
   return (
@@ -175,6 +170,7 @@ function SelectionFloatStage() {
         <SelectionFloat
           left={anchor.left}
           top={anchor.top}
+          bottom={anchor.bottom}
           onSelect={() => {
             setCited(anchor.text)
             setAnchor(null)
@@ -228,7 +224,8 @@ import { numberingOf } from "@/lib/citation-marks"
     usageSnippet: `import { PaperHoverCard, usePaperHoverDisclosure } from "@/components/ui/paper-hover-card"
 
 const hover = usePaperHoverDisclosure()
-{hover.anchor ? <PaperHoverCard state="known" detail={detail} anchor={hover.anchor} citationText={line} onOpen={openPaper} /> : null}`,
+<button type="button" {...hover.triggerProps}>Anderson 2024</button>
+{hover.anchor ? <PaperHoverCard contentRef={hover.cardRef} state="known" detail={detail} anchor={hover.anchor} citationText={line} onOpen={openPaper} onPointerEnter={hover.cancelHide} onPointerLeave={hover.scheduleHide} onDismiss={hover.dismiss} /> : null}`,
     render: () => <PaperHoverStage />,
   },
   {
@@ -242,7 +239,7 @@ const hover = usePaperHoverDisclosure()
     keywords: "selection float cite quote 选区 引用 悬浮 菜单",
     usageSnippet: `import { SelectionFloat } from "@/components/ui/selection-float"
 
-{anchor ? <SelectionFloat left={anchor.left} top={anchor.top} onSelect={citeSelection} /> : null}`,
+{anchor ? <SelectionFloat left={anchor.left} top={anchor.top} bottom={anchor.bottom} onSelect={citeSelection} /> : null}`,
     render: () => <SelectionFloatStage />,
   },
 ]

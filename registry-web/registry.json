@@ -2737,6 +2737,7 @@
       "title": "selection-float",
       "dependencies": [],
       "registryDependencies": [
+        "paper-hover-placement",
         "use-layer-host",
         "utils"
       ],

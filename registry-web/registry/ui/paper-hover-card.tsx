@@ -41,6 +41,8 @@ export interface PaperHoverCardProps {
   onPointerEnter?: () => void
   onPointerLeave?: () => void
   onDismiss?: () => void
+  /** 触发器把 Tab 送进卡片时，用来找到「打开详情」。 */
+  contentRef?: React.RefObject<HTMLDivElement | null>
   className?: string
 }
 
@@ -82,14 +84,28 @@ async function writeClipboard(text: string): Promise<void> {
       /* 权限被拒时改走选区复制 */
     }
   }
+  const selection = document.getSelection()
+  const ranges: Range[] = []
+  if (selection !== null) {
+    for (let index = 0; index < selection.rangeCount; index += 1) ranges.push(selection.getRangeAt(index))
+  }
+  const previous = document.activeElement
   const area = document.createElement("textarea")
   area.value = text
+  area.readOnly = true
+  area.tabIndex = -1
   area.style.position = "fixed"
   area.style.opacity = "0"
   document.body.append(area)
+  area.focus()
   area.select()
   const copied = document.execCommand("copy")
   area.remove()
+  if (previous instanceof HTMLElement) previous.focus()
+  if (selection !== null) {
+    selection.removeAllRanges()
+    for (const range of ranges) selection.addRange(range)
+  }
   if (!copied) throw new Error("copy failed")
 }
 
@@ -97,11 +113,32 @@ async function writeClipboard(text: string): Promise<void> {
  * 悬停约 180ms 后由宿主挂上卡片。指针移进卡片时取消关闭。
  * prefers-reduced-motion 时不等待。
  */
+function anchorOf(target: HTMLElement): HoverAnchor {
+  const rect = target.getBoundingClientRect()
+  return {
+    left: rect.left,
+    top: rect.top,
+    right: rect.right,
+    bottom: rect.bottom,
+    width: rect.width,
+    element: target,
+  }
+}
+
+export interface PaperHoverTriggerProps {
+  onMouseEnter: (event: React.MouseEvent<HTMLElement>) => void
+  onMouseLeave: () => void
+  onFocus: (event: React.FocusEvent<HTMLElement>) => void
+  onBlur: (event: React.FocusEvent<HTMLElement>) => void
+  onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => void
+}
+
 export function usePaperHoverDisclosure() {
   const { reducedMotion } = useMotionConfig()
   const [anchor, setAnchor] = React.useState<HoverAnchor | null>(null)
   const showTimer = React.useRef<number | null>(null)
   const hideTimer = React.useRef<number | null>(null)
+  const cardRef = React.useRef<HTMLDivElement | null>(null)
 
   const clear = (timer: React.RefObject<number | null>) => {
     if (timer.current !== null) {
@@ -119,20 +156,14 @@ export function usePaperHoverDisclosure() {
     }
   }, [])
 
-  const showFrom = React.useCallback((target: HTMLElement) => {
+  const showFrom = React.useCallback((target: HTMLElement, mode: "pointer" | "keyboard" = "pointer") => {
     clear(hideTimer)
     clear(showTimer)
     const open = () => {
-      const rect = target.getBoundingClientRect()
-      setAnchor({
-        left: rect.left,
-        top: rect.top,
-        right: rect.right,
-        bottom: rect.bottom,
-        width: rect.width,
-      })
+      if (!target.isConnected) return
+      setAnchor(anchorOf(target))
     }
-    if (reducedMotion) {
+    if (mode === "keyboard" || reducedMotion) {
       open()
       return
     }
@@ -155,7 +186,30 @@ export function usePaperHoverDisclosure() {
     setAnchor(null)
   }, [])
 
-  return { anchor, showFrom, scheduleHide, cancelHide, dismiss }
+  const triggerProps = React.useMemo<PaperHoverTriggerProps>(() => ({
+    onMouseEnter: (event) => showFrom(event.currentTarget, "pointer"),
+    onMouseLeave: () => scheduleHide(),
+    onFocus: (event) => showFrom(event.currentTarget, "keyboard"),
+    onBlur: (event) => {
+      const next = event.relatedTarget
+      if (next instanceof Node && cardRef.current?.contains(next)) return
+      scheduleHide()
+    },
+    onKeyDown: (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault()
+        dismiss()
+        return
+      }
+      if (event.key !== "Tab" || event.shiftKey) return
+      const action = cardRef.current?.querySelector("button:not([disabled])")
+      if (!(action instanceof HTMLElement)) return
+      event.preventDefault()
+      action.focus()
+    },
+  }), [dismiss, scheduleHide, showFrom])
+
+  return { anchor, cardRef, showFrom, scheduleHide, cancelHide, dismiss, triggerProps }
 }
 
 function PaperHoverCard({
@@ -168,10 +222,12 @@ function PaperHoverCard({
   onPointerEnter,
   onPointerLeave,
   onDismiss,
+  contentRef,
   className,
 }: PaperHoverCardProps) {
   const host = useLayerHost()
-  const cardRef = React.useRef<HTMLDivElement | null>(null)
+  const localRef = React.useRef<HTMLDivElement | null>(null)
+  const cardRef = contentRef ?? localRef
   const [placement, setPlacement] = React.useState<HoverCardPlacement | null>(null)
   const [position, setPosition] = React.useState<"fixed" | "absolute">("fixed")
   const [copy, setCopy] = React.useState<CopyState>("idle")
@@ -188,18 +244,26 @@ function PaperHoverCard({
     if (node === null || host === null) return
     const measure = () => {
       const frame = layerFrame(host)
+      const live = anchor.element
+      const rect = live !== undefined && live.isConnected ? live.getBoundingClientRect() : null
+      const source = rect === null
+        ? anchor
+        : { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width }
       const localAnchor: HoverAnchor = {
-        left: anchor.left - frame.originLeft,
-        top: anchor.top - frame.originTop,
-        right: anchor.right - frame.originLeft,
-        bottom: anchor.bottom - frame.originTop,
-        width: anchor.width,
+        left: source.left - frame.originLeft,
+        top: source.top - frame.originTop,
+        right: source.right - frame.originLeft,
+        bottom: source.bottom - frame.originTop,
+        width: source.width,
       }
+      const viewport = { width: frame.width, height: frame.height }
+      const fitted = placePaperHoverCard(localAnchor, { width: node.offsetWidth, height: 0 }, viewport)
+      node.style.width = `${fitted.width}px`
       setPosition(frame.position)
       setPlacement(placePaperHoverCard(
         localAnchor,
         { width: node.offsetWidth, height: node.offsetHeight },
-        { width: frame.width, height: frame.height },
+        viewport,
       ))
     }
     measure()
@@ -335,7 +399,19 @@ function PaperHoverCard({
       onMouseEnter={onPointerEnter}
       onMouseLeave={onPointerLeave}
       onFocus={onPointerEnter}
-      onBlur={onPointerLeave}
+      onBlur={(event) => {
+        const next = event.relatedTarget
+        if (next instanceof Node && event.currentTarget.contains(next)) return
+        if (next instanceof Node && anchor.element === next) return
+        onPointerLeave?.()
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab" || !event.shiftKey) return
+        const first = event.currentTarget.querySelector("button:not([disabled])")
+        if (event.target !== first || !(anchor.element instanceof HTMLElement)) return
+        event.preventDefault()
+        anchor.element.focus()
+      }}
     >
       <span
         aria-hidden

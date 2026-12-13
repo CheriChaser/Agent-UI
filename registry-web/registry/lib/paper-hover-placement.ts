@@ -9,6 +9,8 @@ export interface HoverAnchor {
   right: number
   bottom: number
   width: number
+  /** 打开时的锚点元素。滚动时用它重新量，而不是用当时的坐标。 */
+  element?: HTMLElement
 }
 
 export interface HoverCardSize {
@@ -53,4 +55,48 @@ export function placePaperHoverCard(
     : Math.min(below, Math.max(HOVER_CARD_MARGIN, viewport.height - size.height - HOVER_CARD_MARGIN))
   const arrowLeft = Math.min(Math.max(center - left - 5, 14), Math.max(14, width - 24))
   return { left, top, placement, arrowLeft, width }
+}
+
+export interface SelectionFloatBox {
+  left: number
+  top: number
+  placement: "above" | "below"
+}
+
+/**
+ * 选区浮条的落点。上方放得下就贴在选区上沿，否则翻到选区下沿。左右夹在容器内。
+ * 坐标都已经换成容器自己的原点。
+ */
+export function placeSelectionFloat({
+  left,
+  top,
+  bottom,
+  width,
+  height,
+  frameWidth,
+  frameHeight,
+  gap = 8,
+  margin = 8,
+}: {
+  left: number
+  top: number
+  bottom: number
+  width: number
+  height: number
+  frameWidth: number
+  frameHeight: number
+  gap?: number
+  margin?: number
+}): SelectionFloatBox {
+  const aboveTop = top - height - gap
+  const placement = aboveTop >= margin ? "above" : "below"
+  const rawTop = placement === "above" ? aboveTop : bottom + gap
+  const maxTop = Math.max(margin, frameHeight - height - margin)
+  const rawLeft = left - width / 2
+  const maxLeft = Math.max(margin, frameWidth - width - margin)
+  return {
+    placement,
+    left: Math.min(Math.max(rawLeft, margin), maxLeft),
+    top: Math.min(Math.max(rawTop, margin), maxTop),
+  }
 }

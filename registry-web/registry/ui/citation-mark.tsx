@@ -17,6 +17,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/registry/ui/popover"
 const UNRESOLVABLE_HINT = "这条引用暂时查不到题录"
 const INVALID_LABEL = "来源已失效"
 
+function nodeInside(node: EventTarget | null, root: HTMLElement | null): boolean {
+  return node instanceof Node && root !== null && (root === node || root.contains(node))
+}
+
 export interface CitationMarkProps {
   index: number
   kind?: CitationKind
@@ -102,14 +106,23 @@ function CitationMark({
 }: CitationMarkProps) {
   const [open, setOpen] = React.useState(false)
   const closeTimer = React.useRef<number | null>(null)
+  const triggerRef = React.useRef<HTMLButtonElement | null>(null)
+  const contentRef = React.useRef<HTMLDivElement | null>(null)
   const label = `[${index}]`
   const reveal = () => {
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
     setOpen(true)
   }
-  const conceal = () => {
+  const conceal = (next?: EventTarget | null) => {
+    if (nodeInside(next ?? null, contentRef.current) || nodeInside(next ?? null, triggerRef.current)) return
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
     closeTimer.current = window.setTimeout(() => setOpen(false), 80)
+  }
+  const focusAction = () => {
+    const action = contentRef.current?.querySelector("button")
+    if (!(action instanceof HTMLElement)) return false
+    action.focus()
+    return true
   }
   React.useEffect(() => () => {
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
@@ -146,6 +159,7 @@ function CitationMark({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
+          ref={triggerRef}
           type="button"
           data-slot="citation-mark"
           data-citation-key={citationKey}
@@ -154,9 +168,16 @@ function CitationMark({
           aria-label={`引用 ${label}`}
           className={markClass}
           onMouseEnter={reveal}
-          onMouseLeave={conceal}
+          onMouseLeave={(event) => conceal(event.relatedTarget)}
           onFocus={reveal}
-          onBlur={conceal}
+          onBlur={(event) => conceal(event.relatedTarget)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              setOpen(false)
+              return
+            }
+            if (event.key === "Tab" && !event.shiftKey && open && focusAction()) event.preventDefault()
+          }}
           onClick={(event) => event.preventDefault()}
         >
           {label}
@@ -169,14 +190,30 @@ function CitationMark({
         data-slot="citation-popover"
         className="pointer-events-auto w-80 max-w-[min(20rem,calc(100vw-1.5rem))] p-3"
         onMouseEnter={reveal}
-        onMouseLeave={conceal}
+        onMouseLeave={(event) => conceal(event.relatedTarget)}
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
-        {state === "invalid-source" ? (
-          <InvalidSourceCard index={index} />
-        ) : (
-          <CitationCard index={index} kind={kind} value={value} detail={detail} onOpen={onOpen} />
-        )}
+        <div
+          ref={contentRef}
+          onBlur={(event) => {
+            if (nodeInside(event.relatedTarget, contentRef.current)) return
+            if (event.relatedTarget === triggerRef.current) return
+            conceal(event.relatedTarget)
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Tab" || !event.shiftKey) return
+            const action = contentRef.current?.querySelector("button")
+            if (event.target !== action) return
+            event.preventDefault()
+            triggerRef.current?.focus()
+          }}
+        >
+          {state === "invalid-source" ? (
+            <InvalidSourceCard index={index} />
+          ) : (
+            <CitationCard index={index} kind={kind} value={value} detail={detail} onOpen={onOpen} />
+          )}
+        </div>
       </PopoverContent>
     </Popover>
   )
