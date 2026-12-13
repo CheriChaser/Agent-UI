@@ -3996,7 +3996,6 @@
         "slider",
         "switch",
         "todo-strip",
-        "use-motion-config",
         "utils"
       ],
       "files": [

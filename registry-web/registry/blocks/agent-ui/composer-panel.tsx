@@ -32,7 +32,6 @@ import {
   ZapIcon,
 } from "lucide-react"
 
-import { useMotionConfig } from "@/registry/hooks/use-motion-config"
 import { DOMAIN_KNOWLEDGE_TRADEOFFS } from "@/registry/lib/domain-knowledge-tradeoffs"
 import { cn } from "@/registry/lib/utils"
 import { StarBorder } from "@/registry/motion/surfaces/star-border"
@@ -1159,6 +1158,8 @@ export function ComposerPermissionMenu({
           type="button"
           variant="ghost"
           size="xs"
+          aria-label={`执行权限 ${current.shortLabel}`}
+          title={`执行权限 ${current.shortLabel}`}
           className={cn(
             "h-8 gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-muted/80 hover:text-foreground",
             open && "bg-muted/80 text-foreground",
@@ -1167,7 +1168,7 @@ export function ComposerPermissionMenu({
           )}
         >
           <PermissionGlyph mode={current.id} />
-          <span>{current.shortLabel}</span>
+          <span className="@max-[520px]/composer:hidden">{current.shortLabel}</span>
         </Button>
       </PopoverTrigger>
 
@@ -1270,6 +1271,8 @@ export function ComposerKnowledgeChip({ data }: { data: ComposerKnowledgeData })
       <PopoverTrigger asChild>
         <button
           type="button"
+          aria-label={composerKnowledgeLabel(data)}
+          title={composerKnowledgeLabel(data)}
           data-knowledge-state={data.state}
           className={cn(
             "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted/80 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
@@ -1278,7 +1281,7 @@ export function ComposerKnowledgeChip({ data }: { data: ComposerKnowledgeData })
           )}
         >
           <LightbulbIcon className="size-3.5" />
-          <span>{composerKnowledgeLabel(data)}</span>
+          <span className="@max-[520px]/composer:hidden">{composerKnowledgeLabel(data)}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -1970,14 +1973,14 @@ export function ComposerModelPicker({
           {isSelectedCloud ? (
             <span
               data-slot="composer-model-source-badge"
-              className="shrink-0 rounded-full bg-primary/12 px-1.5 py-0.5 text-xs leading-none font-medium text-primary"
+              className="shrink-0 rounded-full bg-primary/12 px-1.5 py-0.5 text-xs leading-none font-medium text-primary @max-[520px]/composer:hidden"
             >
               云
             </span>
           ) : null}
           <span
             className={cn(
-              "max-w-44 truncate",
+              "max-w-44 truncate @max-[520px]/composer:hidden",
               selected.model
                 ? "font-medium text-foreground"
                 : "font-normal text-muted-foreground"
@@ -1988,14 +1991,14 @@ export function ComposerModelPicker({
           {isCatalogMode && catalogEffortLabel ? (
             <span
               data-slot="composer-model-effort-caption"
-              className="shrink-0 font-normal text-muted-foreground"
+              className="shrink-0 font-normal text-muted-foreground @max-[520px]/composer:hidden"
             >
               {catalogEffortLabel}
             </span>
           ) : null}
           <ChevronDownIcon
             className={cn(
-              "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200",
+              "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none motion-reduce:animate-none @max-[520px]/composer:hidden",
               open && "rotate-180"
             )}
           />
@@ -2535,69 +2538,20 @@ export function ComposerModelPicker({
 /* ============================================================================
  * 7. 模块 5B：语音输入均衡器按钮 (ComposerMicButton)
  * ============================================================================ */
-const MIC_BAR_SPEC = [
-  { heightClass: "h-2.5", duration: "0.85s", delay: "-0.35s" },
-  { heightClass: "h-4", duration: "0.68s", delay: "-0.12s" },
-  { heightClass: "h-3", duration: "0.95s", delay: "-0.55s" },
-  { heightClass: "h-3.5", duration: "0.76s", delay: "-0.25s" },
-]
-
-export function ComposerMicButton({
-  listening: controlledListening,
-  onListeningChange,
-}: {
-  listening?: boolean
-  onListeningChange?: (listening: boolean) => void
-}) {
-  const [internal, setInternal] = React.useState(false)
-  const { shouldAnimate } = useMotionConfig()
-  const listening = controlledListening ?? internal
-
-  function toggle() {
-    const next = !listening
-    setInternal(next)
-    onListeningChange?.(next)
-  }
-
+export function ComposerMicButton() {
+  const unavailable = "语音输入尚未接入"
+  const [showHint, setShowHint] = React.useState(false)
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="icon-sm"
-      aria-label={listening ? "停止语音输入" : "开始语音输入"}
-      aria-pressed={listening}
-      onClick={toggle}
-      className={cn(
-        "rounded-full transition-colors",
-        listening && "border-glow/45 bg-glow/12 text-foreground"
-      )}
-    >
-      {listening ? (
-        <span aria-hidden className="flex items-center justify-center gap-0.5">
-          {MIC_BAR_SPEC.map((bar, idx) => (
-            <span
-              key={idx}
-              style={
-                shouldAnimate
-                  ? {
-                      animationDuration: bar.duration,
-                      animationDelay: bar.delay,
-                      backgroundColor: "var(--glow, var(--primary))",
-                    }
-                  : { backgroundColor: "var(--glow, var(--primary))" }
-              }
-              className={cn(
-                "w-0.5 rounded-full motion-reduce:animate-none",
-                bar.heightClass,
-                shouldAnimate && "fx-mic-bar"
-              )}
-            />
-          ))}
-        </span>
-      ) : (
-        <MicIcon className="size-4" />
-      )}
-    </Button>
+    <div className="relative shrink-0">
+      <Button type="button" variant="outline" size="icon-sm" aria-label={unavailable} title={unavailable} className="rounded-full"
+        onClick={() => setShowHint(value => !value)} onBlur={() => setShowHint(false)}
+        onKeyDown={event => { if (event.key === "Escape") setShowHint(false) }}>
+        <MicIcon aria-hidden className="size-4" />
+      </Button>
+      <span role="status" className={cn(showHint ? "pointer-events-none absolute right-0 bottom-full z-10 mb-2 w-max max-w-48 rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-sm" : "sr-only")}>
+        {showHint ? `${unavailable}，请使用键盘输入。` : null}
+      </span>
+    </div>
   )
 }
 
@@ -3187,7 +3141,7 @@ export function ComposerPanel({
             {knowledge ? <ComposerKnowledgeChip data={knowledge} /> : null}
           </div>
 
-          {/* 右下：双栏模型路由/推理等级 + 语音声波 + 发送/终止三态钮 */}
+          {/* 右下：双栏模型路由/推理等级 + 语音入口 + 发送/终止三态钮 */}
           <div className="flex items-center gap-2">
             <ComposerModelPicker
               {...(accountBanner !== undefined ? { accountBanner } : {})}
@@ -3214,8 +3168,6 @@ export function ComposerPanel({
                 : {})}
             />
 
-            {showMic ? <ComposerMicButton /> : null}
-
             {conversation ? (
               <ContextUsageControl
                 percent={contextPercent}
@@ -3223,6 +3175,8 @@ export function ComposerPanel({
                 {...(contextBreakdown ? { breakdown: contextBreakdown } : {})}
               />
             ) : null}
+
+            {showMic ? <ComposerMicButton /> : null}
 
             {isStreaming && !allowSubmitWhileStreaming ? (
               <Button

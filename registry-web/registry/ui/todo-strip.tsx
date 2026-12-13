@@ -1,6 +1,7 @@
 "use client"
 
-import { CheckIcon } from "lucide-react"
+import * as React from "react"
+import { CheckIcon, ChevronDownIcon } from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
 
@@ -18,17 +19,14 @@ export interface TodoStripProps {
 }
 
 export function TodoStrip({ items, className }: TodoStripProps) {
-  if (items.length === 0) return null
+  const [expanded, setExpanded] = React.useState(false)
+  const listId = React.useId()
+  if (!items.length) return null
 
   return (
-    <ul
-      data-slot="todo-strip"
-      className={cn(
-        "flex h-7 w-full min-w-0 items-center gap-3 overflow-hidden rounded-xl border bg-card/95 px-2 text-card-foreground shadow-sm backdrop-blur-sm",
-        className
-      )}
-    >
-      {items.map((item) => (
+    <div data-slot="todo-strip" className={cn("w-full min-w-0 rounded-xl border bg-card/95 p-2 text-card-foreground shadow-sm backdrop-blur-sm", className)}>
+      <ul id={listId} className={cn("grid min-w-0 gap-1", expanded && "max-h-48 overflow-y-auto")}>
+      {(expanded ? items : items.slice(0, 2)).map((item) => (
         <li key={item.id} className="flex min-w-0 items-center gap-1.5 text-xs">
           <span
             aria-hidden
@@ -46,7 +44,8 @@ export function TodoStrip({ items, className }: TodoStripProps) {
           </span>
           <span
             className={cn(
-              "min-w-0 truncate",
+              "min-w-0",
+              expanded ? "wrap-break-word" : "truncate",
               item.status === "done"
                 ? "text-muted-foreground line-through"
                 : "text-foreground"
@@ -56,6 +55,15 @@ export function TodoStrip({ items, className }: TodoStripProps) {
           </span>
         </li>
       ))}
-    </ul>
+      </ul>
+      {items.length > 2 ? (
+        <button type="button" aria-controls={listId} aria-expanded={expanded}
+          className="mt-1 inline-flex items-center gap-1 rounded-sm px-1 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          onClick={() => setExpanded(value => !value)}>
+          <ChevronDownIcon aria-hidden className={cn("size-3", expanded && "rotate-180")} />
+          {expanded ? "收起待办" : `展开其余 ${items.length - 2} 项待办`}
+        </button>
+      ) : null}
+    </div>
   )
 }
