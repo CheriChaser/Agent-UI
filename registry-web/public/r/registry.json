@@ -1437,6 +1437,23 @@
       ]
     },
     {
+      "name": "breadcrumb",
+      "type": "registry:ui",
+      "title": "breadcrumb",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/breadcrumb.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "bubble",
       "type": "registry:ui",
       "title": "bubble",
@@ -2386,6 +2403,23 @@
       ]
     },
     {
+      "name": "pill-tab",
+      "type": "registry:ui",
+      "title": "pill-tab",
+      "dependencies": [],
+      "registryDependencies": [
+        "direction",
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/pill-tab.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "plan-review-panel",
       "type": "registry:ui",
       "title": "plan-review-panel",
@@ -3092,6 +3126,25 @@
       "files": [
         {
           "path": "registry/ui/turn-trigger.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "underline-tabs",
+      "type": "registry:ui",
+      "title": "underline-tabs",
+      "dependencies": [
+        "react-aria-components"
+      ],
+      "registryDependencies": [
+        "direction",
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/underline-tabs.tsx",
           "type": "registry:ui"
         }
       ]

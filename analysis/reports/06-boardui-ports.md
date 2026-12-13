@@ -32,6 +32,15 @@
 
 `template-ai-profile` 同样是 Pro 条目。React Bits 走 shadcn registry 兼容协议，`components.json` 已预置 `@react-bits` 别名指向 `https://reactbits.dev/r/{name}.json`。
 
+### 1.3 第三批 — 导航原语
+
+| 用户命令 | 上游 CLI | 真实源码端点 |
+| :--- | :--- | :--- |
+| `npx boardui@latest add breadcrumb` | `boardui` | `https://boardui.com/r/breadcrumb.json` |
+| `npx boardui@latest add tabs` | `boardui` | `https://boardui.com/r/tabs.json` |
+
+`tabs` 条目含两个文件：下划线页签与胶囊切换。库内已有 shadcn / Radix 的 `tabs`，保持不动；BoardUI 的两套视觉另册注册。
+
 > 注意：授权只用于**本地读取源码做移植研究**，本库分发的是改造后的自有实现，不含任何上游商业基础设施。
 
 ---
@@ -50,6 +59,9 @@
 | `agent-limits-card` | registry:block | `registry/blocks/agent-ui/agent-limits-card.tsx` | `block-agent-limits-card` | L2 |
 | `agent-creator` | registry:block | `registry/blocks/agent-ui/agent-creator/*` | `block-agent-editor`（主组件，文件名为 agent-editor.tsx）等 | L2 |
 | `template-ai-profile` | registry:block | `registry/blocks/agent-ui/ai-profile/*`（9 文件） | `block-ai-profile-shell`（主入口）等 | L2 |
+| `breadcrumb` | registry:ui | `registry/ui/breadcrumb.tsx` | `breadcrumb` | L1-A |
+| `tabs`（underline） | registry:ui | `registry/ui/underline-tabs.tsx` | `underline-tabs`（不覆盖官方 `tabs`） | L1-A |
+| `tabs`（pill） | registry:ui | `registry/ui/pill-tab.tsx` | `pill-tab` | L1-A |
 
 ### 2.1 随行收编的依赖闭包
 
@@ -108,6 +120,15 @@
 | `hover:bg-background-primary-hover` | `hover:bg-accent` |
 | `rounded-2lg` | `rounded-lg` |
 | `text-body-medium` | `text-sm` |
+| `text-body-regular` | `text-sm` |
+| `text-caption-1-medium` | `text-xs font-medium` |
+| `text-accent-500` / `text-accent-600` / `bg-accent-600` | `text-glow` / `bg-glow`（高光，Studio 靛蓝、Mono 冷银） |
+| `bg-pill-tab-blue-selected-background` | `bg-glow/15` |
+| `bg-pill-tab-blue-hover-background` | `bg-glow/10` |
+| `bg-tab-count-selected-background` | `bg-glow/15` |
+| `bg-black/10` | `bg-foreground/10` |
+| `border-separator-border` | `border-border` |
+| `py-[5px]` | `py-1.5` |
 | `button-press-motion` | `active:scale-[0.98] motion-reduce:transform-none` |
 | `shadow-xs` | `shadow-sm` |
 
