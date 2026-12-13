@@ -1229,6 +1229,63 @@ export interface ResearchHomeProps {
   className?: string
 }
 
+export interface ResearchProfileAnswer {
+  selected: string[]
+  lines: string[]
+}
+
+export type ResearchProfileAnswers = Record<string, ResearchProfileAnswer>
+export interface ProfileFollowup { question: string; answer: string }
+export interface ProfileExtras { summary?: string; followups?: ProfileFollowup[] }
+export type ProfileAssistInput =
+  | { kind: "polish"; section: string; text: string }
+  | { kind: "summary" | "questions"; answers: ResearchProfileAnswers }
+  | { kind: "organize"; answers: ResearchProfileAnswers; followups: ProfileFollowup[] }
+export type ProfileAssistResult =
+  | { kind: "polish"; bullets: string[] }
+  | { kind: "summary"; summary: string }
+  | { kind: "questions"; questions: string[] }
+  | { kind: "organize"; additions: Record<string, string[]> }
+export interface SetupModelPick { key: string; effort?: string | undefined }
+
+/** The host owns storage, revision checks and settings. The questionnaire never sees secrets. */
+export interface ResearchFirstRun {
+  initialStep?: string
+  answers?: ResearchProfileAnswers
+  status?: "loading" | "failed"
+  onReload?: () => void
+  onDefer?: () => void
+  profileConfirmed?: boolean
+  preview?: boolean
+  extras?: ProfileExtras
+  /** Model and effort belong to this request only. No provider transport in the registry. */
+  onAssist?: (input: ProfileAssistInput, pick: SetupModelPick, signal: AbortSignal) => Promise<ProfileAssistResult>
+  model: {
+    state: "loading" | "missing" | "failed" | "available"
+    options: readonly { id: string; label: string }[]
+    current: string
+    effort?: string | undefined
+    renderPicker?: (value: SetupModelPick, onChange: (next: SetupModelPick) => void) => ReactNode
+    onRetry?: () => void
+    onSave: (key: string, effort?: string) => Promise<void>
+  }
+  settings: readonly {
+    id: string
+    label: string
+    question: string
+    hint: string
+    title: string
+    detail: string
+    value: boolean
+    onSave: (value: boolean) => Promise<void>
+  }[]
+  onDraft: (answers: ResearchProfileAnswers, next: string, extras?: ProfileExtras) => Promise<void>
+  onConfirm: (answers: ResearchProfileAnswers, extras: ProfileExtras) => Promise<void>
+  /** Return the retained, confirmed answers; a resumed draft is not the accepted profile. */
+  onSkipProfile: () => Promise<ResearchProfileAnswers>
+  onFinish: () => Promise<void>
+}
+
 export interface ResearchOnboardingProps {
   checks: ReadinessCheck[]
   onClose: () => void
@@ -1473,6 +1530,8 @@ export interface ResearchSkillHubProps {
 }
 
 export interface ResearchWorkbenchProps extends ResearchCanvasActions {
+  /** A new workspace is configured independently of topic creation. */
+  firstRun?: ResearchFirstRun
   shellVariant?: "inset" | "unified-host"
   tavotto?: Pick<import("./tavotto-panel").TavottoDetailPaneProps, "real" | "request" | "previewUrl">
   libraryData?: LibraryData

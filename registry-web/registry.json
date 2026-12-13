@@ -1836,6 +1836,7 @@
       "type": "registry:ui",
       "title": "connect-app-dialog",
       "dependencies": [
+        "class-variance-authority",
         "lucide-react"
       ],
       "registryDependencies": [
@@ -4937,7 +4938,11 @@
       "registryDependencies": [
         "block-research-types",
         "button",
+        "connect-app-dialog",
         "empty",
+        "skeleton",
+        "textarea",
+        "use-motion-config",
         "utils"
       ],
       "files": [

@@ -12,6 +12,7 @@ import {
 import { ResearchQuestionCanvas } from "@/registry/blocks/agent-ui/research-canvas/research-question-canvas"
 import { TeamHubDemo } from "@/app/research-workbench/team-hub-demo"
 import { ResearchWorkbenchDemo } from "@/app/research-workbench/research-demo"
+import { FirstRunDemo } from "@/app/research-workbench/first-run-demo"
 import { TexVisualEditor } from "@/registry/blocks/agent-ui/tex-visual-editor"
 import { PaperDetailDrawerDemo } from "@/app/_demos/paper-detail-drawer-demo"
 import { CreateCardSchemes } from "@/registry/blocks/agent-ui/screens/create-card-schemes"
@@ -709,6 +710,22 @@ import { ComposerPanel } from "@/components/blocks/agent-ui/composer-panel"
   onOpenChat={openChat}
 />`,
     render: () => <AgentTemplate />,
+  },
+  {
+    id: "block-research-onboarding",
+    group: "L2 · 智能体复合块",
+    navTitle: "科研首启引导",
+    title: "科研首启引导 · 研究者画像与逐项设置",
+    badge: "首启",
+    sourceOrigin: "custom-block",
+    registryName: "block-research-onboarding",
+    sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/research-onboarding.tsx",
+    description: "连接应用面板中的八张研究者画像问答卡。逐题保存草稿，确认后在原位选择模型和偏好。",
+    keywords: "onboarding connect-app-dialog 科研 首启 引导 画像 问答卡 偏好",
+    usageSnippet: `import { ResearchSetup } from "@/components/blocks/agent-ui/research-workbench/research-onboarding"
+
+<ResearchSetup setup={setup} />`,
+    render: () => <div className="h-[42rem] w-full"><FirstRunDemo /></div>,
   },
   {
     id: "block-research-workbench",

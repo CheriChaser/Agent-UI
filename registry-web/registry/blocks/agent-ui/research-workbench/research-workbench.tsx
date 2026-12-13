@@ -34,7 +34,7 @@ import { ResearchHome } from "./research-home"
 import { buildCompareAiPrompt } from "./figure-library-helpers"
 import { libraryViews, type LibraryView } from "./library-contract"
 import { ResearchLibrary } from "./research-library"
-import { ResearchOnboarding } from "./research-onboarding"
+import { ResearchSetup, ResearchOnboarding } from "./research-onboarding"
 import { ResearchSettings } from "./research-settings"
 import { ResearchTopbar } from "./research-topbar"
 import { ResearchSidebar } from "./research-sidebar"
@@ -212,6 +212,7 @@ export function ResearchWorkbench({
   modules = [],
   skillItems = [],
   checks = [],
+  firstRun,
   dossierHeadline = "",
   dossierInterests = [],
   workspaceEntries = [],
@@ -392,6 +393,7 @@ export function ResearchWorkbench({
   const agent = agents.find((item) => item.id === agentId) ?? agents[0]
   const activeTopic = topics.find((topic) => topic.id === topicId)
   const isMainScreen = MAIN_SCREENS.includes(screen)
+  const showSetup = firstRun !== undefined && topics.length === 0 && isMainScreen
   const detailAvailable = DETAIL_SCREENS.includes(screen)
   const detailVisible = detailOpen && detailAvailable
   const showFullDock = detailVisible && detailMode === "full"
@@ -849,7 +851,8 @@ export function ResearchWorkbench({
     ) : null
 
   const stageBody = (() => {
-    if (topics.length === 0 && onCreateTopic && MAIN_SCREENS.includes(screen)) {
+    if (showSetup) return <ResearchSetup setup={firstRun} reducedMotion={reducedMotion} />
+    if (topics.length === 0 && onCreateTopic && isMainScreen) {
       return (
         <section data-slot="research-first-topic" className="grid h-full place-items-center px-4 py-8">
           <div className="grid w-full max-w-sm justify-items-start gap-3 rounded-xl border bg-card p-6">
@@ -1369,7 +1372,7 @@ export function ResearchWorkbench({
           {...(narrow ? { onOpenNavigation: () => setNavOpen(true) } : {})}
           {...(onExit ? { onExit: () => onExit() } : {})}
           demo={demo}
-          showPresets={isMainScreen}
+          showPresets={isMainScreen && !showSetup}
           detailOpen={detailVisible}
           detailAvailable={detailAvailable}
           onActiveAgentChange={setAgent}
@@ -1387,8 +1390,8 @@ export function ResearchWorkbench({
             : {})}
           {...(headerActions !== undefined ? { headerActions } : {})}
           onScreenChange={setScreen}
-          {...(onNewSession ? { onNewSession } : {})}
-          {...(sessionMenu ? { sessionMenu } : {})}
+          {...(!showSetup && onNewSession ? { onNewSession } : {})}
+          {...(!showSetup && sessionMenu ? { sessionMenu } : {})}
         />
         <div className="min-h-0 min-w-0 flex-1">{stageBody}</div>
         {showSideDock ? dockNode : null}
