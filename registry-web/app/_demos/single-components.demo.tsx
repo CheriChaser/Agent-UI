@@ -209,6 +209,14 @@ import {
   SelectValue,
 } from "@/registry/ui/select"
 import { Separator } from "@/registry/ui/separator"
+import { Breadcrumb, BreadcrumbItem } from "@/registry/ui/breadcrumb"
+import { PillTab, PillTabList } from "@/registry/ui/pill-tab"
+import {
+  UnderlineTab,
+  UnderlineTabList,
+  UnderlineTabPanel,
+  UnderlineTabs,
+} from "@/registry/ui/underline-tabs"
 import {
   Sheet,
   SheetContent,
@@ -628,6 +636,67 @@ function CheckboxMicro() {
         <Checkbox checked={c3} onCheckedChange={(v) => setC3(!!v)} />
         <span>允许写入生产数据库</span>
       </label>
+    </div>
+  )
+}
+
+function BreadcrumbMicro() {
+  const [page, setPage] = React.useState("会话设置")
+  const crumbs = [
+    { label: "工作区", icon: FolderGit2Icon },
+    { label: "智能体" },
+    { label: "会话设置" },
+  ] as const
+  return (
+    <Breadcrumb className="max-w-[240px]">
+      {crumbs.map((crumb) => (
+        <BreadcrumbItem
+          key={crumb.label}
+          icon={"icon" in crumb ? crumb.icon : undefined}
+          current={crumb.label === page}
+          onClick={() => setPage(crumb.label)}
+        >
+          {crumb.label}
+        </BreadcrumbItem>
+      ))}
+    </Breadcrumb>
+  )
+}
+
+function PillTabMicro() {
+  const [panel, setPanel] = React.useState("changes")
+  const [scope, setScope] = React.useState("all")
+  return (
+    <div className="flex w-full max-w-[240px] flex-col items-start gap-3">
+      <PillTabList aria-label="面板">
+        <PillTab
+          variant="blue"
+          icon={FileCode2Icon}
+          isSelected={panel === "changes"}
+          onSelect={() => setPanel("changes")}
+        >
+          变更
+        </PillTab>
+        <PillTab
+          variant="blue"
+          icon={TerminalIcon}
+          isSelected={panel === "browser"}
+          onSelect={() => setPanel("browser")}
+        >
+          浏览器
+        </PillTab>
+      </PillTabList>
+      <PillTabList aria-label="范围">
+        <PillTab variant="gray" isSelected={scope === "all"} onSelect={() => setScope("all")}>
+          全部
+        </PillTab>
+        <PillTab variant="gray" isSelected={scope === "mine"} onSelect={() => setScope("mine")}>
+          我的
+        </PillTab>
+        <PillTab variant="gray" isSelected={scope === "shared"} onSelect={() => setScope("shared")}>
+          共享
+        </PillTab>
+      </PillTabList>
     </div>
   )
 }
@@ -2575,6 +2644,87 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
   /* --------------------------------------------------------------------------
    * E. 导航与浮层容器原语
    * -------------------------------------------------------------------------- */
+  {
+    id: "single-breadcrumb",
+    title: "面包屑",
+    registryName: "breadcrumb",
+    category: "nav-overlay",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/breadcrumb.tsx",
+    description: "祖先路径自动插入分隔符，点某一级就把当前位置切过去。",
+    keywords: "breadcrumb trail nav path boardui 面包屑 路径 导航",
+    usageSnippet: `import { Breadcrumb, BreadcrumbItem } from "@/components/ui/breadcrumb"
+
+<Breadcrumb>
+  <BreadcrumbItem href="/workspace" icon={FolderIcon}>工作区</BreadcrumbItem>
+  <BreadcrumbItem href="/agents">智能体</BreadcrumbItem>
+  <BreadcrumbItem current>会话设置</BreadcrumbItem>
+</Breadcrumb>`,
+    render: () => <BreadcrumbMicro />,
+  },
+  {
+    id: "single-underline-tabs",
+    title: "下划线页签",
+    registryName: "underline-tabs",
+    category: "nav-overlay",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/underline-tabs.tsx",
+    description: "下划线页签可带图标和计数，选中条滑到当前项，方向键可切换。",
+    keywords: "underline tabs tablist count icon boardui 下划线 页签 标签 计数",
+    usageSnippet: `import { UnderlineTabs, UnderlineTabList, UnderlineTab, UnderlineTabPanel } from "@/components/ui/underline-tabs"
+
+<UnderlineTabs>
+  <UnderlineTabList aria-label="面板">
+    <UnderlineTab id="changes" count={12}>变更</UnderlineTab>
+    <UnderlineTab id="logs" count={3}>终端</UnderlineTab>
+  </UnderlineTabList>
+  <UnderlineTabPanel id="changes">12 个文件通过审计</UnderlineTabPanel>
+  <UnderlineTabPanel id="logs">终端空闲</UnderlineTabPanel>
+</UnderlineTabs>`,
+    render: () => (
+      <UnderlineTabs className="w-full max-w-[240px]">
+        <UnderlineTabList aria-label="面板">
+          <UnderlineTab id="changes" count={12}>
+            变更
+          </UnderlineTab>
+          <UnderlineTab id="logs" count={3}>
+            终端
+          </UnderlineTab>
+          <UnderlineTab id="meta">耗时</UnderlineTab>
+        </UnderlineTabList>
+        <UnderlineTabPanel id="changes" className="text-xs text-muted-foreground">
+          12 个文件通过审计
+        </UnderlineTabPanel>
+        <UnderlineTabPanel id="logs" className="text-xs text-muted-foreground">
+          终端空闲
+        </UnderlineTabPanel>
+        <UnderlineTabPanel id="meta" className="text-xs tabular-nums">
+          首字延迟 290ms
+        </UnderlineTabPanel>
+      </UnderlineTabs>
+    ),
+  },
+  {
+    id: "single-pill-tab",
+    title: "胶囊页签",
+    registryName: "pill-tab",
+    category: "nav-overlay",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/pill-tab.tsx",
+    description: "圆角或方角胶囊切换视图，选中底滑到当前项。",
+    keywords: "pill tab switcher boardui 胶囊 页签 切换 筛选",
+    usageSnippet: `import { PillTabList, PillTab } from "@/components/ui/pill-tab"
+
+<PillTabList aria-label="面板">
+  <PillTab variant="blue" isSelected={tab === "changes"} onSelect={() => setTab("changes")}>
+    变更
+  </PillTab>
+  <PillTab variant="blue" isSelected={tab === "browser"} onSelect={() => setTab("browser")}>
+    浏览器
+  </PillTab>
+</PillTabList>`,
+    render: () => <PillTabMicro />,
+  },
   {
     id: "single-tabs",
     title: "标签页切换",
