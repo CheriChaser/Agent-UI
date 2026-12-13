@@ -85,7 +85,6 @@ import {
   Attachment,
   AttachmentContent,
   AttachmentDescription,
-  AttachmentGroup,
   AttachmentMedia,
   AttachmentTitle,
 } from "@/registry/ui/attachment"
@@ -246,7 +245,63 @@ import type { SingleComponentItem } from "./types"
  * 内部有状态微舞台组件（让一行 4 列的每张小卡片都可直接点击交互！）
  * ============================================================================ */
 
-function AlertToastMicro() {
+function AttachmentFrame({
+  state = "done",
+  size = "default",
+  orientation = "horizontal",
+}: {
+  state?: "idle" | "uploading" | "processing" | "error" | "done"
+  size?: "default" | "sm" | "xs"
+  orientation?: "horizontal" | "vertical"
+}) {
+  return (
+    <Attachment state={state} size={size} orientation={orientation}>
+      <AttachmentMedia>
+        <FileSpreadsheetIcon />
+      </AttachmentMedia>
+      <AttachmentContent>
+        <AttachmentTitle>retention-q4.csv</AttachmentTitle>
+        <AttachmentDescription>128 KB · 数据表</AttachmentDescription>
+      </AttachmentContent>
+    </Attachment>
+  )
+}
+
+function CodeBlockFrame({
+  tone = "default",
+  size = "default",
+}: {
+  tone?: "default" | "destructive"
+  size?: "default" | "sm"
+}) {
+  return (
+    <CodeBlock
+      variant={tone}
+      size={size}
+      className="w-full max-w-[265px] text-[11px]"
+    >
+      <CodeBlockHeader className="px-2.5 py-1.5">
+        <CodeBlockTitle className="text-[11px]">
+          <FileCode2Icon className="size-3.5" />
+          tokens.css
+        </CodeBlockTitle>
+        <CodeBlockActions>
+          <CodeBlockCopyButton value="--glow: oklch(0.585 0.233 277);" />
+        </CodeBlockActions>
+      </CodeBlockHeader>
+      <CodeBlockContent lineNumbers startLine={8}>
+        <CodeBlockLine variant="removed">- color: #7c3aed;</CodeBlockLine>
+        <CodeBlockLine variant="added">+ color: var(--glow);</CodeBlockLine>
+      </CodeBlockContent>
+    </CodeBlock>
+  )
+}
+
+function AlertToastMicro({
+  tone = "default",
+}: {
+  tone?: "default" | "destructive"
+}) {
   const [dismissed, setDismissed] = React.useState(false)
   if (dismissed) {
     return (
@@ -260,7 +315,10 @@ function AlertToastMicro() {
     )
   }
   return (
-    <Alert className="relative flex w-full max-w-[270px] items-start gap-3 rounded-2xl border bg-background px-4 py-3 shadow-xs">
+    <Alert
+      variant={tone}
+      className="relative flex w-full max-w-[270px] items-start gap-3 rounded-2xl px-4 py-3 shadow-xs"
+    >
       <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
         <CheckCircle2Icon className="size-4" />
       </div>
@@ -842,9 +900,17 @@ print("$$")
 \`\`\`
 `
 
-function MarkdownViewMicro() {
+function MarkdownViewMicro({
+  mode = "preview",
+}: {
+  mode?: "preview" | "visual" | "source"
+}) {
   const [source, setSource] = React.useState(MARKDOWN_SAMPLE)
-  return <MarkdownView source={source} onChange={setSource} sourceToggle />
+  return (
+    <div className="max-h-64 w-full overflow-auto">
+      <MarkdownView source={source} onChange={setSource} mode={mode} />
+    </div>
+  )
 }
 
 const PEOPLE = [
@@ -1025,15 +1091,24 @@ const STEP_ITEMS: StepItem[] = [
   { title: "等待", content: "这里是说明。" },
 ]
 
-function StepsStage() {
+function StepsFrame({
+  variant = "filled",
+  type = "default",
+  orientation = "horizontal",
+}: {
+  variant?: "filled" | "outlined"
+  type?: "default" | "dot"
+  orientation?: "horizontal" | "vertical"
+}) {
   return (
-    <div className="@container/main flex w-full flex-col gap-4">
-      <Steps type="dot" current={1} items={STEP_ITEMS} />
-      <Steps type="dot" variant="outlined" current={1} items={STEP_ITEMS} />
-      <div className="grid gap-6 border-t pt-4 @xl/main:grid-cols-2">
-        <Steps type="dot" orientation="vertical" current={1} items={STEP_ITEMS} />
-        <Steps type="dot" variant="outlined" orientation="vertical" current={1} items={STEP_ITEMS} />
-      </div>
+    <div className="w-full max-w-[260px]">
+      <Steps
+        type={type}
+        variant={variant}
+        orientation={orientation}
+        current={1}
+        items={STEP_ITEMS}
+      />
     </div>
   )
 }
@@ -1098,6 +1173,51 @@ function TokenInputMicro() {
         ]}
       />
     </div>
+  )
+}
+
+function DitherFrame({
+  mode,
+  effect,
+}: {
+  mode: "bayer" | "bayer4" | "bayer2" | "halftone" | "lines" | "crosshatch" | "noise" | "none"
+  effect: "erase" | "reveal" | "ripple"
+}) {
+  return (
+    <div className="h-40 w-full overflow-hidden rounded-xl">
+      <Dither
+        waveToken="--glow"
+        backgroundToken="--muted"
+        ditherMode={mode}
+        colorNum={4}
+        pixelSize={2}
+        waveSpeed={0.05}
+        waveFrequency={3}
+        waveAmplitude={0.3}
+        mouseEffect={effect}
+        mouseRadius={0.3}
+      />
+    </div>
+  )
+}
+
+function StarBorderFrame({
+  hover = "lap",
+  direction = "clockwise",
+}: {
+  hover?: "lap" | "brighten" | "reveal" | "none"
+  direction?: "clockwise" | "counterclockwise"
+}) {
+  return (
+    <StarBorder
+      hover={hover}
+      direction={direction}
+      thickness={1.5}
+      glow={0.8}
+      className="rounded-xl bg-card px-4 py-2 text-sm"
+    >
+      星光沿边框巡航
+    </StarBorder>
   )
 }
 
@@ -1202,7 +1322,7 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "form-glue",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/steps.tsx",
-    description: "圆点连成一条。实心和描边、横排和竖排都可以点。",
+    description: "圆点连成一条。右上角按钮在实心、描边、圆点和竖排之间切换。",
     keywords: "steps dot outlined antd 步骤 圆点",
     usageSnippet: `import { Steps } from "@/components/ui/steps"
 
@@ -1216,7 +1336,25 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     { title: "等待", content: "这里是说明。" },
   ]}
 />`,
-    render: () => <StepsStage />,
+    render: () => <StepsFrame />,
+    variants: [
+      { id: "filled", label: "filled", render: () => <StepsFrame /> },
+      {
+        id: "outlined",
+        label: "outlined",
+        render: () => <StepsFrame variant="outlined" />,
+      },
+      {
+        id: "dot",
+        label: "dot",
+        render: () => <StepsFrame type="dot" />,
+      },
+      {
+        id: "vertical",
+        label: "vertical",
+        render: () => <StepsFrame orientation="vertical" />,
+      },
+    ],
   },
   {
     id: "single-stepper",
@@ -1370,12 +1508,25 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/markdown-view.tsx",
-    description: "预览、可视化和源码三种界面。点一块就能改，改动写回同一段 Markdown。",
+    description: "预览、可视化和源码三种界面。右上角按钮换界面，点一块就能改。",
     keywords: "markdown katex gfm math citation visual editor 公式 渲染 可视化 源码",
     usageSnippet: `import { MarkdownView } from "@/components/ui/markdown-view"
 
 <MarkdownView source={markdown} onChange={setMarkdown} sourceToggle />`,
     render: () => <MarkdownViewMicro />,
+    variants: [
+      { id: "preview", label: "preview", render: () => <MarkdownViewMicro /> },
+      {
+        id: "visual",
+        label: "visual",
+        render: () => <MarkdownViewMicro mode="visual" />,
+      },
+      {
+        id: "source",
+        label: "source",
+        render: () => <MarkdownViewMicro mode="source" />,
+      },
+    ],
   },
   {
     id: "single-theme-panel",
@@ -1432,6 +1583,14 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
 
 <ConnectAppDialog appName="Ledger" />`,
     render: () => <ConnectAppDialog />,
+    variants: [
+      { id: "default", label: "default", render: () => <ConnectAppDialog /> },
+      {
+        id: "embedded",
+        label: "embedded",
+        render: () => <ConnectAppDialog variant="embedded" />,
+      },
+    ],
   },
   {
     id: "single-memory-index",
@@ -1796,6 +1955,14 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
   <AlertDescription>服务已上线。</AlertDescription>
 </Alert>`,
     render: () => <AlertToastMicro />,
+    variants: [
+      { id: "default", label: "default", render: () => <AlertToastMicro /> },
+      {
+        id: "destructive",
+        label: "destructive",
+        render: () => <AlertToastMicro tone="destructive" />,
+      },
+    ],
   },
   {
     id: "single-input-group",
@@ -1955,23 +2122,16 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     description: "原生支持行号计数、一键复制及新增/删除行差异高亮。",
     keywords: "code-block diff copy syntax 代码块 差异 终端",
     usageSnippet: `import { CodeBlock, CodeBlockHeader, CodeBlockTitle, CodeBlockContent, CodeBlockLine } from "@/components/ui/code-block"`,
-    render: () => (
-      <CodeBlock size="sm" className="w-full max-w-[265px] text-[11px]">
-        <CodeBlockHeader className="px-2.5 py-1.5">
-          <CodeBlockTitle className="text-[11px]">
-            <FileCode2Icon className="size-3.5" />
-            tokens.css
-          </CodeBlockTitle>
-          <CodeBlockActions>
-            <CodeBlockCopyButton value="--glow: oklch(0.585 0.233 277);" />
-          </CodeBlockActions>
-        </CodeBlockHeader>
-        <CodeBlockContent lineNumbers startLine={8}>
-          <CodeBlockLine variant="removed">- color: #7c3aed;</CodeBlockLine>
-          <CodeBlockLine variant="added">+ color: var(--glow);</CodeBlockLine>
-        </CodeBlockContent>
-      </CodeBlock>
-    ),
+    render: () => <CodeBlockFrame />,
+    variants: [
+      { id: "default", label: "default", render: () => <CodeBlockFrame /> },
+      {
+        id: "destructive",
+        label: "destructive",
+        render: () => <CodeBlockFrame tone="destructive" />,
+      },
+      { id: "sm", label: "sm", render: () => <CodeBlockFrame size="sm" /> },
+    ],
   },
   {
     id: "single-attachment",
@@ -1983,28 +2143,26 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     description: "输入框或消息流中展示上传的文档、表格与体积元信息。",
     keywords: "attachment file upload chip 附件 文件 多模态",
     usageSnippet: `import { Attachment, AttachmentMedia, AttachmentContent, AttachmentTitle } from "@/components/ui/attachment"`,
-    render: () => (
-      <AttachmentGroup className="flex-col items-stretch gap-2">
-        <Attachment size="xs">
-          <AttachmentMedia>
-            <FileSpreadsheetIcon />
-          </AttachmentMedia>
-          <AttachmentContent>
-            <AttachmentTitle>retention-q4.csv</AttachmentTitle>
-            <AttachmentDescription>128 KB · 数据表</AttachmentDescription>
-          </AttachmentContent>
-        </Attachment>
-        <Attachment size="xs">
-          <AttachmentMedia>
-            <FileCode2Icon />
-          </AttachmentMedia>
-          <AttachmentContent>
-            <AttachmentTitle>schema.prisma</AttachmentTitle>
-            <AttachmentDescription>14 KB · 模型定义</AttachmentDescription>
-          </AttachmentContent>
-        </Attachment>
-      </AttachmentGroup>
-    ),
+    render: () => <AttachmentFrame />,
+    variants: [
+      { id: "done", label: "done", render: () => <AttachmentFrame /> },
+      {
+        id: "uploading",
+        label: "uploading",
+        render: () => <AttachmentFrame state="uploading" />,
+      },
+      {
+        id: "error",
+        label: "error",
+        render: () => <AttachmentFrame state="error" />,
+      },
+      {
+        id: "vertical",
+        label: "vertical",
+        render: () => <AttachmentFrame orientation="vertical" />,
+      },
+      { id: "xs", label: "xs", render: () => <AttachmentFrame size="xs" /> },
+    ],
   },
   {
     id: "single-marker",
@@ -2046,27 +2204,31 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "motion",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/motion/backgrounds/dither.tsx",
-    description: "用主题色铺一层抖动波纹。移入会擦开，减弱动效时停住。",
+    description: "用主题色铺一层抖动波纹。右上角按钮换网点和指针效果，移入会擦开。",
     keywords: "dither wave webgl glow 抖动 波纹 背景",
     usageSnippet: `import { Dither } from "@/components/motion/backgrounds/dither"
 
 <Dither waveToken="--glow" backgroundToken="--muted" mouseRadius={0.3} />`,
-    render: () => (
-      <div className="h-40 w-full overflow-hidden rounded-xl">
-        <Dither
-          waveToken="--glow"
-          backgroundToken="--muted"
-          ditherMode="bayer"
-          colorNum={4}
-          pixelSize={2}
-          waveSpeed={0.05}
-          waveFrequency={3}
-          waveAmplitude={0.3}
-          mouseEffect="erase"
-          mouseRadius={0.3}
-        />
-      </div>
-    ),
+    render: () => <DitherFrame mode="bayer" effect="erase" />,
+    variants: [
+      ...(["bayer", "bayer4", "bayer2", "halftone", "lines", "crosshatch", "noise", "none"] as const).map(
+        (mode) => ({
+          id: mode,
+          label: mode === "bayer" ? "bayer · 默认" : mode,
+          render: () => <DitherFrame mode={mode} effect="erase" />,
+        })
+      ),
+      {
+        id: "reveal",
+        label: "reveal",
+        render: () => <DitherFrame mode="bayer" effect="reveal" />,
+      },
+      {
+        id: "ripple",
+        label: "ripple",
+        render: () => <DitherFrame mode="bayer" effect="ripple" />,
+      },
+    ],
   },
   {
     id: "single-fx-star-border",
@@ -2080,11 +2242,30 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     usageSnippet: `import { StarBorder } from "@/components/motion/surfaces/star-border"
 
 <StarBorder className="rounded-xl bg-card px-4 py-2">上传中</StarBorder>`,
-    render: () => (
-      <StarBorder thickness={1.5} glow={0.8} className="rounded-xl bg-card px-4 py-2 text-sm">
-        星光沿边框巡航
-      </StarBorder>
-    ),
+    render: () => <StarBorderFrame />,
+    variants: [
+      { id: "lap", label: "lap", render: () => <StarBorderFrame /> },
+      {
+        id: "brighten",
+        label: "brighten",
+        render: () => <StarBorderFrame hover="brighten" />,
+      },
+      {
+        id: "reveal",
+        label: "reveal",
+        render: () => <StarBorderFrame hover="reveal" />,
+      },
+      {
+        id: "none",
+        label: "none",
+        render: () => <StarBorderFrame hover="none" />,
+      },
+      {
+        id: "counterclockwise",
+        label: "逆时针",
+        render: () => <StarBorderFrame direction="counterclockwise" />,
+      },
+    ],
   },
   {
     id: "single-fx-spotlight-card",

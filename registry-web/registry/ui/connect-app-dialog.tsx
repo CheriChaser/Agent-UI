@@ -89,12 +89,14 @@ export interface ConnectAppDialogProps {
   appName?: string
   blurb?: string
   className?: string
+  variant?: "default" | "embedded"
 }
 
 export function ConnectAppDialog({
   appName = "Ledger",
   blurb = "把收款和逾期账单同步进工作台。",
   className,
+  variant = "default",
 }: ConnectAppDialogProps) {
   const [open, setOpen] = React.useState(true)
   const [step, setStep] = React.useState(0)
@@ -120,6 +122,7 @@ export function ConnectAppDialog({
     >
       {open ? (
         <ConnectAppPanel
+          variant={variant}
           steps={STEPS}
           step={step}
           heading={`连接 ${appName}`}
