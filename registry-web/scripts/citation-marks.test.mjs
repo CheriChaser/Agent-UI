@@ -7,6 +7,7 @@ import {
   describeReferences,
   formatReference,
   isPaperCitationId,
+  splitFormattedReference,
   numberingOf,
   referenceStatusLabel,
   splitCitationMarks,
@@ -56,6 +57,16 @@ test("题录格式与来源分类", () => {
   assert.equal(classifyCitationSource({ doi: "10.1/a" }).state, "ready")
   assert.equal(referenceStatusLabel("pending"), "题录解析中")
   assert.equal(referenceStatusLabel("ready"), "")
+  assert.equal(
+    formatReference({ key: "paper:bare", index: 2, kind: "paper", value: "bare" }, { doi: "10.1/a" }),
+    "DOI: 10.1/a",
+  )
+  assert.deepEqual(
+    splitFormattedReference("Anderson, Li. Waverider. AIAA Journal, 2024. DOI: 10.1/a"),
+    { body: "Anderson, Li. Waverider. AIAA Journal, 2024.", doi: "10.1/a" },
+  )
+  assert.deepEqual(splitFormattedReference(". DOI: 10.1/a"), { body: "", doi: "10.1/a" })
+  assert.deepEqual(splitFormattedReference("DOI: 10.1/a"), { body: "", doi: "10.1/a" })
 })
 
 test("文末列表：DOI 不走论文解析，未返回结果时论文是解析中", () => {
