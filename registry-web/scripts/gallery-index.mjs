@@ -22,7 +22,6 @@ export const SNAPSHOT_FILE = path.join(ROOT, "app", "_lib", "gallery-snapshot.js
 /** 已知「可独立安装但没有独立展位」的叶子资产：新增时把原因写在这里，测试会核对名单 */
 export const KNOWN_UNPREVIEWED = {
   "agent-switcher": "被 Agent 配置行内联使用，没有独立展位",
-  "document-hover-card": "挂在附件卡片的预览变体上，不单独占一张走廊卡",
   "artifact-card": "产物卡片，等待组合展位",
   "permission-editor": "权限编辑面板，尚无独立展位",
   "block-research-office": "调研办公室整页，仅源码",
