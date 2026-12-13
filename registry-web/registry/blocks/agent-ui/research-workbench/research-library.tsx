@@ -358,32 +358,17 @@ export function ResearchLibrary({
   const activeTopicTitle = topics.find((t) => t.id === activeTopicId)?.title
   const selectedPaper = selectedPaperId ? papers.find((p) => p.id === selectedPaperId) : undefined
   const [paperSurface, setPaperSurface] = React.useState<"sentences" | "pdf">("sentences")
-  const sentenceTimer = React.useRef<number | null>(null)
   React.useEffect(() => {
     if (selectedPaperId === undefined) setPaperSurface("sentences")
   }, [selectedPaperId])
-  React.useEffect(() => () => {
-    if (sentenceTimer.current !== null) window.clearTimeout(sentenceTimer.current)
-  }, [])
   const openSentences = (paperId: string) => {
     setPaperSurface("sentences")
     setSelectedPaperId(paperId)
     onOpenPaper?.(paperId)
   }
   const openPdf = (paperId: string) => {
-    if (sentenceTimer.current !== null) {
-      window.clearTimeout(sentenceTimer.current)
-      sentenceTimer.current = null
-    }
     setPaperSurface("pdf")
     setSelectedPaperId(paperId)
-  }
-  const scheduleSentences = (paperId: string) => {
-    if (sentenceTimer.current !== null) window.clearTimeout(sentenceTimer.current)
-    sentenceTimer.current = window.setTimeout(() => {
-      sentenceTimer.current = null
-      openSentences(paperId)
-    }, 200)
   }
 
   const [queries, setQueries] = React.useState<Partial<Record<LibraryView, string>>>({})
@@ -971,11 +956,12 @@ export function ResearchLibrary({
                   <EmptyDescription>
                     {papers.length === 0
                       ? "用 DOI、arXiv 号或本地 PDF 导入第一篇。"
-                      : "换个关键词再试。"}
+                      : "换个关键词，或清除筛选。"}
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>
-            ) : (
+            ) : null}
+            {papers.length > 0 ? (
               <PaperTable
                 items={shownPapers.map(paperTableItem)}
                 total={papers.length}
@@ -985,14 +971,14 @@ export function ResearchLibrary({
                   setPaperFilter("all")
                   setQuery("")
                 }}
-                onSelect={(item) => scheduleSentences(item.id)}
+                onSelect={(item) => openSentences(item.id)}
                 onOpenPdf={(item) => openPdf(item.id)}
                 onOpenArtifact={(item, kind) => {
                   if (kind === "pdf") openPdf(item.id)
                   else openSentences(item.id)
                 }}
               />
-            )}
+            ) : null}
             </>
             )}
           </div>

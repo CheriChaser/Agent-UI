@@ -7,6 +7,7 @@ import {
   comparePaperTable,
   creatorDisplay,
   firstAuthor,
+  fullTextHint,
   fullTextWord,
   nextPaperTableSort,
   paperMetaLine,
@@ -38,6 +39,8 @@ test("全文状态词覆盖每一种形态", () => {
   assert.equal(fullTextWord("readable"), "已就绪")
   assert.equal(fullTextWord("md"), "已就绪")
   assert.equal(fullTextWord("wiki"), "已就绪")
+  assert.equal(fullTextHint("pdf"), "已有 PDF，还没有转成可阅读的全文。")
+  assert.equal(fullTextHint("none"), "还没有全文：没有 PDF，也没有 MD 或 Wiki。")
 })
 
 test("表头排序：年份默认从新到旧，再点一次反过来；缺被引的沉底", () => {

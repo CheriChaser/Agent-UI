@@ -112,7 +112,7 @@ export function fullTextHint(stage: PaperFullText): string {
     case "none":
       return "还没有全文：没有 PDF，也没有 MD 或 Wiki。"
     case "pdf":
-      return "这份 PDF 读不出文字层，多半是扫描件。转出 MD 后才会标成已就绪。"
+      return "已有 PDF，还没有转成可阅读的全文。"
     case "readable":
       return "这份 PDF 有可复制的文字层，可以打开预览。"
     case "md":

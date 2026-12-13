@@ -176,11 +176,17 @@ function FullTextCell({
       ) : null}
       {item.fullText === "none" ? (
         <span className="relative inline-flex min-h-6 items-center">
-          <span className={cn("text-xs text-muted-foreground", canFetch && "group-hover/paper:opacity-0 group-focus-within/paper:opacity-0")}>
+          <span
+            className={cn(
+              "text-xs text-muted-foreground",
+              canFetch &&
+                "hidden [@media(hover:hover)_and_(pointer:fine)]:inline [@media(hover:hover)_and_(pointer:fine)]:group-hover/paper:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/paper:opacity-0",
+            )}
+          >
             待补
           </span>
           {canFetch ? (
-            <span className="absolute top-1/2 left-0 hidden -translate-y-1/2 group-hover/paper:inline-flex group-focus-within/paper:inline-flex">
+            <span className="inline-flex [@media(hover:hover)_and_(pointer:fine)]:absolute [@media(hover:hover)_and_(pointer:fine)]:top-1/2 [@media(hover:hover)_and_(pointer:fine)]:left-0 [@media(hover:hover)_and_(pointer:fine)]:hidden [@media(hover:hover)_and_(pointer:fine)]:-translate-y-1/2 [@media(hover:hover)_and_(pointer:fine)]:group-hover/paper:inline-flex [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/paper:inline-flex">
               <Button
                 type="button"
                 variant="outline"
@@ -217,10 +223,52 @@ function PaperTable({
   className,
 }: PaperTableProps) {
   const [sort, setSort] = React.useState<PaperTableSort | null>(null)
+  const selectTimer = React.useRef<number | null>(null)
+  React.useEffect(() => () => {
+    if (selectTimer.current !== null) window.clearTimeout(selectTimer.current)
+  }, [])
   const rows = React.useMemo(() => sortPaperTable(items, sort), [items, sort])
   const shownTotal = total ?? items.length
   const showCited = items.some((item) => item.citedBy !== undefined)
-  if (items.length === 0) return null
+  const queueSelect = (item: PaperTableItem) => {
+    if (onSelect === undefined) return
+    if (onOpenPdf === undefined) {
+      onSelect(item)
+      return
+    }
+    if (selectTimer.current !== null) window.clearTimeout(selectTimer.current)
+    selectTimer.current = window.setTimeout(() => {
+      selectTimer.current = null
+      onSelect(item)
+    }, 500)
+  }
+  const openPdfNow = (item: PaperTableItem) => {
+    if (selectTimer.current !== null) {
+      window.clearTimeout(selectTimer.current)
+      selectTimer.current = null
+    }
+    onOpenPdf?.(item)
+  }
+  const footer = (
+    <div className="flex items-center gap-2 px-1 pt-2 text-xs text-muted-foreground">
+      <span className="tabular-nums">
+        {filtered ? `显示 ${rows.length} / ${shownTotal} 篇` : `共 ${shownTotal} 篇`}
+      </span>
+      {filtered && onClearFilters ? (
+        <Button type="button" variant="link" size="xs" className="h-auto px-0" onClick={onClearFilters}>
+          清除筛选
+        </Button>
+      ) : null}
+    </div>
+  )
+  if (items.length === 0) {
+    if (!filtered || onClearFilters === undefined) return null
+    return (
+      <div data-slot="paper-table" className={cn("@container/papers flex min-w-0 flex-col", className)}>
+        {footer}
+      </div>
+    )
+  }
 
   return (
     <div data-slot="paper-table" className={cn("@container/papers flex min-w-0 flex-col", className)}>
@@ -271,8 +319,8 @@ function PaperTable({
                     onSelect !== undefined && "cursor-pointer",
                   )}
                   tabIndex={onSelect === undefined ? undefined : 0}
-                  onClick={() => onSelect?.(item)}
-                  onDoubleClick={() => onOpenPdf?.(item)}
+                  onClick={() => queueSelect(item)}
+                  onDoubleClick={() => openPdfNow(item)}
                   onKeyDown={(event) => {
                     if (onSelect === undefined) return
                     if (event.key !== "Enter" && event.key !== " ") return
@@ -338,16 +386,7 @@ function PaperTable({
           </tbody>
         </table>
       </div>
-      <div className="flex items-center gap-2 px-1 pt-2 text-xs text-muted-foreground">
-        <span className="tabular-nums">
-          {filtered ? `显示 ${rows.length} / ${shownTotal} 篇` : `共 ${shownTotal} 篇`}
-        </span>
-        {filtered && onClearFilters ? (
-          <Button type="button" variant="link" size="xs" className="h-auto px-0" onClick={onClearFilters}>
-            清除筛选
-          </Button>
-        ) : null}
-      </div>
+      {footer}
     </div>
   )
 }
