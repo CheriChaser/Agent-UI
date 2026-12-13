@@ -2729,6 +2729,7 @@
         "block-settings-primitives",
         "button",
         "collapsible",
+        "empty",
         "input",
         "portal-container",
         "progress",

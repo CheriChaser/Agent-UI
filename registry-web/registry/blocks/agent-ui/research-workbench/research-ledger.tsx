@@ -14,7 +14,7 @@ import {
 
 const card = "min-w-0 rounded-2xl border bg-card px-4.5 py-4 text-card-foreground tabular-nums"
 const tip = "pointer-events-none absolute z-10 max-w-full rounded-xl border bg-popover px-3 py-2.5 text-xs text-popover-foreground shadow-lg"
-const tableClass = "w-full border-collapse whitespace-nowrap text-[13px] [&_td]:px-2.5 [&_td]:py-2 [&_th]:px-2.5 [&_th]:py-2 [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground [&_tr]:border-b [&_tr]:border-border/60 [&_tr:last-child]:border-0"
+const tableClass = "w-full border-collapse whitespace-nowrap text-sm [&_td]:px-2.5 [&_td]:py-2 [&_th]:px-2.5 [&_th]:py-2 [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground [&_tr]:border-b [&_tr]:border-border/60 [&_tr:last-child]:border-0"
 const statusText = {
   unknown: "状态未记录", completed: "完成", interrupted: "中断", failed: "失败", running: "运行中", pending: "排队中", waiting_approval: "待你审批",
 }
@@ -53,7 +53,7 @@ function Heading({ title, subtitle, children }: { title: string; subtitle: React
   return (
     <div className="mb-3.5 flex flex-wrap items-start justify-between gap-x-4 gap-y-2.5">
       <div className="min-w-0 flex-[1_1_20rem]">
-        <h3 className="text-[15px] font-semibold tracking-tight">{title}</h3>
+        <h3 className="text-base font-semibold tracking-tight">{title}</h3>
         <div className="mt-0.5 text-xs text-muted-foreground">{subtitle}</div>
       </div>
       {children}
@@ -97,7 +97,7 @@ function Tiles({ rows, metric, select }: { rows: Row[]; metric: Metric; select: 
             <span className={cn("flex items-center gap-1.5 text-xs", id === metric ? "font-medium" : "text-muted-foreground")}>
               <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", id === metric && "bg-chart-3")} />{metrics[id]}
             </span>
-            <span className={cn("mt-0.5 block truncate font-semibold tracking-tight", total.value === null ? "text-[15px]/7" : "text-[22px]/7")}>
+            <span className={cn("mt-0.5 block truncate font-semibold tracking-tight", total.value === null ? "text-base/7" : "text-xl/7")}>
               {total.value === null ? "未统计" : format(id, total.value)}
             </span>
             <span className="mt-0.5 block truncate text-xs text-muted-foreground">{hint}</span>
@@ -126,7 +126,7 @@ function Ranking({ series, metric, focus, select }: {
           <button
             type="button" data-slot="research-ledger-rank" key={group.key} aria-pressed={group.key === focus}
             onClick={() => select(focus === group.key ? null : group.key)} title={`${group.name} · ${details}`}
-            className={cn("-mx-2 min-w-0 cursor-pointer rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-chart-3/10", focus && group.key !== focus && "opacity-60 hover:opacity-100")}
+            className={cn("-mx-2 min-w-0 cursor-pointer rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-chart-3/10", focus && group.key !== focus && "opacity-60 hover:opacity-100")}
           >
             <span className="flex items-center justify-between gap-2">
               {dot(group.color)}<span className="min-w-0 flex-1 truncate font-medium">{group.name}</span>
@@ -215,7 +215,7 @@ function Trend({ data, series, metric, chart, onSelect }: {
       </div>
       {hovered && active !== null && (
         <div role="tooltip" className={cn(tip, "top-2 w-64", active < list.length / 2 ? "right-0" : "left-0")}>
-          <p className="mb-1 text-[13px] font-semibold">{hovered.period.label}</p>
+          <p className="mb-1 text-sm font-semibold">{hovered.period.label}</p>
           {hovered.runs === 0 ? "没有运行" : series.map((group, j) => {
             const value = hovered.values[j]
             return (
@@ -308,7 +308,7 @@ function Breakdown({ rows, color, hasModels }: { rows: Row[]; color: Colors; has
   )
 }
 function Quiet({ children }: { children: React.ReactNode }) {
-  return <p className="py-5 text-center text-[13px] text-muted-foreground">{children}</p>
+  return <p className="py-5 text-center text-sm text-muted-foreground">{children}</p>
 }
 function Flow({ rows, color }: { rows: Row[]; color: Colors }) {
   const { columns, height, total, completed, links } = dispatchFlow(rows)
@@ -334,7 +334,7 @@ function Flow({ rows, color }: { rows: Row[]; color: Colors }) {
               </svg>
               {columns.map((column) => column.map((node) => (
                 <div className="absolute" key={`${node.x}:${node.key}`} style={{ left: x(node.x), top: node.y, width: x(1) }}>
-                  <span className="absolute -top-6 flex w-full items-center gap-1.5 pr-2 text-[13px]">
+                  <span className="absolute -top-6 flex w-full items-center gap-1.5 pr-2 text-sm">
                     <span title={node.name} className="truncate font-medium">{node.name}</span>
                     <span className="shrink-0 text-xs text-muted-foreground">
                       {node.from ? `${node.from} 次` : ""}{node.to ? ` · ${node.from ? "转派" : "派出"} ${node.to} 次` : ""}
@@ -556,7 +556,7 @@ export function ResearchLedger({ ledger, closeSettings, showDiagnostics }: {
       <section data-slot="research-ledger" aria-label="人机科研贡献账本" aria-busy={!!ledger?.loading} className={card}>
         <Heading title="人机科研贡献账本" subtitle={
           <div className="[overflow-wrap:anywhere]">
-            {active && <p className="mt-1 text-[13px]">{rows.length ? summary(rows, range) : hasData ? `${ranges[range]}内未记录运行。` : "账本从首轮会话开始记录。"}</p>}
+            {active && <p className="mt-1 text-sm">{rows.length ? summary(rows, range) : hasData ? `${ranges[range]}内未记录运行。` : "账本从首轮会话开始记录。"}</p>}
             {ledger?.truncated && <p className="mt-1 text-warning">账本已截断，所有图表仅统计已读取的 {ledger.rows.length} 条记录。</p>}
             {ledger?.degraded && <p role="alert" className="mt-1 text-warning">统计降级：{ledger.reason || "部分记录不可用"}</p>}
           </div>
@@ -574,7 +574,7 @@ export function ResearchLedger({ ledger, closeSettings, showDiagnostics }: {
         {active && <Tiles rows={rows} metric={metric} select={(next) => { setMetric(next); selectFocus(null) }} />}
         {loading ? (
           <div role="status" className="grid gap-3 text-xs text-muted-foreground">
-            正在读取运行账本…<Skeleton className="h-20 motion-reduce:animate-none" /><Skeleton className="h-64 motion-reduce:animate-none" />
+            正在读取运行账本…<Skeleton className="h-20" /><Skeleton className="h-64" />
           </div>
         ) : !active || !trend ? (
           <Empty>
@@ -595,7 +595,7 @@ export function ResearchLedger({ ledger, closeSettings, showDiagnostics }: {
             <div className="flex min-w-0 flex-col">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <p className="text-[13px] font-semibold">智能体用量趋势</p>
+                  <p className="text-sm font-semibold">智能体用量趋势</p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {trend.step === 1 ? "按天" : trend.step === 7 ? "按周" : `每 ${trend.step / 7} 周`} · 按{dimensions[dimension]}拆分 · 前五名单列，其余归入「其他」
                   </p>

@@ -204,6 +204,7 @@ export function ResearchWorkbench({
   userRole = "",
   demo = false,
   collapsed = false,
+  drawer = false,
   agents = [],
   topics = [],
   edges = [],
@@ -371,6 +372,8 @@ export function ResearchWorkbench({
   const [focusObject, setFocusObject] = React.useState<{ topicId: string; objectId: string }>()
   const [objectAction, setObjectAction] = React.useState<{ key: string; status: "pending" | "done" | "error" }>()
   const [settingsOpen, setSettingsOpen] = React.useState(false)
+  /** 抽屉收不掉的降级状态；`undefined` 表示无需提示。 */
+  const [drawerNotice, setDrawerNotice] = React.useState<string | undefined>(undefined)
   const [settingsTab, setSettingsTab] = React.useState<ResearchSettingsTab>("profile")
   const [accountModalMode, setAccountModalModeState] = useHeld<ResearchAccountModalMode | null>(
     accountModalModeProp,
@@ -397,7 +400,21 @@ export function ResearchWorkbench({
   const inWindowsCaption = windowsTitlebar && split
 
   const sidebarCollapsed = sidebarMode === "host" ? collapsed : collapsed || localCollapsed
+  /*
+   * 真机实测（rc.5 宿主，713×900）：`data-sidebar-drawer="true"` 与 `data-sidebar-collapsed="true"`
+   * 同时成立，`grid-template-columns: 0px minmax(0,1fr) 0px`，mask 的 `opacity=0`、`pointer-events=none`，
+   * `[inert]` 命中侧栏列。所以 `drawer` 单独的语义是「宿主用抽屉形态容纳左栏」，
+   * **只有 `drawer && !collapsed` 才是抽屉真正打开、遮罩生效、主舞台被压住的状态**。
+   */
+  const hostDrawerOpen = drawer && !collapsed
   const toggleSidebar = () => {
+    /*
+     * 抽屉已打开时（mask z=70 / 抽屉 z=71 生效，主舞台被宿主置 inert）不再转发
+     * `ctx.layout.toggleSidebar`：宿主没有 `narrowExpanded` 读接口（H02），我们只能靠
+     * `collapsed` 推断方向，交给后续重构。
+     * 抽屉只是「形态」但已收起时不拦：此时没有遮罩，用户点「展开左栏」就是真意图。
+     */
+    if (hostDrawerOpen) return
     if (sidebarMode === "host") onToggleSidebar?.()
     else {
       setLocalCollapsed(!localCollapsed)
@@ -540,7 +557,33 @@ export function ResearchWorkbench({
     openSettingsModal(action === "open-models" ? "models" : "engines")
   }
 
+  /**
+   * 请求宿主收掉窄屏覆盖式抽屉，且仅在它真正打开时（`drawer && !collapsed`）。
+   *
+   * 抽屉打开时宿主把主舞台置 `inert`，遮罩 z=70 / 抽屉 z=71 都高于我方 `shell.overlay`
+   * 的 z=20，直接开设置只会被盖住。宿主没有 `narrowExpanded` 读接口（H02），
+   * 所以只能发**一次**切换请求，无法确认是否真的收掉；收不掉时返回 false，由设置页
+   * 给出可见降级提示，绝不能把异常抛给事件处理器。
+   */
+  function collapseHostDrawer(): boolean {
+    // 抽屉只是形态但已收起（`collapsed`）：这里再 toggle 反而会把它打开，所以什么也不发。
+    if (!hostDrawerOpen) return true
+    if (!onToggleSidebar) return false
+    try {
+      onToggleSidebar()
+      return true
+    } catch (error) {
+      console.warn("[werden-science] 收起宿主左栏抽屉失败（窄屏设置弹窗可能被遮挡）", error)
+      return false
+    }
+  }
+
   function openSettingsModal(tab: ResearchSettingsTab = "workflow") {
+    setDrawerNotice(
+      collapseHostDrawer()
+        ? undefined
+        : "窄屏下宿主左栏抽屉仍开启，设置弹窗可能被抽屉与遮罩遮挡。请先收起左栏再继续。"
+    )
     setSettingsTab(tab)
     setSettingsOpen(true)
     setNavOpen(false)
@@ -644,6 +687,11 @@ export function ResearchWorkbench({
     settingsSeen.current = settingsRequest.nonce
     openSettingsModal(settingsRequest.tab)
   }, [settingsRequest])
+
+  // 宿主自己把抽屉收掉后（`hostDrawerOpen` 转 false），降级提示应当自行消失。
+  React.useEffect(() => {
+    if (!hostDrawerOpen) setDrawerNotice(undefined)
+  }, [hostDrawerOpen])
 
   function openGuide() {
     const existing = detailTabs.find((item) => item.kind === "guide")
@@ -848,6 +896,7 @@ export function ResearchWorkbench({
       onOpenSettings={openSettingsModal}
       onColorModeChange={handleColorModeChange}
       {...(account !== undefined ? { account } : {})}
+      {...(accountActions !== undefined ? { accountActions } : {})}
       onOpenAccountModal={(mode) => setAccountModalMode(mode)}
       onExit={() => onExit?.()}
       onToggleSidebar={toggleSidebar}
@@ -1580,6 +1629,7 @@ export function ResearchWorkbench({
       agents={agents}
       onOpenCapabilities={() => setScreen("capabilities")}
       onSkinChange={handleSkinChange}
+      {...(drawerNotice !== undefined ? { hostDrawerNotice: drawerNotice } : {})}
       onColorModeChange={handleColorModeChange}
       onDensityChange={handleDensityChange}
     />
@@ -1648,9 +1698,12 @@ export function ResearchWorkbench({
       {(settingsOpen || accountModalOpen) && !hasFullOverlay ? (
         <button
           type="button"
-          aria-label="关闭设置窗"
+          aria-label="关闭弹窗"
           data-slot="research-sidebar-modal-mask"
-          onClick={() => setSettingsOpen(false)}
+          onClick={() => {
+            setSettingsOpen(false)
+            setAccountModalMode(null)
+          }}
           className="pointer-events-auto absolute inset-0 z-40 cursor-pointer bg-foreground/35 backdrop-blur-xs"
         />
       ) : null}
