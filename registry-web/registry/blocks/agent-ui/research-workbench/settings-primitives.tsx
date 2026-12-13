@@ -173,15 +173,22 @@ export function SavableField({
   onCommit: (next: string) => void
 }) {
   const [draft, setDraft] = React.useState(value)
-  const committed = React.useRef(value)
+  /** Last value this field adopted from the host; a change means the host has new truth. */
+  const adopted = React.useRef(value)
   React.useEffect(() => {
-    setDraft(value)
-    committed.current = value
-  }, [value])
+    if (adopted.current === value) return
+    // Do not throw away an edit that has not been handed over yet: a background refresh of
+    // the surrounding settings page used to reset the input mid-typing (and, worse, reset
+    // the "already saved" marker so the emptied field could never be committed again).
+    const edited = draft.trim() !== adopted.current.trim()
+    adopted.current = value
+    if (!edited) setDraft(value)
+  }, [value, draft])
   const commit = () => {
     const next = draft.trim()
-    if (next === committed.current.trim()) return
-    committed.current = next
+    // Compare with the host's current value instead of a local "sent" marker: if the write
+    // fails the field stays dirty, so Enter / blur retries instead of silently doing nothing.
+    if (next === value.trim()) return
     onCommit(next)
   }
   return (
@@ -208,7 +215,7 @@ export function SavableField({
         }}
         onBlur={commit}
       />
-      {draft.trim() !== committed.current.trim() && !disabled ? (
+      {draft.trim() !== value.trim() && !disabled ? (
         <InputGroupAddon align="inline-end">
           <CheckIcon aria-hidden className="text-success" />
         </InputGroupAddon>
@@ -218,7 +225,16 @@ export function SavableField({
 }
 
 /** Read-only path/identifier chip with a copy affordance; never a dead static string. */
-export function PathCopyChip({ value, label }: { value: string; label: string }) {
+export function PathCopyChip({
+  value,
+  label,
+  onCopyResult,
+}: {
+  value: string
+  label: string
+  /** Reports the clipboard outcome so the surrounding page can show an aria-live message. */
+  onCopyResult?: ((copied: boolean) => void) | undefined
+}) {
   const [copyFeedback, setCopyFeedback] = React.useState<"copied" | "unavailable" | null>(null)
   React.useEffect(() => {
     if (!copyFeedback) return
@@ -229,13 +245,16 @@ export function PathCopyChip({ value, label }: { value: string; label: string })
     const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard
     if (!clipboard?.writeText) {
       setCopyFeedback("unavailable")
+      onCopyResult?.(false)
       return
     }
     try {
       await clipboard.writeText(value)
       setCopyFeedback("copied")
+      onCopyResult?.(true)
     } catch {
       setCopyFeedback("unavailable")
+      onCopyResult?.(false)
     }
   }
   return (

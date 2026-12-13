@@ -109,12 +109,15 @@ export function ModelPicker({
   models,
   value,
   placeholder = "跟随 DSH 宿主默认",
+  followHint,
   disabled = false,
   onSelect,
 }: {
   models: ModelOption[]
   value: string
   placeholder?: string
+  /** 只读提示：未固定时宿主当前解析到的模型。 */
+  followHint?: string | undefined
   disabled?: boolean
   onSelect: (id: string) => void
 }) {
@@ -176,9 +179,15 @@ export function ModelPicker({
               "flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50",
               value === "" && "bg-accent/60"
             )}
+            data-slot="model-picker-follow"
           >
-            <span className="flex-1 truncate">{placeholder}</span>
-            {value === "" ? <CheckIcon aria-hidden className="size-3.5 text-primary" /> : null}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate">{placeholder}</span>
+              {followHint ? (
+                <span className="block truncate text-xs text-muted-foreground">{followHint}</span>
+              ) : null}
+            </span>
+            {value === "" ? <CheckIcon aria-hidden className="size-3.5 shrink-0 text-primary" /> : null}
           </button>
           {groups.length === 0 ? (
             <p className="px-2 py-3 text-xs text-muted-foreground">
@@ -370,6 +379,8 @@ export function ModelRoutingSettings({
   const models = data.models ?? []
   const prefs = data.prefs ?? {}
   const hostManaged = models.length > 0
+  /** 未固定时（偏好里为空串）即使能解析出宿主模型名，也必须显示「跟随」。 */
+  const followsHost = data.followsHostDefault ?? ((prefs.defaultModel ?? "") === "")
   const setPref = (patch: Partial<EnginePrefs>) => data.onPreferences?.(patch)
   return (
     <section data-slot="research-model-routing" className="flex flex-col gap-4">
@@ -402,11 +413,18 @@ export function ModelRoutingSettings({
         <SettingsCard>
           <SettingsRow
             label="默认对话模型"
-            description="常规提问与小准总控使用的模型。"
+            description={
+              followsHost
+                ? data.followHint
+                  ? `跟随 DSH 宿主默认 · ${data.followHint}`
+                  : "跟随 DSH 宿主默认，宿主换模型时自动跟上。"
+                : "常规提问与小准总控使用的模型；选具体模型后不再跟随宿主。"
+            }
           >
             <ModelPicker
               models={models}
-              value={prefs.defaultModel ?? ""}
+              value={followsHost ? "" : prefs.defaultModel ?? ""}
+              followHint={data.followHint}
               disabled={!data.onPreferences || !hostManaged}
               onSelect={(selectionKey) => setPref({ defaultModel: selectionKey })}
             />
@@ -421,7 +439,10 @@ export function ModelRoutingSettings({
                 value={data.reasoningEffort ?? data.reasoningEfforts[0]?.id}
                 options={data.reasoningEfforts.map((effort) => ({ id: effort.id, label: effort.name }))}
                 disabled={!data.onReasoningEffort}
-                onChange={(effort) => data.onReasoningEffort?.(effort)}
+                onChange={(effort) => {
+                  // 乐观回填与失败回滚都在宿主写入器里；这里只收口 Promise，避免未处理的 rejection。
+                  void Promise.resolve(data.onReasoningEffort?.(effort)).catch(() => undefined)
+                }}
               />
             </SettingsRow>
           ) : null}
@@ -459,19 +480,25 @@ export function ModelRoutingSettings({
             <SavableField label="视觉服务模型 ID" value={prefs.visionModel ?? ""} placeholder="输入视觉端点支持的模型 ID" disabled={!data.onPreferences} onCommit={(id) => setPref({ visionModel: id })} />
           </SettingsRow>
           <CredentialRow name="visionApiKey" data={data} />
-          <SettingsRow
-            label="高级连接配置"
-            description="仅在使用 OpenAI 兼容的自建视觉服务时需要填写。"
-          >
-            <Collapsible>
-              <CollapsibleTrigger asChild>
-                <Button type="button" size="xs" variant="ghost">
-                  展开
-                  <ChevronDownIcon aria-hidden />
-                </Button>
-              </CollapsibleTrigger>
+          {/*
+            折叠触发器放进 `label` 槽：旧写法把触发器塞在右侧 `shrink-0` 控件槽里，命中盒越出卡片边缘，
+            在真宿主里会被弹窗的居中容器抢走点击。`stacked` 让展开后的内容整宽向下排。
+          */}
+          <Collapsible>
+            <SettingsRow
+              stacked
+              label={
+                <CollapsibleTrigger asChild>
+                  <Button type="button" size="xs" variant="ghost" data-slot="settings-collapsible-trigger" className="-ms-2">
+                    高级连接配置
+                    <ChevronDownIcon aria-hidden />
+                  </Button>
+                </CollapsibleTrigger>
+              }
+              description="仅在使用 OpenAI 兼容的自建视觉服务时需要填写。"
+            >
               <CollapsibleContent>
-                <div className="flex items-center gap-2 pt-2">
+                <div className="flex items-center gap-2">
                   <SavableField
                     label="视觉接口地址"
                     value={prefs.visionEndpoint ?? ""}
@@ -482,8 +509,8 @@ export function ModelRoutingSettings({
                   />
                 </div>
               </CollapsibleContent>
-            </Collapsible>
-          </SettingsRow>
+            </SettingsRow>
+          </Collapsible>
         </SettingsCard>
       </div>
 
@@ -752,19 +779,21 @@ export function EngineSettings({
           {data.onTestMineru ? <SettingsRow label="验证云端解析" description="仅发送内置单页测试 PDF，不发送研究资料；会消耗一次解析额度。">
             <Button type="button" size="xs" variant="outline" onClick={data.onTestMineru}>解析测试 PDF</Button>
           </SettingsRow> : null}
-          <SettingsRow
-            label="高级配置"
-            description="只有自建部署时才需要覆盖 Python 解释器路径。"
-          >
-            <Collapsible>
-              <CollapsibleTrigger asChild>
-                <Button type="button" size="xs" variant="ghost">
-                  展开
-                  <ChevronDownIcon aria-hidden />
-                </Button>
-              </CollapsibleTrigger>
+          <Collapsible>
+            <SettingsRow
+              stacked
+              label={
+                <CollapsibleTrigger asChild>
+                  <Button type="button" size="xs" variant="ghost" data-slot="settings-collapsible-trigger" className="-ms-2">
+                    高级配置
+                    <ChevronDownIcon aria-hidden />
+                  </Button>
+                </CollapsibleTrigger>
+              }
+              description="只有自建部署时才需要覆盖 Python 解释器路径。"
+            >
               <CollapsibleContent>
-                <div className="flex flex-col gap-2 pt-2">
+                <div className="flex flex-col gap-2">
                   <SavableField
                     label="Python OCR 解释器"
                     value={prefs.pythonCommand ?? ""}
@@ -775,8 +804,8 @@ export function EngineSettings({
                   />
                 </div>
               </CollapsibleContent>
-            </Collapsible>
-          </SettingsRow>
+            </SettingsRow>
+          </Collapsible>
           <p className="py-2 pe-5 text-xs/relaxed text-muted-foreground">
             主通道是 MinerU 云端。缺凭据、401、429、超时或云端不可用时，降级为 PDF.js 纯文本
             （pdfjs-basic · quality=text-only · 精度 page），作业进入 degraded 而不是 failed，

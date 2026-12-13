@@ -1348,6 +1348,30 @@ export interface ResearchOnboardingProps {
   onClose: () => void
 }
 
+/**
+ * 一次环境自检的完成回报。`ok: false` 必须带稳定错误码，设置页才能播报「为什么失败」，
+ * 而不是一句无信息的「请稍后重试」。
+ */
+export interface DiagnosticsRecheckOutcome {
+  ok: boolean
+  /** 失败时的稳定 `UPPER_SNAKE_CASE` 错误码（桥接层 `error.code` 或 HTTP 状态码）。 */
+  code?: string
+  /** 面向用户的可读失败原因；成功时省略。 */
+  message?: string
+}
+
+/**
+ * 触发一次环境自检。
+ * - `DiagnosticsRecheckOutcome`：设置页据此播报「已完成」或带错误码的失败；
+ * - `true` / `false`：兼容旧签名的成败布尔值；
+ * - `void` / `undefined`：宿主无法回报结果，设置页如实降级为「已触发，宿主未回报」。
+ */
+export type RecheckDiagnosticsHandler = () =>
+  | void
+  | boolean
+  | DiagnosticsRecheckOutcome
+  | Promise<void | boolean | DiagnosticsRecheckOutcome>
+
 export interface ResearchSettingsProps {
   modelSettings?: ModelSettingsData | undefined
   settingsSections?: readonly ResearchSettingsSection[] | undefined
@@ -1364,7 +1388,8 @@ export interface ResearchSettingsProps {
   storageRoot?: string
   checks?: ReadinessCheck[]
   diagnostics?: ResearchDiagnostics | null
-  onRecheckDiagnostics?: () => void
+  /** 返回 Promise 时设置页据此给出「已完成／失败」反馈；失败请回传错误码。 */
+  onRecheckDiagnostics?: RecheckDiagnosticsHandler | undefined
   onDiagnosticAction?: (action: "return-dsh" | "open-engines" | "open-models") => void
   onExportTopic?: () => void
   profile?: ResearcherProfileData
@@ -1382,6 +1407,11 @@ export interface ResearchSettingsProps {
   topics?: ResearchTopic[]
   agents?: ResearchAgent[]
   onOpenCapabilities?: () => void
+  /**
+   * 窄屏下宿主左栏抽屉无法收回（宿主未提供 API 或调用失败）时的可见提示。
+   * 抽屉层高于我方 overlay，弹窗可能被遮挡；这里只降级告知，不伪造成功。
+   */
+  hostDrawerNotice?: string
   account?: ResearchAccountState | null
   accountActions?: ResearchAccountActions
   onOpenAccountModal?: (mode: ResearchAccountModalMode) => void
@@ -1598,6 +1628,8 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions, ResearchT
   userRole?: string
   demo?: boolean
   collapsed?: boolean
+  /** 宿主把左栏渲染成窄屏覆盖式抽屉（`<768`）；此时抽屉层高于 `shell.overlay`，主舞台被置 inert。 */
+  drawer?: boolean
   agents?: ResearchAgent[]
   topics?: ResearchTopic[]
   edges?: ResearchEdge[]
@@ -1692,7 +1724,8 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions, ResearchT
   onPreferencesChange?: (patch: Partial<ResearchPreferences>) => void
   storageRoot?: string
   diagnostics?: ResearchDiagnostics | null
-  onRecheckDiagnostics?: () => void
+  /** 返回 Promise 时设置页据此给出「已完成／失败」反馈；失败请回传错误码。 */
+  onRecheckDiagnostics?: RecheckDiagnosticsHandler | undefined
   onDiagnosticAction?: (action: "return-dsh" | "open-engines" | "open-models") => void
   /** 宿主持有的实际明暗。`colorMode` 为 `system` 时用它解析。 */
   hostColorMode?: "light" | "dark"

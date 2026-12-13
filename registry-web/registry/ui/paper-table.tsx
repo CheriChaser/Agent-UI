@@ -93,7 +93,7 @@ function FormatMark({
 }: {
   label: "PDF" | "MD" | "Wiki"
   state: "on" | "convert"
-  onOpen?: () => void
+  onOpen?: (() => void) | undefined
 }) {
   const className = cn(
     "inline-flex h-5 min-w-7 items-center justify-center rounded-md px-1 text-xs font-medium",
