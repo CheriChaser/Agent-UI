@@ -44,6 +44,11 @@ const WERDEN_PROTO = /^werden:(?:paper|anchor|survey|material|node|files?)\//i
 
 export type MarkdownViewMode = "preview" | "visual" | "source"
 
+/** occurrence 是文档内按阅读顺序从 0 计的角标序号，不是文献编号。 */
+export type MarkdownCitationPosition = { blockId: string; occurrence: number }
+/** 原始 source 的 UTF-16 半开区间，绝非格式化后 innerText 的位置。 */
+export type MarkdownTextSelection = { start: number; end: number; quote: string }
+
 type MarkdownViewProps = {
   source: string
   onChange?: (next: string) => void
@@ -67,12 +72,33 @@ type MarkdownViewProps = {
   citations?: Record<string, CitationAnchorItem>
   /** 点击引用角标「对照原文」打开右侧详情栏 */
   onOpenCitation?: (citation: CitationAnchorItem) => void
+  /** 提供时，点击只在当前段后展开；需要打开原文的动作由返回的内容提供。 */
+  renderCitationDetail?: (citation: CitationAnchorItem, at: MarkdownCitationPosition) => React.ReactNode
+  /** 受控展开；由调用方按文档版本保存。null 关闭，未传时由阅读器管理。 */
+  expandedCitation?: number | null
+  onExpandedCitationChange?: (occurrence: number | null) => void
+  /** 仅只读预览。跨标记、公式、代码、链接或无可信源码范围的选择返回 null。 */
+  onTextSelection?: (range: MarkdownTextSelection | null) => void
   /** 点击 `werden:` 协议链接或内联地址芯片 */
   onActivateLink?: (href: string) => void
   className?: string
 }
 
+interface InlineCitations {
+  prefix: string
+  expanded: number | undefined
+  toggle: (index: number) => void
+  render: NonNullable<MarkdownViewProps["renderCitationDetail"]>
+}
+
 interface RenderOptions {
+  inLink?: boolean
+  selectable?: boolean
+  offsets?: ReturnType<typeof sourceOffsets>
+  inline?: InlineCitations
+  /** 此次纯渲染的局部游标。不同文档、两次渲染之间不共用。 */
+  cursor?: { occurrence: number }
+  block?: { id: string; detail?: React.ReactNode }
   allowRemoteImages: boolean
   renderLocalImage?: ((href: string, alt: string) => React.ReactNode) | undefined
   allowHtmlTables: boolean
@@ -114,15 +140,32 @@ const HEADING_CLASS: Record<1 | 2 | 3 | 4 | 5 | 6, string> = {
 function renderCitationText(
   value: string,
   keyPrefix: string,
-  options: RenderOptions
+  options: RenderOptions,
+  sourceStart?: number,
 ): React.ReactNode {
+  if (options.inLink) return value
   const parts: React.ReactNode[] = []
   const source = value
+  function literal(start: number, end = source.length) {
+    const part = source.slice(start, end)
+    if (sourceStart === undefined || !options.offsets) return part
+    let position = sourceStart + start
+    return part.split("\n").map((line, index) => {
+      const offset = options.offsets?.original(position)
+      position += line.length + 1
+      return (
+        <React.Fragment key={`${start}:${index}`}>
+          {index > 0 && "\n"}
+          {line !== "" && <span data-md-source-start={offset}>{line}</span>}
+        </React.Fragment>
+      )
+    })
+  }
   const expression = new RegExp(INLINE_REF.source, "gu")
   let last = 0
   let match: RegExpExecArray | null
   while ((match = expression.exec(source)) !== null) {
-    if (match.index > last) parts.push(source.slice(last, match.index))
+    if (match.index > last) parts.push(literal(last, match.index))
     const citeIds = match[1]
     if (citeIds !== undefined) {
       const ids = citeIds
@@ -133,6 +176,34 @@ function renderCitationText(
         <React.Fragment key={`${keyPrefix}:cite:${match.index}`}>
           {ids.map((id, subIdx) => {
             const found = options.citations && Object.hasOwn(options.citations, id) ? options.citations[id] : undefined
+            const { block, cursor, inline } = options
+            const occurrence = cursor ? cursor.occurrence++ : undefined
+            if (found && inline && block && occurrence !== undefined) {
+              const expanded = inline.expanded === occurrence
+              const detailId = `${inline.prefix}-evidence-${occurrence}`
+              if (expanded) {
+                block.detail = (
+                  <aside
+                    key={detailId}
+                    id={detailId}
+                    data-slot="markdown-citation-detail"
+                    data-occurrence={occurrence}
+                    aria-label={found.paperTitle}
+                    className="min-w-0 rounded-md bg-muted/50 p-3 text-sm leading-relaxed wrap-anywhere"
+                  >
+                    {inline.render(found, { blockId: block.id, occurrence })}
+                  </aside>
+                )
+              }
+              return (
+                <CitationBadge
+                  key={`${id}-${subIdx}`}
+                  citation={found}
+                  disclosure={{ id: detailId, expanded }}
+                  onOpenDetail={() => inline.toggle(occurrence)}
+                />
+              )
+            }
             if (found) {
               return (
                 <CitationBadge
@@ -174,8 +245,8 @@ function renderCitationText(
     }
     last = match.index + match[0].length
   }
-  if (parts.length === 0) return source
-  if (last < source.length) parts.push(source.slice(last))
+  if (parts.length === 0) return literal(0)
+  if (last < source.length) parts.push(literal(last))
   return parts
 }
 
@@ -183,14 +254,17 @@ function renderMathText(
   value: string,
   atoms: MathAtoms,
   keyPrefix: string,
-  options: RenderOptions
+  options: RenderOptions,
+  sourceStart?: number,
 ): React.ReactNode {
+  let offset = sourceStart
   const parts = String(value ?? "").split(new RegExp(`(${atoms.tokenSource})`, "gu"))
   return parts.map((part, index) => {
     const atomIndex = mathAtomIndexOf(part, atoms)
     if (atomIndex !== null) {
       const atom = atoms[atomIndex]
       if (atom !== undefined) {
+        if (offset !== undefined) offset += atom.raw.length
         return (
           <MathTex
             key={`${keyPrefix}:math:${index}`}
@@ -202,9 +276,11 @@ function renderMathText(
     }
     if (part === "") return null
     const restored = restoreMath(part, atoms)
+    const start = offset
+    if (offset !== undefined) offset += restored.length
     return (
       <React.Fragment key={`${keyPrefix}:text:${index}`}>
-        {renderCitationText(restored, `${keyPrefix}:${index}`, options)}
+        {renderCitationText(restored, `${keyPrefix}:${index}`, options, start)}
       </React.Fragment>
     )
   })
@@ -265,7 +341,7 @@ function renderToken(
         </React.Fragment>
       ) : (
         <React.Fragment key={key}>
-          {renderMathText(token.text, atoms, key, options)}
+          {renderMathText(token.text, atoms, key, options, options.offsets?.tokens.get(token))}
         </React.Fragment>
       )
     case "escape":
@@ -284,7 +360,7 @@ function renderToken(
       return <del key={key}>{renderTokens(token.tokens ?? [], key, atoms, options)}</del>
     case "codespan": {
       const text = restoreMath(token.text, atoms)
-      if (options.onActivateLink && WERDEN_PROTO.test(text)) {
+      if (!options.inLink && options.onActivateLink && WERDEN_PROTO.test(text)) {
         return (
           <button
             key={key}
@@ -338,7 +414,7 @@ function renderToken(
       )
     case "link": {
       const rawHref = typeof token.href === "string" ? token.href : ""
-      const children = renderTokens(token.tokens ?? [], key, atoms, options)
+      const children = renderTokens(token.tokens ?? [], key, atoms, { ...options, inLink: true })
       if (rawHref.startsWith("werden:") && options.onActivateLink) {
         return (
           <button
@@ -564,8 +640,15 @@ function renderTokens(
   for (const token of tokens) {
     const key = `${prefix}:${offset}:${token.type}`
     offset += "raw" in token && typeof token.raw === "string" ? token.raw.length : 0
-    const node = renderToken(token, key, atoms, options)
-    if (node !== null && node !== undefined) nodes.push(node)
+    if (options.inline && (token.type === "paragraph" || token.type === "heading" || token.type === "table" || (token.type === "text" && token.tokens))) {
+      const block: NonNullable<RenderOptions["block"]> = { id: `${options.inline.prefix}-${key}` }
+      const node = renderToken(token, key, atoms, { ...options, block })
+      nodes.push(<div key={key} id={block.id} data-slot="markdown-reading-block" className="min-w-0">{node}</div>)
+      if (block.detail) nodes.push(block.detail)
+    } else {
+      const node = renderToken(token, key, atoms, options)
+      if (node !== null && node !== undefined) nodes.push(node)
+    }
   }
   return nodes
 }
@@ -573,7 +656,72 @@ function renderTokens(
 function renderMarkdown(source: string, options: RenderOptions): React.ReactNode {
   const { text, atoms } = protectMath(protectTableCitationPipes(source))
   const tokens = lexer(text, { gfm: true }) as Token[]
-  return renderTokens(tokens, "md", atoms, options)
+  return renderTokens(tokens, "md", atoms, {
+    ...options,
+    ...(options.inline ? { cursor: { occurrence: 0 } } : {}),
+    ...(options.selectable ? { offsets: sourceOffsets(source, tokens, atoms) } : {}),
+  })
+}
+
+/**
+ * 仅从词法树顺序推进源码游标，不用 indexOf 猜测重复段落的位置。
+ * marked 折叠 CRLF；表格预处理会转义引文里的竖线。遇到无法验证的变换即停止映射。
+ */
+function sourceOffsets(rawSource: string, tokens: Token[], atoms: MathAtoms) {
+  const cr: number[] = []
+  const source = rawSource.replace(/\r\n?/g, (eol, offset: number) => {
+    if (eol.length === 2) cr.push(offset - cr.length)
+    return "\n"
+  })
+  function original(position: number) {
+    let lo = 0
+    let hi = cr.length
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2)
+      if (cr[mid]! < position) lo = mid + 1
+      else hi = mid
+    }
+    return position + lo
+  }
+  const offsets = { tokens: new WeakMap<Token, number>(), original }
+  let cursor = 0
+  for (const block of tokens) {
+    const start = cursor
+    const raw = restoreMath(rawOf(block), atoms).replace(/\r\n?/g, "\n")
+    for (let i = 0; i < raw.length; i++) {
+      if (raw[i] === source[cursor]) {
+        cursor++
+      } else if (block.type !== "table" || raw[i] !== "\\" || raw[i + 1] !== "|" || source[cursor] !== "|") {
+        return offsets
+      }
+    }
+    if (block.type !== "paragraph" || !block.tokens) continue
+    let position = start
+    for (const child of block.tokens) {
+      const literal = restoreMath(rawOf(child), atoms)
+      if (position + literal.length > cursor || !source.startsWith(literal, position)) break
+      if (child.type === "text" && child.raw === child.text) offsets.tokens.set(child, position)
+      position += literal.length
+    }
+  }
+  return offsets
+}
+
+export function readMarkdownSelection(root: HTMLElement, source: string): MarkdownTextSelection | null {
+  const selection = root.ownerDocument.getSelection()
+  if (!selection || selection.rangeCount !== 1 || selection.isCollapsed) return null
+  const range = selection.getRangeAt(0)
+  const text = range.startContainer
+  if (text !== range.endContainer || text.nodeType !== text.TEXT_NODE || !root.contains(text)) return null
+  const span = text.parentElement
+  if (!span || span.closest('[data-slot="markdown-view-body"]') !== root || span.childNodes.length !== 1) return null
+  const offset = Number(span.dataset.mdSourceStart)
+  if (!Number.isSafeInteger(offset) || offset < 0) return null
+  const start = offset + range.startOffset
+  const end = offset + range.endOffset
+  const quote = range.toString()
+  if (!quote.trim() || source.slice(start, end) !== quote || /[\uD800-\uDFFF]/u.test(quote)) return null
+  return { start, end, quote }
 }
 
 function guardLocalLinks(event: React.MouseEvent<HTMLElement>) {
@@ -867,6 +1015,10 @@ function MarkdownView({
   onModeChange,
   citations,
   onOpenCitation,
+  renderCitationDetail,
+  expandedCitation,
+  onExpandedCitationChange,
+  onTextSelection,
   onActivateLink,
   className,
 }: MarkdownViewProps) {
@@ -890,6 +1042,27 @@ function MarkdownView({
     onModeChange?.(next)
   }
 
+  const prefix = React.useId()
+  const [evidence, setEvidence] = React.useState<{ source: string; index: number }>()
+  const selectable = !!onTextSelection && !onChange && !sourceToggle
+  const readSource = selectable || (renderCitationDetail && !sourceToggle) ? source : draft
+  const inline = React.useMemo<InlineCitations | undefined>(() => {
+    if (!renderCitationDetail || (sourceToggle && mode !== "preview")) return undefined
+    const active = expandedCitation !== undefined
+      ? expandedCitation ?? undefined
+      : evidence?.source === readSource ? evidence.index : undefined
+    return {
+      prefix,
+      render: renderCitationDetail,
+      expanded: active,
+      toggle: (index) => {
+        const next = index === active ? null : index
+        if (expandedCitation === undefined) setEvidence(next === null ? undefined : { source: readSource, index: next })
+        onExpandedCitationChange?.(next)
+      },
+    }
+  }, [renderCitationDetail, prefix, readSource, evidence, expandedCitation, onExpandedCitationChange, sourceToggle, mode])
+
   const renderOptions = React.useMemo<RenderOptions>(
     () => ({
       allowRemoteImages,
@@ -899,15 +1072,20 @@ function MarkdownView({
       citations,
       onOpenCitation,
       onActivateLink,
+      selectable,
+      ...(inline ? { inline } : {}),
     }),
-    [allowRemoteImages, allowHtmlTables, renderLocalImage, citations, offset, onActivateLink, onOpenCitation]
+    [allowRemoteImages, allowHtmlTables, renderLocalImage, citations, offset, onActivateLink, onOpenCitation, inline, selectable]
   )
   const body = React.useMemo(
-    () => renderMarkdown(draft, renderOptions),
-    [draft, renderOptions]
+    () => renderMarkdown(readSource, renderOptions),
+    [readSource, renderOptions]
   )
   const lineCount = draft.split(/\r?\n/u).length
-  const empty = draft.trim() === ""
+  const empty = readSource.trim() === ""
+  const readSelection = selectable ? (event: React.SyntheticEvent<HTMLElement>) => {
+    onTextSelection(readMarkdownSelection(event.currentTarget, source))
+  } : undefined
 
   return (
     <div
@@ -995,6 +1173,8 @@ function MarkdownView({
           data-slot="markdown-view-body"
           className="prose-cjk flex min-w-0 flex-col gap-3 text-sm text-foreground"
           onClick={guardLocalLinks}
+          onPointerUp={readSelection}
+          onKeyUp={readSelection}
         >
           {body}
         </article>

@@ -39,7 +39,7 @@ function MessageScrollerProvider({
   const [isOverflowing, setIsOverflowing] = React.useState(false)
   const stickToBottomRef = React.useRef(true)
 
-  const syncScrollState = React.useCallback(() => {
+  const syncScrollState = React.useCallback((updateIntent: boolean) => {
     const el = viewportRef.current
     if (!el) return
     const threshold = 24
@@ -49,7 +49,7 @@ function MessageScrollerProvider({
       el.scrollHeight - el.scrollTop - el.clientHeight <= threshold
     const atTop = el.scrollTop <= threshold
 
-    stickToBottomRef.current = atBottom
+    if (updateIntent) stickToBottomRef.current = atBottom
     setIsOverflowing(overflowing)
     setIsAtBottom(atBottom)
     setIsAtTop(atTop)
@@ -82,22 +82,35 @@ function MessageScrollerProvider({
     if (stickToBottomRef.current) {
       viewport.scrollTop = viewport.scrollHeight
     }
-    syncScrollState()
-    const onScroll = () => syncScrollState()
+    syncScrollState(true)
+    let lastHeight = viewport.scrollHeight
+    let lastClientHeight = viewport.clientHeight
+    let lastTop = viewport.scrollTop
+    const geometryChanged = () =>
+      viewport.scrollHeight !== lastHeight || viewport.clientHeight !== lastClientHeight
+    const onScroll = () => {
+      // Layout may change before ResizeObserver runs. A scroll event with
+      // unchanged or browser-adjusted offset must not discard follow intent.
+      syncScrollState(!geometryChanged() || viewport.scrollTop < lastTop)
+      lastTop = viewport.scrollTop
+    }
     viewport.addEventListener("scroll", onScroll, { passive: true })
 
-    const ro = new ResizeObserver(() => {
-      if (stickToBottomRef.current && viewportRef.current) {
-        viewportRef.current.scrollTop = viewportRef.current.scrollHeight
+    const observer = new ResizeObserver(() => {
+      if (geometryChanged() && stickToBottomRef.current) {
+        viewport.scrollTop = viewport.scrollHeight
       }
-      syncScrollState()
+      lastHeight = viewport.scrollHeight
+      lastClientHeight = viewport.clientHeight
+      lastTop = viewport.scrollTop
+      syncScrollState(false)
     })
-    ro.observe(viewport)
-    if (content) ro.observe(content)
+    observer.observe(viewport)
+    if (content) observer.observe(content)
 
     return () => {
       viewport.removeEventListener("scroll", onScroll)
-      ro.disconnect()
+      observer.disconnect()
     }
   }, [syncScrollState])
 

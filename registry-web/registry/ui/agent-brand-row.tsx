@@ -20,10 +20,10 @@ export interface AgentBrandRowProps
   /** 副行补充，例如「12 个会话 · 3 小时前」 */
   meta?: string
   selected?: boolean
-  onSelect?: (brand: AgentBrand) => void
+  onSelect?: ((brand: AgentBrand) => void) | undefined
   /** 右侧操作槽：给了就不再把身份区做成按钮 */
   actions?: React.ReactNode
-  logoSrc?: string
+  logoSrc?: string | undefined
 }
 
 const STATUS_LABEL: Record<AgentPresenceStatus, string> = {

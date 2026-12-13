@@ -109,10 +109,14 @@ export function getAgentBrand(brand: AgentBrandId | AgentBrand | string): AgentB
   return BRAND_BY_ID.get(brand) ?? { ...UNKNOWN_AGENT_BRAND, id: brand }
 }
 
-/** tone 只映射到图表色阶，不引入任何品牌色；越界时收到 1 */
+const BRAND_TONES = [
+  "var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)",
+] as const
+
+/** 限定在主题的五档图表色阶，不引入品牌色。 */
 export function agentBrandTone(tone: AgentBrandTone | number): string {
   const index = Math.min(5, Math.max(1, Math.round(tone)))
-  return `var(--chart-${index})`
+  return BRAND_TONES[index - 1] ?? BRAND_TONES[0]
 }
 
 /** 名称 / 短名 / 厂牌 / 别名 的全小写匹配，供检索框使用 */

@@ -19,7 +19,7 @@ export interface AgentLogoGridProps
   brands?: readonly AgentBrand[]
   /** 受控选中项；null 表示未选 */
   selectedId?: string | null
-  onSelect?: (brand: AgentBrand) => void
+  onSelect?: ((brand: AgentBrand) => void) | undefined
   /** 宽容器下的列数；窄容器固定 3 列，不出现横向滚动 */
   columns?: AgentLogoGridColumns
   searchable?: boolean

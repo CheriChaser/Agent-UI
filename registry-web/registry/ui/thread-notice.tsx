@@ -14,7 +14,7 @@ export interface ThreadNoticeProps {
   kind: ThreadNoticeKind
   title: string
   summary: string
-  detail?: string
+  detail?: string | undefined
   className?: string
 }
 

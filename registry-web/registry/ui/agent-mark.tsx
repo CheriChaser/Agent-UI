@@ -20,8 +20,8 @@ export interface AgentMarkProps
   brand: AgentBrandId | AgentBrand | string
   size?: AgentMarkSize
   /** 覆盖内置标记；给 data: URI 或图片地址即可换成调用方自己的图形 */
-  logoSrc?: string
-  /** auto 保留原始用色，mono 整体转灰（用于单色工具条） */
+  logoSrc?: string | undefined
+  /** auto 使用主题化矢量标记或原始位图，mono 整体转灰（用于单色工具条）。 */
   tone?: "auto" | "mono"
   /** 只影响未知 id 的自绘回退轮廓；内置标记保持官方外形 */
   shape?: AgentBrandShape

@@ -28,6 +28,8 @@ export const KNOWN_UNPREVIEWED = {
   "block-research-profile": "研究者档案页，仅源码",
   "block-research-run-log": "运行日志页，仅源码",
   "block-skill-detail-dialog": "技能详情弹窗，仅源码",
+  "block-topic-list": "课题列表，暂未接入上游独立展位",
+  "block-topic-session-library": "课题会话库，暂未接入上游独立展位",
 }
 
 const SURFACE_ORDER = { page: 0, batch: 1 }

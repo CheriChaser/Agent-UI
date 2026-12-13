@@ -7,6 +7,7 @@ import {
   BookOpenIcon,
   BrainIcon,
   CheckIcon,
+  CircleAlertIcon,
   ChevronDownIcon,
   CopyIcon,
   FileCode2Icon,
@@ -16,6 +17,7 @@ import {
   GlobeIcon,
   ImageIcon,
   ListChecksIcon,
+  LoaderCircleIcon,
   MessageCircleQuestionIcon,
   RotateCcwIcon,
   SearchIcon,
@@ -911,11 +913,15 @@ function ProcessGroup({
   parts,
   flat,
   streaming,
+  autoCollapse,
+  onToggleAutoCollapse,
   renderPart,
 }: {
   parts: readonly AgentMessagePart[]
   flat: boolean
   streaming: boolean
+  autoCollapse: boolean
+  onToggleAutoCollapse?: () => void
   renderPart: (part: AgentMessagePart) => React.ReactNode
 }) {
   const rows = parts.filter((part) => part.type !== "task-list")
@@ -930,17 +936,44 @@ function ProcessGroup({
     return <>{parts.map(renderPart)}</>
   }
 
+  const failed = rows.some((part) => part.type === "tool-call" && part.status === "error")
+  const running = streaming || rows.some(partIsLive)
+  const processStatus = running ? "running" : failed ? "error" : "completed"
+  const StatusIcon = running ? LoaderCircleIcon : failed ? CircleAlertIcon : CheckIcon
+
   return (
     <AgentTaskList
       run={false}
       revealed={rows.length + 1}
       collapseOnComplete={false}
-      forceCollapsed={!flat && !streaming}
+      forceCollapsed={!flat && !running}
       workingLabel={false}
       tasks={[
         {
           title,
-          active: streaming,
+          id: partKey(parts[0]!, 0),
+          active: running,
+          icon: StatusIcon,
+          processStatus,
+          ...(onToggleAutoCollapse
+            ? {
+                accessory: (
+                  <button
+                    type="button"
+                    data-slot="process-auto-collapse"
+                    aria-pressed={autoCollapse}
+                    title={autoCollapse ? "过程完成后自动收起。再点一次改为保持展开。" : "过程保持展开。再点一次改为自动收起。"}
+                    onClick={onToggleAutoCollapse}
+                    className={cn(
+                      "shrink-0 rounded-md px-1.5 py-0.5 text-[11px] leading-4",
+                      autoCollapse ? "bg-muted text-foreground" : "text-muted-foreground"
+                    )}
+                  >
+                    自动折叠
+                  </button>
+                ),
+              }
+            : {}),
           steps: rows.map((part) => ({
             label: liveLabel(part),
             running: partIsLive(part),
@@ -976,6 +1009,8 @@ function AssistantTurn({
   foldedReplies,
   streaming,
   isLatest,
+  autoCollapse,
+  onToggleAutoCollapse,
   renderPart,
   footer,
 }: {
@@ -984,6 +1019,8 @@ function AssistantTurn({
   foldedReplies: FoldedReplies
   streaming: boolean
   isLatest: boolean
+  autoCollapse: boolean
+  onToggleAutoCollapse: () => void
   renderPart: (part: AgentMessagePart, index: number) => React.ReactNode
   footer?: React.ReactNode
 }) {
@@ -998,41 +1035,46 @@ function AssistantTurn({
     setOpen(!canCollapse)
   }, [canCollapse])
 
-  const firstProcess = parts.findIndex(isProcessPart)
-  const before = firstProcess === -1 ? parts : parts.slice(0, firstProcess)
-  const processParts = parts.filter(isProcessPart)
-  const after =
-    firstProcess === -1 ? [] : parts.slice(firstProcess).filter((part) => !isProcessPart(part))
-  const lastText = [...after].reverse().find((part) => part.type === "text")
-  const visibleAfter =
+  const lastText = [...parts].reverse().find((part) => part.type === "text")
+  const visibleParts =
     foldedReplies === "final" && !isLatest
-      ? after.filter((part) => part.type !== "text" || part === lastText)
-      : after
+      ? parts.filter((part) => part.type !== "text" || part === lastText)
+      : parts
   const indexed = (part: AgentMessagePart) => renderPart(part, parts.indexOf(part))
-  const flatProcess = detail === "verbose" || isLatest || streaming || locked
+  const choosesAutoCollapse = detail === "standard" || detail === "compact"
+  const flatProcess = !choosesAutoCollapse || streaming || locked || !autoCollapse
+  const groups: Array<{ kind: "process" | "part"; parts: AgentMessagePart[] }> = []
+  for (const part of visibleParts) {
+    const kind = isProcessPart(part) ? "process" : "part"
+    const last = groups[groups.length - 1]
+    if (last?.kind === kind) last.parts.push(part)
+    else groups.push({ kind, parts: [part] })
+  }
 
   const body = (
     <div className="flex flex-col">
-      {before.length > 0 ? (
-        <div className="mb-1 flex flex-col gap-1">{before.map(indexed)}</div>
-      ) : null}
-      {processParts.length > 0 ? (
-        <ProcessGroup
-          parts={processParts}
-          flat={flatProcess || detail === "detailed"}
-          streaming={streaming}
-          renderPart={indexed}
-        />
-      ) : null}
-      {visibleAfter.length > 0 ? (
-        <div className={cn("flex flex-col gap-4", processParts.length > 0 && "mt-3")}>
-          {visibleAfter.map((part) => (
-            <div key={partKey(part, parts.indexOf(part))} className={cn(answerPart(part) && "text-sm leading-6")}>
+      {groups.map((group, groupIndex) =>
+        group.kind === "process" ? (
+          <ProcessGroup
+            key={`process-${partKey(group.parts[0]!, parts.indexOf(group.parts[0]!))}`}
+            parts={group.parts}
+            streaming={streaming}
+            flat={flatProcess}
+            autoCollapse={autoCollapse}
+            {...(choosesAutoCollapse ? { onToggleAutoCollapse } : {})}
+            renderPart={indexed}
+          />
+        ) : (
+          group.parts.map((part, partIndex) => (
+            <div
+              key={partKey(part, parts.indexOf(part))}
+              className={cn("flex flex-col gap-1", answerPart(part) && "text-sm leading-6", groupIndex > 0 && partIndex === 0 && "mt-3")}
+            >
               {indexed(part)}
             </div>
-          ))}
-        </div>
-      ) : null}
+          ))
+        )
+      )}
       {footer ? <div className="mt-4">{footer}</div> : null}
     </div>
   )
@@ -1111,6 +1153,7 @@ export function AgentChatThread({
 }: AgentChatThreadProps) {
   const viewportRef = React.useRef<HTMLDivElement>(null)
   const request = React.useRef(false)
+  const [autoCollapse, setAutoCollapse] = React.useState(false)
   const turns = React.useMemo(
     () =>
       messages.flatMap((message, index) => {
@@ -1339,6 +1382,8 @@ export function AgentChatThread({
                         foldedReplies={foldedReplies}
                         streaming={Boolean(msg.streaming)}
                         isLatest={msg.id === latestAssistantId}
+                        autoCollapse={autoCollapse}
+                        onToggleAutoCollapse={() => setAutoCollapse((current) => !current)}
                         renderPart={(part, idx) => {
                         switch (part.type) {
                           case "reasoning":

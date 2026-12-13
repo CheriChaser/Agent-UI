@@ -123,7 +123,8 @@ export function ComboBox<T extends object, M extends ComboBoxSelectionMode = "si
         data-slot="combobox"
         allowsEmptyCollection
         {...props}
-        allowsCustomValue={isMultiple ? false : props.allowsCustomValue}
+        {...(isMultiple ? { allowsCustomValue: false } : {})}
+        {...(!isMultiple && props.allowsCustomValue !== undefined ? { allowsCustomValue: props.allowsCustomValue } : {})}
         className={cn("group flex w-full flex-col gap-1.5", className)}
         onOpenChange={(isOpen, trigger) => {
           if (isOpen) fade.reset()
@@ -180,7 +181,7 @@ export function ComboBox<T extends object, M extends ComboBoxSelectionMode = "si
                     <Leading icon={leadingIcon} />
                   ) : null}
                   <AriaInput
-                    placeholder={placeholder}
+                    {...(placeholder === undefined ? {} : { placeholder })}
                     className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                   />
                   {toggle}
@@ -194,7 +195,7 @@ export function ComboBox<T extends object, M extends ComboBoxSelectionMode = "si
                 dir={direction}
                 offset={4}
                 data-slot="combobox-content"
-                style={fieldWidth ? { width: fieldWidth } : undefined}
+                {...(fieldWidth ? { style: { width: fieldWidth } } : {})}
                 className={cn(
                   MENU_POPOVER_SURFACE,
                   MENU_POPOVER_COMPACT,
@@ -232,11 +233,11 @@ function Leading({ icon: Icon }: { icon: IconComponent }) {
 
 interface TagFieldProps<T extends object> {
   fieldRef: React.RefObject<HTMLDivElement | null>
-  size?: FieldSize
-  placeholder?: string
-  leadingIcon?: IconComponent
-  renderTag?: (item: T, text: string) => React.ReactNode
-  tagColor?: ChipColor | ((item: T) => ChipColor | undefined)
+  size?: FieldSize | undefined
+  placeholder?: string | undefined
+  leadingIcon?: IconComponent | undefined
+  renderTag?: ((item: T, text: string) => React.ReactNode) | undefined
+  tagColor?: ChipColor | ((item: T) => ChipColor | undefined) | undefined
   removeTagLabel: (text: string) => string
   isLocked: boolean
   isDisabled: boolean
@@ -317,7 +318,7 @@ function TagField<T extends object>({
           })}
           <AriaInput
             ref={inputRef}
-            placeholder={hasTags ? undefined : placeholder}
+            {...(hasTags || placeholder === undefined ? {} : { placeholder })}
             onKeyDown={(event) => {
               if (event.key !== "Backspace" || event.repeat || event.currentTarget.value !== "" || isLocked) return
               const last = selected[selected.length - 1]
@@ -416,9 +417,9 @@ interface SelectedTagProps {
   isLeaving: boolean
   animatesIn: boolean
   onExited: (key: Key) => void
-  onRemove?: (key: Key) => void
+  onRemove?: ((key: Key) => void) | undefined
   removeLabel: string
-  color?: ChipColor
+  color?: ChipColor | undefined
   isDisabled: boolean
   children: React.ReactNode
 }

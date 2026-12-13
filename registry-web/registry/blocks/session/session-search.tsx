@@ -45,7 +45,7 @@ const ROLE: Record<SessionSearchRole, { label: string; shell: string }> = {
 }
 
 /** 命中区间可能来自后端全文检索，必须按片段长度裁剪后再切分 */
-function Highlighted({ text, match }: { text: string; match?: { start: number; length: number } }) {
+function Highlighted({ text, match }: { text: string; match?: SessionSearchHit["match"] }) {
   if (!match || !Number.isFinite(match.start) || !Number.isFinite(match.length)) return <>{text}</>
   const start = Math.max(0, Math.min(text.length, Math.trunc(match.start)))
   const end = Math.max(start, Math.min(text.length, start + Math.trunc(match.length)))
@@ -66,7 +66,7 @@ function HitCard({
 }: {
   hit: SessionSearchHit
   active: boolean
-  onOpen?: (sessionId: string) => void
+  onOpen?: SessionSearchProps["onOpenSession"]
 }) {
   const role = ROLE[hit.role]
   const brand = hit.agent ? getAgentBrand(hit.agent) : null

@@ -3,35 +3,35 @@
   "generatedBy": "scripts/gallery-index.mjs --write",
   "stats": {
     "registry": {
-      "total": 305,
+      "total": 321,
       "byType": {
-        "registry:block": 156,
+        "registry:block": 164,
         "registry:hook": 5,
-        "registry:lib": 17,
-        "registry:theme": 3,
-        "registry:ui": 124
+        "registry:lib": 18,
+        "registry:theme": 9,
+        "registry:ui": 125
       }
     },
     "placements": {
-      "total": 178,
-      "uniqueAssets": 177,
+      "total": 181,
+      "uniqueAssets": 180,
       "bySurface": {
         "batch": 72,
-        "page": 106
+        "page": 109
       }
     },
     "coverage": {
-      "previewed": 177,
-      "internal": 119,
-      "leaf": 7,
-      "theme": 2
+      "previewed": 180,
+      "internal": 124,
+      "leaf": 9,
+      "theme": 8
     }
   },
   "coverageByType": {
     "registry:block": {
-      "previewed": 75,
-      "internal": 77,
-      "leaf": 4,
+      "previewed": 78,
+      "internal": 80,
+      "leaf": 6,
       "theme": 0
     },
     "registry:hook": {
@@ -42,7 +42,7 @@
     },
     "registry:lib": {
       "previewed": 0,
-      "internal": 17,
+      "internal": 18,
       "leaf": 0,
       "theme": 0
     },
@@ -50,11 +50,11 @@
       "previewed": 1,
       "internal": 0,
       "leaf": 0,
-      "theme": 2
+      "theme": 8
     },
     "registry:ui": {
       "previewed": 101,
-      "internal": 20,
+      "internal": 21,
       "leaf": 3,
       "theme": 0
     }
@@ -83,7 +83,10 @@
         "block-tex-visual",
         "block-paper-detail-drawer",
         "block-agent-workspace",
+        "block-research-reading",
+        "block-research-onboarding",
         "block-research-workbench",
+        "block-topic-create-wizard",
         "block-composer-takeovers",
         "block-agent-chat-thread",
         "block-composer-panel",
@@ -1244,7 +1247,6 @@
         "slider",
         "switch",
         "todo-strip",
-        "use-motion-config",
         "utils"
       ]
     },
@@ -2448,6 +2450,37 @@
       ]
     },
     {
+      "name": "block-research-ledger",
+      "type": "registry:block",
+      "title": "block-research-ledger",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-ledger.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "block-research-ledger-model",
+        "block-research-types",
+        "button",
+        "empty",
+        "skeleton",
+        "utils"
+      ]
+    },
+    {
+      "name": "block-research-ledger-model",
+      "type": "registry:block",
+      "title": "block-research-ledger-model",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-ledger-model.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "block-research-types"
+      ]
+    },
+    {
       "name": "block-research-library",
       "type": "registry:block",
       "title": "block-research-library",
@@ -2529,12 +2562,18 @@
       "description": "",
       "path": "registry/blocks/agent-ui/research-workbench/research-onboarding.tsx",
       "pathExists": true,
-      "coverage": "internal",
-      "placements": [],
+      "coverage": "previewed",
+      "placements": [
+        "block-research-onboarding"
+      ],
       "dependencies": [
         "block-research-types",
         "button",
+        "connect-app-dialog",
         "empty",
+        "skeleton",
+        "textarea",
+        "use-motion-config",
         "utils"
       ]
     },
@@ -2605,8 +2644,10 @@
       "description": "",
       "path": "registry/blocks/agent-ui/research-workbench/research-reading.tsx",
       "pathExists": true,
-      "coverage": "internal",
-      "placements": [],
+      "coverage": "previewed",
+      "placements": [
+        "block-research-reading"
+      ],
       "dependencies": [
         "block-research-types",
         "citation-badge",
@@ -2657,12 +2698,14 @@
         "alert",
         "badge",
         "block-model-settings",
+        "block-research-ledger",
+        "block-research-ledger-model",
         "block-research-types",
         "block-settings-primitives",
         "button",
         "collapsible",
-        "empty",
         "input",
+        "portal-container",
         "progress",
         "select",
         "switch",
@@ -2682,6 +2725,7 @@
       "dependencies": [
         "block-research-types",
         "popover",
+        "tooltip",
         "utils"
       ]
     },
@@ -2889,6 +2933,17 @@
         "skeleton",
         "utils"
       ]
+    },
+    {
+      "name": "block-session-library-data",
+      "type": "registry:block",
+      "title": "block-session-library-data",
+      "description": "",
+      "path": "registry/blocks/agent-ui/topic-session-library/session-library-data.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": []
     },
     {
       "name": "block-session-list",
@@ -3265,6 +3320,94 @@
         "block-ai-profile-data",
         "template-copy",
         "use-count-up",
+        "utils"
+      ]
+    },
+    {
+      "name": "block-topic-create-wizard",
+      "type": "registry:block",
+      "title": "新建课题",
+      "description": "新建课题向导：命名、可选资料目录与旧会话，整理期间停留在对话框内，随后变成可编辑的问题卡（课题名 / 核心问题 / 研究目标 / 研究对象），保存后才创建课题与根问题。",
+      "path": "registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-topic-create-wizard"
+      ],
+      "dependencies": [
+        "block-topic-create-wizard-data",
+        "button",
+        "chip",
+        "dialog",
+        "empty",
+        "field",
+        "input",
+        "progress",
+        "textarea",
+        "utils"
+      ]
+    },
+    {
+      "name": "block-topic-create-wizard-data",
+      "type": "registry:block",
+      "title": "block-topic-create-wizard-data",
+      "description": "",
+      "path": "registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard-data.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": []
+    },
+    {
+      "name": "block-topic-list",
+      "type": "registry:block",
+      "title": "课题列表",
+      "description": "所有课题的入口页：搜索、排序、课题行（核心问题、会话/对象数、上次打开）与空态。进入课题后才有会话、对象与画布。",
+      "path": "registry/blocks/agent-ui/topic-list/topic-list.tsx",
+      "pathExists": true,
+      "coverage": "leaf",
+      "placements": [],
+      "dependencies": [
+        "badge",
+        "block-topic-list-data",
+        "button",
+        "empty",
+        "input",
+        "item",
+        "skeleton",
+        "utils"
+      ]
+    },
+    {
+      "name": "block-topic-list-data",
+      "type": "registry:block",
+      "title": "block-topic-list-data",
+      "description": "",
+      "path": "registry/blocks/agent-ui/topic-list/topic-list-data.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": []
+    },
+    {
+      "name": "block-topic-session-library",
+      "type": "registry:block",
+      "title": "会话库",
+      "description": "其他 Agent 的历史会话：按「来源 → 工作目录 → 会话」三级展开，行尾显示回合数与时间，不可读的来源带原因码并收进「其他来源」。选中会话后在下方只读展示片段。",
+      "path": "registry/blocks/agent-ui/topic-session-library/topic-session-library.tsx",
+      "pathExists": true,
+      "coverage": "leaf",
+      "placements": [],
+      "dependencies": [
+        "badge",
+        "block-session-library-data",
+        "button",
+        "collapsible",
+        "empty",
+        "input",
+        "skeleton",
+        "spinner",
+        "tree-view",
         "utils"
       ]
     },
@@ -3915,6 +4058,20 @@
         "single-deliverable-card"
       ],
       "dependencies": [
+        "utils"
+      ]
+    },
+    {
+      "name": "dialog",
+      "type": "registry:ui",
+      "title": "dialog",
+      "description": "",
+      "path": "registry/ui/dialog.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "portal-container",
         "utils"
       ]
     },
@@ -5066,6 +5223,17 @@
       ]
     },
     {
+      "name": "theme-aurora",
+      "type": "registry:theme",
+      "title": "Aurora (Violet Halo)",
+      "description": "冷紫极光与青色辉光，柔和高饱和主色配 5 阶青紫图表，适用于 AI 创作工作台、智能体实验台与创意工具。",
+      "path": "registry/themes/theme-aurora.json",
+      "pathExists": true,
+      "coverage": "theme",
+      "placements": [],
+      "dependencies": []
+    },
+    {
       "name": "theme-caffeine",
       "type": "registry:theme",
       "title": "Caffeine (Warm Editorial)",
@@ -5077,11 +5245,55 @@
       "dependencies": []
     },
     {
+      "name": "theme-carbon",
+      "type": "registry:theme",
+      "title": "Carbon (Obsidian Gold)",
+      "description": "黑曜石与香槟金，近黑主按钮配金属金微光与 5 阶古铜图表，适用于高端订阅、私域会员与旗舰品牌展示。",
+      "path": "registry/themes/theme-carbon.json",
+      "pathExists": true,
+      "coverage": "theme",
+      "placements": [],
+      "dependencies": []
+    },
+    {
+      "name": "theme-ember",
+      "type": "registry:theme",
+      "title": "Ember (Terracotta Sunset)",
+      "description": "陶土与落日琥珀，暖奶油底配赤陶主色和 5 阶琥珀图表，适用于营销落地页、品牌叙事与活动运营。",
+      "path": "registry/themes/theme-ember.json",
+      "pathExists": true,
+      "coverage": "theme",
+      "placements": [],
+      "dependencies": []
+    },
+    {
+      "name": "theme-forest",
+      "type": "registry:theme",
+      "title": "Forest (Pine Calm)",
+      "description": "松林苔原的沉静绿，低饱和纸感底色配松针到苔藓的 5 阶图表，适用于知识库、长文研究与阅读型智能体。",
+      "path": "registry/themes/theme-forest.json",
+      "pathExists": true,
+      "coverage": "theme",
+      "placements": [],
+      "dependencies": []
+    },
+    {
       "name": "theme-mono",
       "type": "registry:theme",
       "title": "Mono (Technical Terminal)",
       "description": "零阴影扁平线框 + 中英等宽极客终端主题，已修复暗色白边 Bug、主按钮对比度与 5 阶银灰图表色阶。",
       "path": "registry/themes/theme-mono.json",
+      "pathExists": true,
+      "coverage": "theme",
+      "placements": [],
+      "dependencies": []
+    },
+    {
+      "name": "theme-ocean",
+      "type": "registry:theme",
+      "title": "Ocean (Deep Teal)",
+      "description": "深海青与冷冽数据蓝，沉冷静谧的蓝绿骨架配 5 阶青蓝图表，适用于数据看板、监控台与基础设施控制面。",
+      "path": "registry/themes/theme-ocean.json",
       "pathExists": true,
       "coverage": "theme",
       "placements": [],
@@ -5103,6 +5315,28 @@
         "use-theme-config",
         "utils"
       ]
+    },
+    {
+      "name": "theme-sakura",
+      "type": "registry:theme",
+      "title": "Sakura (Rose Mist)",
+      "description": "樱粉雾面与圆润曲线，玫瑰主色配柔雾粉阶图表，适用于消费级产品、生活方式应用与轻量助手。",
+      "path": "registry/themes/theme-sakura.json",
+      "pathExists": true,
+      "coverage": "theme",
+      "placements": [],
+      "dependencies": []
+    },
+    {
+      "name": "theme-skins",
+      "type": "registry:lib",
+      "title": "theme-skins",
+      "description": "",
+      "path": "registry/lib/theme-skins.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": []
     },
     {
       "name": "theme-studio",
@@ -5381,7 +5615,9 @@
       "pathExists": true,
       "coverage": "internal",
       "placements": [],
-      "dependencies": []
+      "dependencies": [
+        "theme-skins"
+      ]
     },
     {
       "name": "use-token-rgb",
@@ -5430,7 +5666,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 304
+      "line": 348
     },
     {
       "id": "block-settings-modal",
@@ -5439,7 +5675,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 322
+      "line": 366
     },
     {
       "id": "block-upload-documents",
@@ -5448,7 +5684,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 338
+      "line": 382
     },
     {
       "id": "block-sign-in-showcase",
@@ -5457,7 +5693,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 354
+      "line": 398
     },
     {
       "id": "block-kpi-row",
@@ -5466,7 +5702,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 549
+      "line": 593
     },
     {
       "id": "block-investigation-panel",
@@ -5475,7 +5711,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 572
+      "line": 616
     },
     {
       "id": "block-research-question-canvas",
@@ -5484,7 +5720,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 588
+      "line": 632
     },
     {
       "id": "block-research-agent-hub",
@@ -5493,7 +5729,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 606
+      "line": 650
     },
     {
       "id": "block-auth-card",
@@ -5502,7 +5738,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 612
+      "line": 656
     },
     {
       "id": "block-tex-visual",
@@ -5511,7 +5747,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 634
+      "line": 678
     },
     {
       "id": "block-paper-detail-drawer",
@@ -5520,7 +5756,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 657
+      "line": 701
     },
     {
       "id": "block-agent-workspace",
@@ -5529,7 +5765,25 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 683
+      "line": 727
+    },
+    {
+      "id": "block-research-reading",
+      "asset": "block-research-reading",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 758
+    },
+    {
+      "id": "block-research-onboarding",
+      "asset": "block-research-onboarding",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 774
     },
     {
       "id": "block-research-workbench",
@@ -5538,7 +5792,16 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 714
+      "line": 790
+    },
+    {
+      "id": "block-topic-create-wizard",
+      "asset": "block-topic-create-wizard",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 809
     },
     {
       "id": "block-composer-takeovers",
@@ -5547,7 +5810,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 733
+      "line": 826
     },
     {
       "id": "block-agent-chat-thread",
@@ -5556,7 +5819,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 750
+      "line": 843
     },
     {
       "id": "block-composer-panel",
@@ -5565,7 +5828,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 774
+      "line": 867
     },
     {
       "id": "block-ai-profile",
@@ -5574,7 +5837,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 802
+      "line": 895
     },
     {
       "id": "block-agent-creator",
@@ -5583,7 +5846,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 823
+      "line": 916
     },
     {
       "id": "block-agent-limits-card",
@@ -5592,7 +5855,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 842
+      "line": 935
     },
     {
       "id": "block-agent-progress",
@@ -5601,7 +5864,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 867
+      "line": 960
     },
     {
       "id": "single-canvas-question-node",
@@ -7042,6 +7305,8 @@
     "block-research-office": "调研办公室整页，仅源码",
     "block-research-profile": "研究者档案页，仅源码",
     "block-research-run-log": "运行日志页，仅源码",
-    "block-skill-detail-dialog": "技能详情弹窗，仅源码"
+    "block-skill-detail-dialog": "技能详情弹窗，仅源码",
+    "block-topic-list": "课题列表，暂未接入上游独立展位",
+    "block-topic-session-library": "课题会话库，暂未接入上游独立展位"
   }
 }

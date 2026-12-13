@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import {
+  ArrowLeftIcon,
   BookOpenTextIcon,
   CheckIcon,
   CompassIcon,
@@ -628,6 +629,14 @@ function ReadingBody({
   )
 }
 
+interface DetailSlotOptions {
+  bottomInset?: number | string
+  /** 只在内置阅读器和幽灵预览均不处理时调用。未接管须返回 undefined。 */
+  renderEmbeddedBody?: (tab: ResearchDetailTab) => React.ReactNode
+  narrowBackLabel?: string
+  detailReturn?: { label: string; onReturn: () => void }
+}
+
 export function ResearchDetail({
   open,
   mode,
@@ -644,6 +653,9 @@ export function ResearchDetail({
   onPickGuide,
   onOpenAddress,
   renderBody,
+  renderEmbeddedBody,
+  narrowBackLabel,
+  detailReturn,
   renderActiveHeader,
   renderGhostPreview,
   workspaceEntries = [],
@@ -659,7 +671,7 @@ export function ResearchDetail({
   onTransferFile,
   onOpenWorkspacePath,
   className,
-}: ResearchDetailProps) {
+}: Omit<ResearchDetailProps, "bottomInset"> & DetailSlotOptions) {
   const rootRef = React.useRef<HTMLElement>(null)
   const tabListRef = React.useRef<HTMLDivElement>(null)
   const dragRef = React.useRef<DragState | null>(null)
@@ -675,13 +687,36 @@ export function ResearchDetail({
     return () => window.clearTimeout(timer)
   }, [revealNonce])
 
+  const isFull = mode === "full" || forceOverlay
+  const [availableWidth, setAvailableWidth] = React.useState<number>()
+  React.useLayoutEffect(() => {
+    const parent = rootRef.current?.parentElement
+    if (!open || isFull || !parent) return
+    const measure = () => setAvailableWidth(parent.clientWidth || undefined)
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measure)
+    observer.observe(parent)
+    return () => observer.disconnect()
+  }, [open, isFull])
+
+  const temporary = Boolean(detailReturn)
+  const wasTemporary = React.useRef(false)
+  React.useLayoutEffect(() => {
+    const root = rootRef.current
+    const returning = wasTemporary.current && !temporary
+    wasTemporary.current = temporary
+    if (!open || (!isFull && !returning) || !root || root.contains(root.ownerDocument.activeElement)) return
+    root.querySelector<HTMLElement>('[role="tab"][aria-selected="true"], [data-slot="research-detail-add"]')?.focus()
+  }, [open, isFull, temporary])
+
   if (!open) return null
 
   const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0]
-  const isFull = mode === "full" || forceOverlay
   const hasGuide = tabs.some((tab) => tab.kind === "guide")
-  const parentWidth = () => rootRef.current?.parentElement?.clientWidth ?? MIN_WIDTH * 2
-  const currentWidth = () => rootRef.current?.getBoundingClientRect().width ?? width ?? MIN_WIDTH
+  const parentWidth = () => rootRef.current?.parentElement?.clientWidth || availableWidth || MIN_WIDTH * 2
+  const sideWidth = availableWidth === undefined ? width : clampWidth(width ?? availableWidth / 2, availableWidth)
+  const currentWidth = () => rootRef.current?.getBoundingClientRect().width || sideWidth || MIN_WIDTH
 
   const emitWidth = (next: number) => {
     onWidthChange(clampWidth(next, parentWidth()))
@@ -743,7 +778,7 @@ export function ResearchDetail({
     buttons?.[nextIndex]?.focus()
   }
 
-  const renderActive = (tab: ResearchDetailTab | undefined): React.ReactNode => {
+  const renderBuiltIn = (tab: ResearchDetailTab | undefined): React.ReactNode => {
     if (tab?.ghost) return renderGhostPreview?.(tab) ?? <ReadingBody tab={tab} onOpenAddress={undefined} />
     // 没有页签时也显示「开始」，取代原先干巴巴的空态。
     if (tab === undefined || tab.kind === "guide") {
@@ -830,28 +865,27 @@ export function ResearchDetail({
     ) {
       return <ReadingBody tab={tab} onOpenAddress={onOpenAddress} />
     }
-    const external = renderBody?.(tab)
-    if (external !== undefined) return external
-    return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>这个页签没有渲染器</EmptyTitle>
-          <EmptyDescription>
-            提供它的插件可能已经停用。关掉这个页签即可。
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    )
+    return undefined
   }
+
+  const builtIn = renderBuiltIn(activeTab)
+  const externalTab = builtIn === undefined ? activeTab : undefined
+  const embedded = externalTab ? renderEmbeddedBody?.(externalTab) : undefined
+  const ownsHeader = embedded !== undefined && embedded !== null && embedded !== false
+  const body = ownsHeader ? embedded : externalTab ? renderBody?.(externalTab) : builtIn
+  const back = ownsHeader && detailReturn ? detailReturn : forceOverlay && narrowBackLabel
+    ? { label: narrowBackLabel, onReturn: onClose }
+    : undefined
 
   return (
     <section
       ref={rootRef}
       data-slot="research-detail"
       data-mode={isFull ? "full" : "side"}
+      data-layout={ownsHeader && detailReturn ? "temporary" : forceOverlay ? "overlay" : mode}
       data-flash={flash ? "on" : "off"}
       aria-label="详情栏"
-      style={isFull ? { paddingBottom: bottomInset } : width === undefined ? { width: "50%" } : { width }}
+      style={isFull ? { paddingBottom: bottomInset } : { width: sideWidth ?? "50%" }}
       className={cn(
         "flex min-h-0 min-w-0 flex-col bg-background text-foreground",
         isFull
@@ -869,7 +903,7 @@ export function ResearchDetail({
           aria-label="调整详情栏宽度"
           aria-valuemin={MIN_WIDTH}
           aria-valuemax={widthLimits(parentWidth()).max}
-          aria-valuenow={Math.round(currentWidth())}
+          aria-valuenow={clampWidth(sideWidth ?? MIN_WIDTH, parentWidth())}
           tabIndex={0}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
@@ -979,25 +1013,33 @@ export function ResearchDetail({
               <PlusIcon className="size-4" aria-hidden />
             </button>
           )}
-          <button
-            type="button"
-            aria-label={mode === "full" ? "恢复一半宽度" : "占满舞台"}
-            title={mode === "full" ? "恢复一半宽度" : "占满舞台"}
-            onClick={() => onModeChange(mode === "full" ? "side" : "full")}
-            className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
-          >
-            {mode === "full" ? <Minimize2Icon className="size-4" aria-hidden /> : <Maximize2Icon className="size-4" aria-hidden />}
-          </button>
-          <button
-            type="button"
-            aria-label="收起详情栏"
-            title="收起详情栏"
-            data-slot="research-detail-collapse"
-            onClick={onClose}
-            className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
-          >
-            <PanelRightCloseIcon className="size-4" aria-hidden />
-          </button>
+          {back ? (
+            <Button type="button" variant="ghost" size="xs" data-slot="research-detail-return" aria-label={back.label} onClick={back.onReturn}>
+              <ArrowLeftIcon aria-hidden />{back.label}
+            </Button>
+          ) : (
+            <>
+              <button
+                type="button"
+                aria-label={mode === "full" ? "恢复一半宽度" : "占满舞台"}
+                title={mode === "full" ? "恢复一半宽度" : "占满舞台"}
+                onClick={() => onModeChange(mode === "full" ? "side" : "full")}
+                className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+              >
+                {mode === "full" ? <Minimize2Icon className="size-4" aria-hidden /> : <Maximize2Icon className="size-4" aria-hidden />}
+              </button>
+              <button
+                type="button"
+                aria-label="收起详情栏"
+                title="收起详情栏"
+                data-slot="research-detail-collapse"
+                onClick={onClose}
+                className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+              >
+                <PanelRightCloseIcon className="size-4" aria-hidden />
+              </button>
+            </>
+          )}
         </div>
       </header>
 
@@ -1008,13 +1050,20 @@ export function ResearchDetail({
         data-slot="research-detail-body"
         data-kind={activeTab?.kind ?? "guide"}
         className={cn(
-          "flex min-h-0 flex-1 flex-col",
-          activeTab?.kind === "file" ? "overflow-hidden" : "overflow-y-auto",
+          "flex min-h-0 min-w-0 flex-1 flex-col",
+          activeTab?.kind === "file" || ownsHeader ? "overflow-hidden" : "overflow-y-auto",
         )}
       >
         <React.Fragment key={activeTab?.id ?? "guide"}>
-          {activeTab ? renderActiveHeader?.(activeTab) : null}
-          {renderActive(activeTab)}
+          {activeTab && !ownsHeader ? renderActiveHeader?.(activeTab) : null}
+          {body !== undefined ? body : (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>这个页签没有渲染器</EmptyTitle>
+                <EmptyDescription>提供它的插件可能已经停用。关掉这个页签即可。</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
         </React.Fragment>
       </div>
     </section>

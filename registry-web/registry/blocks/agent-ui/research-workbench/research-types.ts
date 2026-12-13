@@ -1034,7 +1034,23 @@ export interface ResearchGraphNode {
  */
 export type ResearchSidebarMode = "host" | "standalone"
 
-export interface ResearchSidebarProps {
+/** Topic actions are supplied by the host, never global ResearchScreen entries. */
+export interface ResearchTopicNavigation {
+  /** Omit outside a topic or when its read-only session library is unavailable. */
+  topicSessionLibrary?: {
+    active: boolean
+    onOpen: () => void
+    label?: string
+    /** When active, replace the stage while retaining the conversation and detail state. */
+    content?: ReactNode
+  }
+  /** Return to the topic list without selecting a screen or opening a session. */
+  onOpenTopics?: () => void
+  /** Short workspace description for the brand's hover and keyboard hint. */
+  workspaceHint?: string
+}
+
+export interface ResearchSidebarProps extends ResearchTopicNavigation {
   ingest?: IngestSnapshot | undefined
   collapsed: boolean
   topics: ResearchTopic[]
@@ -1268,6 +1284,63 @@ export interface ResearchHomeProps {
   /** 打开一条历史会话。同时会先切到该会话所属课题。 */
   onOpenSession?: (sessionId: string) => void
   className?: string
+}
+
+export interface ResearchProfileAnswer {
+  selected: string[]
+  lines: string[]
+}
+
+export type ResearchProfileAnswers = Record<string, ResearchProfileAnswer>
+export interface ProfileFollowup { question: string; answer: string }
+export interface ProfileExtras { summary?: string; followups?: ProfileFollowup[] }
+export type ProfileAssistInput =
+  | { kind: "polish"; section: string; text: string }
+  | { kind: "summary" | "questions"; answers: ResearchProfileAnswers }
+  | { kind: "organize"; answers: ResearchProfileAnswers; followups: ProfileFollowup[] }
+export type ProfileAssistResult =
+  | { kind: "polish"; bullets: string[] }
+  | { kind: "summary"; summary: string }
+  | { kind: "questions"; questions: string[] }
+  | { kind: "organize"; additions: Record<string, string[]> }
+export interface SetupModelPick { key: string; effort?: string | undefined }
+
+/** The host owns storage, revision checks and settings. The questionnaire never sees secrets. */
+export interface ResearchFirstRun {
+  initialStep?: string
+  answers?: ResearchProfileAnswers
+  status?: "loading" | "failed"
+  onReload?: () => void
+  onDefer?: () => void
+  profileConfirmed?: boolean
+  preview?: boolean
+  extras?: ProfileExtras
+  /** Model and effort belong to this request only. No provider transport in the registry. */
+  onAssist?: (input: ProfileAssistInput, pick: SetupModelPick, signal: AbortSignal) => Promise<ProfileAssistResult>
+  model: {
+    state: "loading" | "missing" | "failed" | "available"
+    options: readonly { id: string; label: string }[]
+    current: string
+    effort?: string | undefined
+    renderPicker?: (value: SetupModelPick, onChange: (next: SetupModelPick) => void) => ReactNode
+    onRetry?: () => void
+    onSave: (key: string, effort?: string) => Promise<void>
+  }
+  settings: readonly {
+    id: string
+    label: string
+    question: string
+    hint: string
+    title: string
+    detail: string
+    value: boolean
+    onSave: (value: boolean) => Promise<void>
+  }[]
+  onDraft: (answers: ResearchProfileAnswers, next: string, extras?: ProfileExtras) => Promise<void>
+  onConfirm: (answers: ResearchProfileAnswers, extras: ProfileExtras) => Promise<void>
+  /** Return the retained, confirmed answers; a resumed draft is not the accepted profile. */
+  onSkipProfile: () => Promise<ResearchProfileAnswers>
+  onFinish: () => Promise<void>
 }
 
 export interface ResearchOnboardingProps {
@@ -1513,7 +1586,9 @@ export interface ResearchSkillHubProps {
   className?: string
 }
 
-export interface ResearchWorkbenchProps extends ResearchCanvasActions {
+export interface ResearchWorkbenchProps extends ResearchCanvasActions, ResearchTopicNavigation {
+  /** A new workspace is configured independently of topic creation. */
+  firstRun?: ResearchFirstRun
   shellVariant?: "inset" | "unified-host"
   tavotto?: Pick<import("./tavotto-panel").TavottoDetailPaneProps, "real" | "request" | "previewUrl">
   libraryData?: LibraryData

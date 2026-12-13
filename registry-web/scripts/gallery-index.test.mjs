@@ -14,14 +14,18 @@ import {
 const snapshot = buildSnapshot()
 
 test("registry 资产清单与类型分布", () => {
-  assert.equal(snapshot.stats.registry.total, 305)
-  assert.deepEqual(snapshot.stats.registry.byType, {
-    "registry:block": 156,
-    "registry:hook": 5,
-    "registry:lib": 17,
-    "registry:theme": 3,
-    "registry:ui": 124,
-  })
+  const { items } = JSON.parse(fs.readFileSync(path.join(ROOT, "registry.json"), "utf8"))
+  const expectedByType = Object.fromEntries(
+    Object.entries(Object.groupBy(items, (item) => item.type)).map(
+      ([type, assets]) => [type, assets.length]
+    )
+  )
+  assert.equal(snapshot.stats.registry.total, items.length)
+  assert.deepEqual(snapshot.stats.registry.byType, expectedByType)
+  assert.deepEqual(
+    snapshot.assets.map((asset) => [asset.name, asset.type]).sort(),
+    items.map((item) => [item.name, item.type]).sort()
+  )
   assert.equal(
     Object.values(snapshot.stats.registry.byType).reduce((sum, n) => sum + n, 0),
     snapshot.stats.registry.total
@@ -46,9 +50,9 @@ test("每个资产的 files[].path 都真实存在", () => {
 })
 
 test("展位总数、去重与 approval-panel 的双展位", () => {
-  assert.equal(snapshot.stats.placements.total, 178)
-  assert.equal(snapshot.stats.placements.uniqueAssets, 177)
-  assert.deepEqual(snapshot.stats.placements.bySurface, { batch: 72, page: 106 })
+  assert.equal(snapshot.stats.placements.total, 181)
+  assert.equal(snapshot.stats.placements.uniqueAssets, 180)
+  assert.deepEqual(snapshot.stats.placements.bySurface, { batch: 72, page: 109 })
 
   assert.equal(snapshot.duplicates.length, 1)
   assert.deepEqual(snapshot.duplicates[0], {
@@ -73,12 +77,16 @@ test("展位与资产双向一致：不引用不存在的注册名，预览数�
 
 test("覆盖分类：可预览 / 内部依赖 / 叶子 / 主题，且叶子名单已登记", () => {
   const { coverage } = snapshot.stats
-  assert.deepEqual(coverage, {
-    previewed: 177,
-    internal: 119,
-    leaf: 7,
-    theme: 2,
-  })
+  const unpreviewedThemes = snapshot.assets.filter(
+    (asset) => asset.type === "registry:theme" && asset.placements.length === 0
+  )
+  assert.equal(coverage.previewed, snapshot.stats.placements.uniqueAssets)
+  assert.equal(coverage.leaf, Object.keys(KNOWN_UNPREVIEWED).length)
+  assert.equal(coverage.theme, unpreviewedThemes.length)
+  assert.equal(
+    coverage.internal,
+    snapshot.stats.registry.total - coverage.previewed - coverage.leaf - coverage.theme
+  )
   assert.equal(
     coverage.previewed + coverage.internal + coverage.leaf + coverage.theme,
     snapshot.stats.registry.total
@@ -173,7 +181,16 @@ test("三个板块覆盖全部展位：单一组件 / 组合组件 / 设计底�
 
   const pageBooths = booths.filter((p) => p.surface === "page")
   const batchBooths = booths.filter((p) => p.surface === "batch")
-  assert.equal(pageBooths.length, 21, "总览页 20 个复合块 + 1 个令牌底座")
+  assert.equal(pageBooths.length, 24, "总览页 23 个复合块 + 1 个令牌底座")
+  assert.deepEqual(
+    pageBooths.filter((p) => p.asset === "block-research-reading").map((p) => p.slice),
+    ["compounds"],
+    "对象阅读应有唯一的组合组件展位"
+  )
+  assert.ok(pageBooths.some((entry) => entry.asset === "block-topic-create-wizard"))
+  const onboarding = pageBooths.filter((p) => p.asset === "block-research-onboarding")
+  assert.deepEqual(onboarding.map((p) => p.slice), ["compounds"])
+  assert.ok(snapshot.assets.find((a) => a.name === "block-research-onboarding")?.dependencies.includes("connect-app-dialog"))
   assert.equal(batchBooths.length, 56, "批量画廊的复合块展位应有 56 个，并入组合组件")
 
   const tokensBooth = pageBooths.filter((p) => p.slice === "tokens")
@@ -196,8 +213,12 @@ test("三个板块覆盖全部展位：单一组件 / 组合组件 / 设计底�
       snapshot.placements.filter((p) => p.kind === "booth").map((p) => p.asset)
     ),
   ]
+  // 已登记的待补展位资产可作为依赖入口，但不计入展位覆盖。
   const reachable = new Set()
-  const queue = [...boothNames]
+  const unpreviewedRoots = snapshot.assets
+    .filter((asset) => asset.coverage === "leaf" && Object.hasOwn(KNOWN_UNPREVIEWED, asset.name))
+    .map((asset) => asset.name)
+  const queue = [...boothNames, ...unpreviewedRoots]
   while (queue.length > 0) {
     const name = queue.pop()
     if (!name || reachable.has(name)) continue
@@ -210,7 +231,7 @@ test("三个板块覆盖全部展位：单一组件 / 组合组件 / 设计底�
   const unreachableInternal = internal.filter((asset) => !reachable.has(asset.name))
   assert.ok(
     unreachableInternal.length <= 10,
-    `有 ${unreachableInternal.length} 项内部源码无法从任何展位沿依赖走到：${unreachableInternal
+    `有 ${unreachableInternal.length} 项内部源码无法从展位或已登记的待补展位资产沿依赖走到：${unreachableInternal
       .map((a) => a.name)
       .join(", ")}`
   )

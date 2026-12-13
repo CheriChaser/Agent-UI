@@ -248,7 +248,7 @@ export function CommandPalette({
               setUncontrolledInput(value)
               onInputChange?.(value)
             }}
-            filter={filter === null ? undefined : (filter ?? contains)}
+            {...(filter === null ? {} : { filter: filter ?? contains })}
           >
             <AriaSearchField
               aria-label={ariaLabel}
@@ -363,7 +363,11 @@ export function CommandPaletteItem({
     <AriaMenuItem
       {...props}
       data-slot="command-palette-item"
-      textValue={props.textValue ?? (typeof children === "string" ? children : undefined)}
+      {...(props.textValue !== undefined
+        ? { textValue: props.textValue }
+        : typeof children === "string"
+          ? { textValue: children }
+          : {})}
       className={cn(
         "flex w-full shrink-0 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm outline-none",
         "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",

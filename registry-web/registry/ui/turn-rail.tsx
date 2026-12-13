@@ -7,12 +7,12 @@ export interface TurnRailItem {
   /** 用户问题，预览卡第一行 */
   label: string
   /** 回答摘要，预览卡最多三行 */
-  excerpt?: string
+  excerpt?: string | undefined
 }
 
 export interface TurnRailProps {
   items: readonly TurnRailItem[]
-  activeId?: string
+  activeId?: string | undefined
   onSelect?: (id: string) => void
   className?: string
 }

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "block-topic-list-data",
+  "title": "block-topic-list-data",
+  "dependencies": [],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/blocks/agent-ui/topic-list/topic-list-data.ts",
+      "content": "/** Data contract for the topic list. A topic owns its own sessions, objects and canvas. */\nexport interface TopicSummary {\n  id: string\n  /** Topic name the researcher gave it. */\n  title: string\n  /** The core scientific question. Empty until the question card is confirmed. */\n  question?: string | null\n  sessionCount: number\n  objectCount: number\n  /** ISO timestamp of the last time this topic was opened. */\n  lastOpenedAt?: string | null\n  /** Whether the root question card has been confirmed by the researcher. */\n  questionConfirmed?: boolean\n}\n\nexport const DEFAULT_TOPICS: TopicSummary[] = [\n  {\n    id: \"t-heat\",\n    title: \"城市夜跑热暴露与睡眠恢复\",\n    question: \"晚间夜跑时段的热暴露差异，是否会推迟入睡并降低次日的睡眠恢复感？\",\n    sessionCount: 6,\n    objectCount: 4,\n    lastOpenedAt: \"2026-12-11T22:40:00+08:00\",\n    questionConfirmed: true,\n  },\n  {\n    id: \"t-shade\",\n    title: \"街道遮阴与热舒适\",\n    question: \"不同树冠覆盖率的街段，午后体感温度有何差异？\",\n    sessionCount: 11,\n    objectCount: 7,\n    lastOpenedAt: \"2026-12-11T19:05:00+08:00\",\n    questionConfirmed: true,\n  },\n  {\n    id: \"t-diary\",\n    title: \"睡眠日记的回忆偏差\",\n    question: \"即时记录与次日回忆的入睡时间有多大偏差？\",\n    sessionCount: 3,\n    objectCount: 2,\n    lastOpenedAt: \"2026-12-09T10:12:00+08:00\",\n    questionConfirmed: false,\n  },\n  {\n    id: \"t-tide\",\n    title: \"河口潮位的缺测窗口\",\n    question: null,\n    sessionCount: 1,\n    objectCount: 0,\n    lastOpenedAt: \"2026-12-08T16:30:00+08:00\",\n    questionConfirmed: false,\n  },\n]\n",
+      "type": "registry:block",
+      "target": "components/blocks/agent-ui/topic-list/topic-list-data.ts"
+    }
+  ],
+  "type": "registry:block"
+}

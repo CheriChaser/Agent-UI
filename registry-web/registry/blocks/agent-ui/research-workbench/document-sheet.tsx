@@ -50,6 +50,9 @@ export function SheetPreview({
   bytes,
   legacy,
   onOpenExternal,
+  headerMode = "none",
+  stickyRowNumbers = false,
+  onColumnInspect,
 }: {
   title: string
   text?: string
@@ -58,6 +61,12 @@ export function SheetPreview({
   /** xls 不是 zip。解不开时说明原因，并交给系统应用。 */
   legacy?: boolean
   onOpenExternal?: () => void
+  /** 仅在来源声明表头时启用。未声明时不猜测第一行的含义。 */
+  headerMode?: "first-row" | "none"
+  /** 固定原表行号，不插入数据矩阵或复制选区。 */
+  stickyRowNumbers?: boolean
+  /** 原表列索引（从 0 起，包含隐藏列）和未加工的列名；同名列仍可区分。 */
+  onColumnInspect?: (index: number, label: string) => void
 }) {
   const grids = React.useMemo(() => {
     if (text !== undefined && delimiter !== undefined) {
@@ -115,7 +124,7 @@ export function SheetPreview({
   }
 
   return (
-    <div data-slot="document-sheet" className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
+    <div data-slot="document-sheet" className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground">
       {active.warnings.map((warning) => (
         <p key={warning} className="border-b bg-muted px-3 py-2 text-xs text-muted-foreground">{warning}</p>
       ))}
@@ -129,13 +138,27 @@ export function SheetPreview({
         <div className="min-w-0 flex-1 overflow-x-auto font-mono text-xs whitespace-nowrap">{formula}</div>
         <Button type="button" variant="outline" size="sm" onClick={copySelection}>复制</Button>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto">
-        <table className="border-separate border-spacing-0 text-xs">
+      <div className={cn("min-h-0 flex-1 overflow-auto", stickyRowNumbers && "scroll-pl-14")}>
+        <table aria-label={title} className={cn("border-separate border-spacing-0 text-xs", stickyRowNumbers && "tabular-nums")}>
           <tbody>
             {active.rows.map((row, rowIndex) => {
               if (active.hiddenRows.includes(rowIndex)) return null
+              const header = headerMode === "first-row" && rowIndex === 0
+              const sticky = header || rowIndex < active.freezeRows
               return (
                 <tr key={`${active.name}-${rowIndex}`}>
+                  {stickyRowNumbers ? (
+                    <th
+                      data-slot="sheet-row-number"
+                      scope={header ? "col" : "row"}
+                      className={cn(
+                        "sticky left-0 z-10 select-none border bg-muted px-2 py-1 text-right font-mono font-normal text-muted-foreground",
+                        sticky && "top-0 z-20",
+                      )}
+                    >
+                      {header ? "行号" : rowIndex + 1}
+                    </th>
+                  ) : null}
                   {row.map((cell, colIndex) => {
                     if (active.hiddenCols.includes(colIndex) || covered.has(`${rowIndex}:${colIndex}`)) return null
                     const merge = mergeAt(active, rowIndex, colIndex)
@@ -147,7 +170,10 @@ export function SheetPreview({
                         width={active.colWidths[colIndex]}
                         rowSpan={merge?.rows}
                         colSpan={merge?.cols}
-                        sticky={rowIndex < active.freezeRows}
+                        sticky={sticky}
+                        header={header}
+                        column={colIndex}
+                        onInspect={header ? onColumnInspect : undefined}
                         selected={selectedCell}
                         onClick={(event) => {
                           if (event.shiftKey) setFocus({ row: rowIndex, col: colIndex })
@@ -210,6 +236,9 @@ function SheetTd({
   rowSpan,
   colSpan,
   sticky,
+  header,
+  column,
+  onInspect,
   selected,
   onClick,
 }: {
@@ -218,11 +247,16 @@ function SheetTd({
   rowSpan: number | undefined
   colSpan: number | undefined
   sticky: boolean
+  header: boolean
+  column: number
+  onInspect: ((index: number, label: string) => void) | undefined
   selected: boolean
   onClick: (event: React.MouseEvent<HTMLTableCellElement>) => void
 }) {
+  const Cell = header ? "th" : "td"
   return (
-    <td
+    <Cell
+      scope={header ? "col" : undefined}
       rowSpan={rowSpan}
       colSpan={colSpan}
       onClick={onClick}
@@ -233,6 +267,7 @@ function SheetTd({
       }}
       className={cn(
         "max-w-64 cursor-pointer border border-border px-2 py-1 align-top whitespace-nowrap",
+        header && "overflow-hidden text-left font-medium text-ellipsis",
         cell.bold && "font-semibold",
         cell.align === "right" && "text-right tabular-nums",
         cell.align === "center" && "text-center",
@@ -240,7 +275,21 @@ function SheetTd({
         selected && "outline outline-2 outline-primary",
       )}
     >
-      {cell.text}
-    </td>
+      {onInspect ? (
+        <button
+          type="button"
+          data-slot="sheet-column-inspect"
+          aria-label={`查看第 ${column + 1} 列说明${cell.text ? `：${cell.text}` : ""}`}
+          title={cell.text}
+          onClick={(event) => {
+            event.stopPropagation()
+            onInspect(column, cell.text)
+          }}
+          className="block max-w-full cursor-pointer truncate rounded-sm text-left underline decoration-muted-foreground/60 decoration-dotted underline-offset-2 outline-none hover:decoration-current focus-visible:inset-ring-2 focus-visible:inset-ring-ring"
+        >
+          {cell.text || `第 ${column + 1} 列`}
+        </button>
+      ) : cell.text}
+    </Cell>
   )
 }
