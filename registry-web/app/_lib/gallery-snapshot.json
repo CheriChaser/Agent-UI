@@ -13,24 +13,24 @@
       }
     },
     "placements": {
-      "total": 179,
-      "uniqueAssets": 178,
+      "total": 180,
+      "uniqueAssets": 179,
       "bySurface": {
         "batch": 72,
-        "page": 107
+        "page": 108
       }
     },
     "coverage": {
-      "previewed": 178,
-      "internal": 124,
+      "previewed": 179,
+      "internal": 123,
       "leaf": 9,
       "theme": 8
     }
   },
   "coverageByType": {
     "registry:block": {
-      "previewed": 76,
-      "internal": 80,
+      "previewed": 77,
+      "internal": 79,
       "leaf": 6,
       "theme": 0
     },
@@ -83,6 +83,7 @@
         "block-tex-visual",
         "block-paper-detail-drawer",
         "block-agent-workspace",
+        "block-research-onboarding",
         "block-research-workbench",
         "block-topic-create-wizard",
         "block-composer-takeovers",
@@ -1245,7 +1246,6 @@
         "slider",
         "switch",
         "todo-strip",
-        "use-motion-config",
         "utils"
       ]
     },
@@ -2530,12 +2530,18 @@
       "description": "",
       "path": "registry/blocks/agent-ui/research-workbench/research-onboarding.tsx",
       "pathExists": true,
-      "coverage": "internal",
-      "placements": [],
+      "coverage": "previewed",
+      "placements": [
+        "block-research-onboarding"
+      ],
       "dependencies": [
         "block-research-types",
         "button",
+        "connect-app-dialog",
         "empty",
+        "skeleton",
+        "textarea",
+        "use-motion-config",
         "utils"
       ]
     },
@@ -5625,7 +5631,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 346
+      "line": 347
     },
     {
       "id": "block-settings-modal",
@@ -5634,7 +5640,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 364
+      "line": 365
     },
     {
       "id": "block-upload-documents",
@@ -5643,7 +5649,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 380
+      "line": 381
     },
     {
       "id": "block-sign-in-showcase",
@@ -5652,7 +5658,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 396
+      "line": 397
     },
     {
       "id": "block-kpi-row",
@@ -5661,7 +5667,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 591
+      "line": 592
     },
     {
       "id": "block-investigation-panel",
@@ -5670,7 +5676,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 614
+      "line": 615
     },
     {
       "id": "block-research-question-canvas",
@@ -5679,7 +5685,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 630
+      "line": 631
     },
     {
       "id": "block-research-agent-hub",
@@ -5688,7 +5694,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 648
+      "line": 649
     },
     {
       "id": "block-auth-card",
@@ -5697,7 +5703,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 654
+      "line": 655
     },
     {
       "id": "block-tex-visual",
@@ -5706,7 +5712,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 676
+      "line": 677
     },
     {
       "id": "block-paper-detail-drawer",
@@ -5715,7 +5721,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 699
+      "line": 700
     },
     {
       "id": "block-agent-workspace",
@@ -5724,7 +5730,16 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 725
+      "line": 726
+    },
+    {
+      "id": "block-research-onboarding",
+      "asset": "block-research-onboarding",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 757
     },
     {
       "id": "block-research-workbench",
@@ -5733,7 +5748,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 756
+      "line": 773
     },
     {
       "id": "block-topic-create-wizard",
@@ -5742,7 +5757,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 775
+      "line": 792
     },
     {
       "id": "block-composer-takeovers",
@@ -5751,7 +5766,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 792
+      "line": 809
     },
     {
       "id": "block-agent-chat-thread",
@@ -5760,7 +5775,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 809
+      "line": 826
     },
     {
       "id": "block-composer-panel",
@@ -5769,7 +5784,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 833
+      "line": 850
     },
     {
       "id": "block-ai-profile",
@@ -5778,7 +5793,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 861
+      "line": 878
     },
     {
       "id": "block-agent-creator",
@@ -5787,7 +5802,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 882
+      "line": 899
     },
     {
       "id": "block-agent-limits-card",
@@ -5796,7 +5811,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 901
+      "line": 918
     },
     {
       "id": "block-agent-progress",
@@ -5805,7 +5820,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 926
+      "line": 943
     },
     {
       "id": "single-canvas-question-node",

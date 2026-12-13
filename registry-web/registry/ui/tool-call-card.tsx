@@ -706,15 +706,12 @@ export function ToolCallCard({
       : presentationIcon(resolved)
 
   const rowLabel = resolved === "generic" ? humanizeToolName(toolName) : ROW_LABEL[resolved]
-  const summary =
-    filePath ||
-    searchQuery ||
-    webQuery ||
-    command ||
-    questions?.[0]?.prompt ||
-    title ||
-    literatureNote ||
-    (typeof output === "string" ? output : "")
+  const readableTitle = title?.trim()
+  const detail = [filePath, searchQuery, webQuery]
+    .filter((value): value is string => Boolean(value?.trim()) && value?.trim() !== readableTitle)
+  const summary = readableTitle || detail[0] || command || questions?.[0]?.prompt ||
+    literatureNote || (typeof output === "string" ? output : "")
+  const secondary = [...new Set(detail.filter(value => value !== summary))].join(" · ")
   const summaryIsPath = Boolean(filePath) && summary === filePath
 
   return (
@@ -784,13 +781,15 @@ export function ToolCallCard({
             <>
               <span aria-hidden className="size-0.5 shrink-0 rounded-full bg-current" />
               <span
+                title={[summary, secondary].filter(Boolean).join(" · ")}
                 className={cn(
-                  "min-w-0 flex-1 truncate",
+                  "flex min-w-0 flex-1 items-center gap-1.5",
                   summaryIsPath && "underline decoration-dotted underline-offset-4",
                   isRunning && "fx-thinking-shimmer motion-reduce:animate-none"
                 )}
               >
-                {summary}
+                <span data-slot="tool-call-summary" className="min-w-0 truncate">{summary}</span>
+                {secondary ? <span data-slot="tool-call-detail" className="min-w-0 max-w-1/2 truncate font-mono text-muted-foreground">{secondary}</span> : null}
               </span>
             </>
           ) : (
