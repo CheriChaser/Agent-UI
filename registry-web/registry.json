@@ -1376,6 +1376,23 @@
       ]
     },
     {
+      "name": "anchor-badge",
+      "type": "registry:ui",
+      "title": "anchor-badge",
+      "dependencies": [
+        "class-variance-authority"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/anchor-badge.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "approval-panel",
       "type": "registry:ui",
       "title": "approval-panel",

@@ -90,6 +90,7 @@ import {
   AttachmentTitle,
 } from "@/registry/ui/attachment"
 import { Avatar, AvatarFallback } from "@/registry/ui/avatar"
+import { AnchorBadge } from "@/registry/ui/anchor-badge"
 import { Badge } from "@/registry/ui/badge"
 import { Bubble, BubbleContent } from "@/registry/ui/bubble"
 import { BranchedMenu, DEFAULT_ITEMS } from "@/registry/ui/branched-menu"
@@ -2409,6 +2410,50 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
           待审批
         </Badge>
         <Badge variant="destructive">拦截</Badge>
+      </div>
+    ),
+  },
+  {
+    id: "single-anchor-badge",
+    title: "锚点角标",
+    registryName: "anchor-badge",
+    category: "feedback-display",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/anchor-badge.tsx",
+    description: "贴在头像或图标角落的未读计数、短标签与状态圆点。",
+    keywords: "badge anchor notification dot count heroui 角标 未读 通知 状态点",
+    usageSnippet: `import { AnchorBadge } from "@/components/ui/anchor-badge"
+
+<AnchorBadge.Anchor>
+  <Avatar>
+    <AvatarFallback>林</AvatarFallback>
+  </Avatar>
+  <AnchorBadge color="danger" size="sm">5</AnchorBadge>
+</AnchorBadge.Anchor>`,
+    render: () => (
+      <div className="flex items-center justify-center gap-5">
+        <AnchorBadge.Anchor>
+          <Avatar>
+            <AvatarFallback>林</AvatarFallback>
+          </Avatar>
+          <AnchorBadge color="danger" size="sm">
+            5
+          </AnchorBadge>
+        </AnchorBadge.Anchor>
+        <AnchorBadge.Anchor>
+          <Avatar>
+            <AvatarFallback>周</AvatarFallback>
+          </Avatar>
+          <AnchorBadge color="accent" size="sm" variant="soft">
+            新
+          </AnchorBadge>
+        </AnchorBadge.Anchor>
+        <AnchorBadge.Anchor>
+          <Avatar>
+            <AvatarFallback>陈</AvatarFallback>
+          </Avatar>
+          <AnchorBadge color="success" placement="bottom-right" size="sm" />
+        </AnchorBadge.Anchor>
       </div>
     ),
   },
