@@ -60,14 +60,21 @@ function MetricSkeletonStage() {
   )
 }
 
-function DataEmptyStateStage() {
+function DataEmptyStateStage({
+  variant = "dashed",
+  size = "sm",
+}: {
+  variant?: "dashed" | "solid" | "plain"
+  size?: "sm" | "md"
+}) {
   const [rows, setRows] = React.useState<string[]>([])
 
   if (rows.length === 0) {
     return (
       <div className="w-full max-w-[260px]">
         <DataEmptyState
-          size="sm"
+          variant={variant}
+          size={size}
           icon={<DatabaseIcon />}
           title="还没有用量记录"
           description="接入一个供应商后，这里会显示最近 30 天的账本。"
@@ -235,6 +242,24 @@ import { DataEmptyState } from "@/components/ui/data-empty-state"
   actions={<Button size="xs">接入</Button>}
 />`,
     render: () => <DataEmptyStateStage />,
+    variants: [
+      { id: "dashed", label: "dashed", render: () => <DataEmptyStateStage /> },
+      {
+        id: "solid",
+        label: "solid",
+        render: () => <DataEmptyStateStage variant="solid" />,
+      },
+      {
+        id: "plain",
+        label: "plain",
+        render: () => <DataEmptyStateStage variant="plain" />,
+      },
+      {
+        id: "md",
+        label: "md",
+        render: () => <DataEmptyStateStage size="md" />,
+      },
+    ],
   },
   {
     id: "single-inline-error",

@@ -83,6 +83,11 @@ export function SingleComponentCard({
   onInspect: (item: SingleComponentItem) => void
 }) {
   const [copied, setCopied] = React.useState(false)
+  const [variantIndex, setVariantIndex] = React.useState(0)
+  const previews = item.variants ?? []
+  const variantCount = previews.length
+  const activeVariant =
+    variantCount > 1 ? previews[variantIndex % variantCount] : undefined
 
   function handleQuickCopy(e: React.MouseEvent) {
     e.stopPropagation()
@@ -93,44 +98,69 @@ export function SingleComponentCard({
     })
   }
 
+  function cycleVariant(event: React.MouseEvent) {
+    event.stopPropagation()
+    setVariantIndex((current) => (current + 1) % variantCount)
+  }
+
   return (
     <article
       data-slot="single-component-card"
       className="group relative flex flex-col justify-between rounded-3xl border border-border/75 bg-card p-6 text-card-foreground shadow-2xs transition-all duration-200 hover:border-border hover:shadow-sm"
     >
-      {/* 右上角悬停浮现快捷操作：复制安装命令 / 打开源码抽屉 */}
-      <div className="absolute top-3.5 right-3.5 z-20 flex items-center gap-1 opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100">
-        <Button
-          variant="outline"
-          size="icon-xs"
-          className="bg-background/90 backdrop-blur-xs"
-          aria-label={`复制 ${item.registryName} 安装命令`}
-          title={`复制安装命令: add ${item.registryName}`}
-          onClick={handleQuickCopy}
-        >
-          {copied ? (
-            <CheckIcon className="text-success" />
-          ) : (
-            <TerminalIcon />
-          )}
-        </Button>
-        <Button
-          variant="outline"
-          size="icon-xs"
-          className="bg-background/90 backdrop-blur-xs"
-          aria-label={`查看 ${item.title} 调用代码`}
-          title="查看源码路径与调用示例"
-          onClick={() => onInspect(item)}
-        >
-          <Code2Icon />
-        </Button>
+      {/* 右上角：大图变体常驻切换；复制命令和源码仍在悬停时出现在它左侧 */}
+      <div className="absolute top-3.5 right-3.5 z-20">
+        <div className="pointer-events-none absolute top-0 right-full mr-1 flex items-center gap-1 opacity-0 transition-opacity duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-xs"
+            className="bg-background/90 backdrop-blur-xs"
+            aria-label={`复制 ${item.registryName} 安装命令`}
+            title={`复制安装命令: add ${item.registryName}`}
+            onClick={handleQuickCopy}
+          >
+            {copied ? (
+              <CheckIcon className="text-success" />
+            ) : (
+              <TerminalIcon />
+            )}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-xs"
+            className="bg-background/90 backdrop-blur-xs"
+            aria-label={`查看 ${item.title} 调用代码`}
+            title="查看源码路径与调用示例"
+            onClick={() => onInspect(item)}
+          >
+            <Code2Icon />
+          </Button>
+        </div>
+        {activeVariant ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            className="max-w-32"
+            title={`下一变体。当前 ${activeVariant.label}`}
+            aria-label={`切换 ${item.title} 的变体，当前 ${activeVariant.label}`}
+            onClick={cycleVariant}
+          >
+            <span className="truncate font-mono">{activeVariant.label}</span>
+          </Button>
+        ) : null}
       </div>
 
       {/* 上部：独立留白微舞台（无套娃灰底，transform-gpu 封闭局部定位，组件可直接交互） */}
       <div className="relative flex min-h-[196px] w-full flex-1 transform-gpu items-center justify-center overflow-hidden px-1 py-3">
-        <ComponentErrorBoundary name={item.id}>
+        <ComponentErrorBoundary
+          key={activeVariant?.id ?? "default"}
+          name={item.id}
+        >
           <div className="flex w-full items-center justify-center">
-            {item.render()}
+            {activeVariant ? activeVariant.render() : item.render()}
           </div>
         </ComponentErrorBoundary>
       </div>

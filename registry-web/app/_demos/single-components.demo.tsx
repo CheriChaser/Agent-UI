@@ -78,14 +78,19 @@ import {
   ToolCallCard,
   type ToolCallStatus,
 } from "@/registry/ui/tool-call-card"
-import { CitationBadge } from "@/registry/ui/citation-badge"
+import {
+  AttachmentPreviewFrame,
+  CarouselFrame,
+  CitationHoverFrame,
+  FileTreeFrame,
+  ScrollFrame,
+} from "@/app/_demos/studio-ports.demo"
 import { TurnDeliverableCard } from "@/registry/ui/deliverable-card"
 import { Alert, AlertDescription, AlertTitle } from "@/registry/ui/alert"
 import {
   Attachment,
   AttachmentContent,
   AttachmentDescription,
-  AttachmentGroup,
   AttachmentMedia,
   AttachmentTitle,
 } from "@/registry/ui/attachment"
@@ -94,7 +99,6 @@ import { AnchorBadge } from "@/registry/ui/anchor-badge"
 import { Badge } from "@/registry/ui/badge"
 import { Bubble, BubbleContent } from "@/registry/ui/bubble"
 import { BranchedMenu, DEFAULT_ITEMS } from "@/registry/ui/branched-menu"
-import { Carousel, CarouselItem } from "@/registry/ui/carousel"
 import { FileUpload } from "@/registry/ui/file-upload"
 import { SocialButton } from "@/registry/ui/social-button"
 import { Button } from "@/registry/ui/button"
@@ -201,7 +205,6 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/registry/ui/resizable"
-import { ScrollArea } from "@/registry/ui/scroll-area"
 import {
   Select,
   SelectContent,
@@ -246,7 +249,63 @@ import type { SingleComponentItem } from "./types"
  * 内部有状态微舞台组件（让一行 4 列的每张小卡片都可直接点击交互！）
  * ============================================================================ */
 
-function AlertToastMicro() {
+function AttachmentFrame({
+  state = "done",
+  size = "default",
+  orientation = "horizontal",
+}: {
+  state?: "idle" | "uploading" | "processing" | "error" | "done"
+  size?: "default" | "sm" | "xs"
+  orientation?: "horizontal" | "vertical"
+}) {
+  return (
+    <Attachment state={state} size={size} orientation={orientation}>
+      <AttachmentMedia>
+        <FileSpreadsheetIcon />
+      </AttachmentMedia>
+      <AttachmentContent>
+        <AttachmentTitle>retention-q4.csv</AttachmentTitle>
+        <AttachmentDescription>128 KB · 数据表</AttachmentDescription>
+      </AttachmentContent>
+    </Attachment>
+  )
+}
+
+function CodeBlockFrame({
+  tone = "default",
+  size = "default",
+}: {
+  tone?: "default" | "destructive"
+  size?: "default" | "sm"
+}) {
+  return (
+    <CodeBlock
+      variant={tone}
+      size={size}
+      className="w-full max-w-[265px] text-[11px]"
+    >
+      <CodeBlockHeader className="px-2.5 py-1.5">
+        <CodeBlockTitle className="text-[11px]">
+          <FileCode2Icon className="size-3.5" />
+          tokens.css
+        </CodeBlockTitle>
+        <CodeBlockActions>
+          <CodeBlockCopyButton value="--glow: oklch(0.585 0.233 277);" />
+        </CodeBlockActions>
+      </CodeBlockHeader>
+      <CodeBlockContent lineNumbers startLine={8}>
+        <CodeBlockLine variant="removed">- color: #7c3aed;</CodeBlockLine>
+        <CodeBlockLine variant="added">+ color: var(--glow);</CodeBlockLine>
+      </CodeBlockContent>
+    </CodeBlock>
+  )
+}
+
+function AlertToastMicro({
+  tone = "default",
+}: {
+  tone?: "default" | "destructive"
+}) {
   const [dismissed, setDismissed] = React.useState(false)
   if (dismissed) {
     return (
@@ -260,7 +319,10 @@ function AlertToastMicro() {
     )
   }
   return (
-    <Alert className="relative flex w-full max-w-[270px] items-start gap-3 rounded-2xl border bg-background px-4 py-3 shadow-xs">
+    <Alert
+      variant={tone}
+      className="relative flex w-full max-w-[270px] items-start gap-3 rounded-2xl px-4 py-3 shadow-xs"
+    >
       <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
         <CheckCircle2Icon className="size-4" />
       </div>
@@ -819,7 +881,13 @@ const TABLE_ROWS = [
   { id: "n3", name: "海岸零售", owner: "Quinn", seats: "6" },
 ]
 
-const MARKDOWN_SAMPLE = `# 阅读笔记
+const MARKDOWN_SAMPLE = `前缘半径从 0.5 mm 增到 2.0 mm，驻点热流下降 ==41%==。
+
+# 阅读笔记
+
+> 旧的尖前缘结论在激波脱体之后不再引用。
+
+- ~~0.5 mm 尖前缘~~ 改为 <u>2.0 mm</u>，注记 <small>仅对应该工况</small>
 
 密度满足 $E=mc^2$。单独成段的积分：
 
@@ -842,9 +910,19 @@ print("$$")
 \`\`\`
 `
 
-function MarkdownViewMicro() {
+function MarkdownViewMicro({
+  mode = "preview",
+  dropCap = false,
+}: {
+  mode?: "preview" | "visual" | "source"
+  dropCap?: boolean
+}) {
   const [source, setSource] = React.useState(MARKDOWN_SAMPLE)
-  return <MarkdownView source={source} onChange={setSource} sourceToggle />
+  return (
+    <div className="max-h-80 w-full overflow-auto">
+      <MarkdownView source={source} onChange={setSource} mode={mode} dropCap={dropCap} />
+    </div>
+  )
 }
 
 const PEOPLE = [
@@ -1025,15 +1103,24 @@ const STEP_ITEMS: StepItem[] = [
   { title: "等待", content: "这里是说明。" },
 ]
 
-function StepsStage() {
+function StepsFrame({
+  variant = "filled",
+  type = "default",
+  orientation = "horizontal",
+}: {
+  variant?: "filled" | "outlined"
+  type?: "default" | "dot"
+  orientation?: "horizontal" | "vertical"
+}) {
   return (
-    <div className="@container/main flex w-full flex-col gap-4">
-      <Steps type="dot" current={1} items={STEP_ITEMS} />
-      <Steps type="dot" variant="outlined" current={1} items={STEP_ITEMS} />
-      <div className="grid gap-6 border-t pt-4 @xl/main:grid-cols-2">
-        <Steps type="dot" orientation="vertical" current={1} items={STEP_ITEMS} />
-        <Steps type="dot" variant="outlined" orientation="vertical" current={1} items={STEP_ITEMS} />
-      </div>
+    <div className="w-full max-w-[260px]">
+      <Steps
+        type={type}
+        variant={variant}
+        orientation={orientation}
+        current={1}
+        items={STEP_ITEMS}
+      />
     </div>
   )
 }
@@ -1101,6 +1188,51 @@ function TokenInputMicro() {
   )
 }
 
+function DitherFrame({
+  mode,
+  effect,
+}: {
+  mode: "bayer" | "bayer4" | "bayer2" | "halftone" | "lines" | "crosshatch" | "noise" | "none"
+  effect: "erase" | "reveal" | "ripple"
+}) {
+  return (
+    <div className="h-40 w-full overflow-hidden rounded-xl">
+      <Dither
+        waveToken="--glow"
+        backgroundToken="--muted"
+        ditherMode={mode}
+        colorNum={4}
+        pixelSize={2}
+        waveSpeed={0.05}
+        waveFrequency={3}
+        waveAmplitude={0.3}
+        mouseEffect={effect}
+        mouseRadius={0.3}
+      />
+    </div>
+  )
+}
+
+function StarBorderFrame({
+  hover = "lap",
+  direction = "clockwise",
+}: {
+  hover?: "lap" | "brighten" | "reveal" | "none"
+  direction?: "clockwise" | "counterclockwise"
+}) {
+  return (
+    <StarBorder
+      hover={hover}
+      direction={direction}
+      thickness={1.5}
+      glow={0.8}
+      className="rounded-xl bg-card px-4 py-2 text-sm"
+    >
+      星光沿边框巡航
+    </StarBorder>
+  )
+}
+
 export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
   ...LITERATURE_CITATION_ITEMS,
   ...RESEARCH_CANVAS_SINGLE_ITEMS,
@@ -1111,43 +1243,12 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/citation-badge.tsx",
-    description: "内联原文页码与四态核验角标（已核实 / 版次更新 / 仅摘要 / 待核实），点击浮层预览原文摘录并跳转详情栏。",
+    description: "角标是正文引用，篇名是论文题录。两张悬浮卡同一套版式：出处、摘录或摘要、复制引用。",
     keywords: "citation badge provenance anchor quote 引文 角标 证据 出处 核验",
     usageSnippet: `import { CitationBadge } from "@/components/ui/citation-badge"
 
 <CitationBadge citation={anchor} onOpenDetail={openDetail} />`,
-    render: () => (
-      <div className="flex flex-wrap items-center gap-2 text-xs leading-relaxed">
-        <span>热流下降 41%</span>
-        <CitationBadge
-          citation={{
-            id: "demo-c1",
-            index: 1,
-            paperTitle: "Waverider leading-edge heating and L/D trade-off",
-            authorsYear: "Anderson et al., 2024",
-            page: 4,
-            quote:
-              "Increasing leading-edge radius from 0.5 mm to 2.0 mm reduces peak stagnation heat flux by 41%.",
-            state: "verified",
-            parseEngine: "mineru",
-            precision: "block",
-          }}
-        />
-        <span>发汗冷却预算</span>
-        <CitationBadge
-          citation={{
-            id: "demo-c2",
-            index: 2,
-            paperTitle: "Active transpiration cooling on blunted intakes",
-            authorsYear: "Santos et al., 2025",
-            quote: "Abstract only: Full-text table required.",
-            state: "abstract_only",
-            parseEngine: "abstract",
-            precision: "text-only",
-          }}
-        />
-      </div>
-    ),
+    render: () => <CitationHoverFrame />,
   },
   {
     id: "single-deliverable-card",
@@ -1202,7 +1303,7 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "form-glue",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/steps.tsx",
-    description: "圆点连成一条。实心和描边、横排和竖排都可以点。",
+    description: "圆点连成一条。右上角按钮在实心、描边、圆点和竖排之间切换。",
     keywords: "steps dot outlined antd 步骤 圆点",
     usageSnippet: `import { Steps } from "@/components/ui/steps"
 
@@ -1216,7 +1317,25 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     { title: "等待", content: "这里是说明。" },
   ]}
 />`,
-    render: () => <StepsStage />,
+    render: () => <StepsFrame />,
+    variants: [
+      { id: "filled", label: "filled", render: () => <StepsFrame /> },
+      {
+        id: "outlined",
+        label: "outlined",
+        render: () => <StepsFrame variant="outlined" />,
+      },
+      {
+        id: "dot",
+        label: "dot",
+        render: () => <StepsFrame type="dot" />,
+      },
+      {
+        id: "vertical",
+        label: "vertical",
+        render: () => <StepsFrame orientation="vertical" />,
+      },
+    ],
   },
   {
     id: "single-stepper",
@@ -1364,18 +1483,53 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     render: () => <TreeViewMicro />,
   },
   {
+    id: "single-file-tree",
+    title: "文件树",
+    registryName: "file-tree",
+    category: "nav-overlay",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/file-tree.tsx",
+    description: "右上角在改动清单和吸顶目录之间切换。改动可以暂存，目录可以右键。",
+    keywords: "file tree git changes sticky context 文件树 暂存 吸顶 右键",
+    usageSnippet: `import { FileTree, FileTreeFolder, FileTreeFile } from "@/components/ui/file-tree"
+
+<FileTree stickyFolders aria-label="工作区">
+  <FileTreeFolder id="papers" name="papers">
+    <FileTreeFile id="waverider" name="waverider.md" />
+  </FileTreeFolder>
+</FileTree>`,
+    render: () => <FileTreeFrame mode="changes" />,
+    variants: [
+      { id: "changes", label: "改动", render: () => <FileTreeFrame mode="changes" /> },
+      { id: "sticky", label: "吸顶", render: () => <FileTreeFrame mode="sticky" /> },
+    ],
+  },
+  {
     id: "single-markdown-view",
     title: "Markdown 渲染",
     registryName: "markdown-view",
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/markdown-view.tsx",
-    description: "预览、可视化和源码三种界面。点一块就能改，改动写回同一段 Markdown。",
+    description: "预览带首字下沉、高亮和引用。右上角按钮换到可视化或源码。",
     keywords: "markdown katex gfm math citation visual editor 公式 渲染 可视化 源码",
     usageSnippet: `import { MarkdownView } from "@/components/ui/markdown-view"
 
 <MarkdownView source={markdown} onChange={setMarkdown} sourceToggle />`,
     render: () => <MarkdownViewMicro />,
+    variants: [
+      { id: "preview", label: "preview", render: () => <MarkdownViewMicro dropCap /> },
+      {
+        id: "visual",
+        label: "visual",
+        render: () => <MarkdownViewMicro mode="visual" />,
+      },
+      {
+        id: "source",
+        label: "source",
+        render: () => <MarkdownViewMicro mode="source" />,
+      },
+    ],
   },
   {
     id: "single-theme-panel",
@@ -1432,6 +1586,14 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
 
 <ConnectAppDialog appName="Ledger" />`,
     render: () => <ConnectAppDialog />,
+    variants: [
+      { id: "default", label: "default", render: () => <ConnectAppDialog /> },
+      {
+        id: "embedded",
+        label: "embedded",
+        render: () => <ConnectAppDialog variant="embedded" />,
+      },
+    ],
   },
   {
     id: "single-memory-index",
@@ -1741,7 +1903,7 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "feedback-display",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/carousel.tsx",
-    description: "基于 CSS scroll-snap 的画廊轮播，触屏/键盘/RTL 全支持。",
+    description: "右上角按钮在多图、竖排、露边、缩略图、图注、进度和缩放之间切换。",
     keywords: "carousel slider scroll snap gallery 轮播 画廊",
     usageSnippet: `import { Carousel, CarouselItem } from "@/components/ui/carousel"
 
@@ -1749,18 +1911,16 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
   <CarouselItem>卡片一</CarouselItem>
   <CarouselItem>卡片二</CarouselItem>
 </Carousel>`,
-    render: () => (
-      <Carousel aria-label="项目图集" className="w-full max-w-[300px]">
-        {["需求梳理", "Token 改造", "无障碍验收"].map((label, i) => (
-          <CarouselItem key={label}>
-            <div className="rounded-lg border bg-card p-6">
-              <div className="text-xs text-muted-foreground">0{i + 1} / 03</div>
-              <div className="mt-2 text-sm font-medium">{label}</div>
-            </div>
-          </CarouselItem>
-        ))}
-      </Carousel>
-    ),
+    render: () => <CarouselFrame mode="multi" />,
+    variants: [
+      { id: "multi", label: "多图", render: () => <CarouselFrame mode="multi" /> },
+      { id: "vertical", label: "竖排", render: () => <CarouselFrame mode="vertical" /> },
+      { id: "peek", label: "露边", render: () => <CarouselFrame mode="peek" /> },
+      { id: "thumbs", label: "缩略图", render: () => <CarouselFrame mode="thumbs" /> },
+      { id: "caption", label: "图注", render: () => <CarouselFrame mode="caption" /> },
+      { id: "progress", label: "进度", render: () => <CarouselFrame mode="progress" /> },
+      { id: "scale", label: "缩放", render: () => <CarouselFrame mode="scale" /> },
+    ],
   },
   /* --------------------------------------------------------------------------
    * A. 智能体与动效核心（排在最前，一眼看见智能体特色原语与参考图高频组件）
@@ -1796,6 +1956,14 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
   <AlertDescription>服务已上线。</AlertDescription>
 </Alert>`,
     render: () => <AlertToastMicro />,
+    variants: [
+      { id: "default", label: "default", render: () => <AlertToastMicro /> },
+      {
+        id: "destructive",
+        label: "destructive",
+        render: () => <AlertToastMicro tone="destructive" />,
+      },
+    ],
   },
   {
     id: "single-input-group",
@@ -1955,23 +2123,16 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     description: "原生支持行号计数、一键复制及新增/删除行差异高亮。",
     keywords: "code-block diff copy syntax 代码块 差异 终端",
     usageSnippet: `import { CodeBlock, CodeBlockHeader, CodeBlockTitle, CodeBlockContent, CodeBlockLine } from "@/components/ui/code-block"`,
-    render: () => (
-      <CodeBlock size="sm" className="w-full max-w-[265px] text-[11px]">
-        <CodeBlockHeader className="px-2.5 py-1.5">
-          <CodeBlockTitle className="text-[11px]">
-            <FileCode2Icon className="size-3.5" />
-            tokens.css
-          </CodeBlockTitle>
-          <CodeBlockActions>
-            <CodeBlockCopyButton value="--glow: oklch(0.585 0.233 277);" />
-          </CodeBlockActions>
-        </CodeBlockHeader>
-        <CodeBlockContent lineNumbers startLine={8}>
-          <CodeBlockLine variant="removed">- color: #7c3aed;</CodeBlockLine>
-          <CodeBlockLine variant="added">+ color: var(--glow);</CodeBlockLine>
-        </CodeBlockContent>
-      </CodeBlock>
-    ),
+    render: () => <CodeBlockFrame />,
+    variants: [
+      { id: "default", label: "default", render: () => <CodeBlockFrame /> },
+      {
+        id: "destructive",
+        label: "destructive",
+        render: () => <CodeBlockFrame tone="destructive" />,
+      },
+      { id: "sm", label: "sm", render: () => <CodeBlockFrame size="sm" /> },
+    ],
   },
   {
     id: "single-attachment",
@@ -1980,31 +2141,30 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "official-v4",
     sourcePath: "registry-web/registry/ui/attachment.tsx",
-    description: "输入框或消息流中展示上传的文档、表格与体积元信息。",
+    description: "附件芯片的状态和尺寸。预览变体悬停后展开页脊、题录和版本。",
     keywords: "attachment file upload chip 附件 文件 多模态",
     usageSnippet: `import { Attachment, AttachmentMedia, AttachmentContent, AttachmentTitle } from "@/components/ui/attachment"`,
-    render: () => (
-      <AttachmentGroup className="flex-col items-stretch gap-2">
-        <Attachment size="xs">
-          <AttachmentMedia>
-            <FileSpreadsheetIcon />
-          </AttachmentMedia>
-          <AttachmentContent>
-            <AttachmentTitle>retention-q4.csv</AttachmentTitle>
-            <AttachmentDescription>128 KB · 数据表</AttachmentDescription>
-          </AttachmentContent>
-        </Attachment>
-        <Attachment size="xs">
-          <AttachmentMedia>
-            <FileCode2Icon />
-          </AttachmentMedia>
-          <AttachmentContent>
-            <AttachmentTitle>schema.prisma</AttachmentTitle>
-            <AttachmentDescription>14 KB · 模型定义</AttachmentDescription>
-          </AttachmentContent>
-        </Attachment>
-      </AttachmentGroup>
-    ),
+    render: () => <AttachmentFrame />,
+    variants: [
+      { id: "done", label: "done", render: () => <AttachmentFrame /> },
+      {
+        id: "uploading",
+        label: "uploading",
+        render: () => <AttachmentFrame state="uploading" />,
+      },
+      {
+        id: "error",
+        label: "error",
+        render: () => <AttachmentFrame state="error" />,
+      },
+      {
+        id: "vertical",
+        label: "vertical",
+        render: () => <AttachmentFrame orientation="vertical" />,
+      },
+      { id: "xs", label: "xs", render: () => <AttachmentFrame size="xs" /> },
+      { id: "preview", label: "预览", render: () => <AttachmentPreviewFrame /> },
+    ],
   },
   {
     id: "single-marker",
@@ -2046,27 +2206,31 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "motion",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/motion/backgrounds/dither.tsx",
-    description: "用主题色铺一层抖动波纹。移入会擦开，减弱动效时停住。",
+    description: "用主题色铺一层抖动波纹。右上角按钮换网点和指针效果，移入会擦开。",
     keywords: "dither wave webgl glow 抖动 波纹 背景",
     usageSnippet: `import { Dither } from "@/components/motion/backgrounds/dither"
 
 <Dither waveToken="--glow" backgroundToken="--muted" mouseRadius={0.3} />`,
-    render: () => (
-      <div className="h-40 w-full overflow-hidden rounded-xl">
-        <Dither
-          waveToken="--glow"
-          backgroundToken="--muted"
-          ditherMode="bayer"
-          colorNum={4}
-          pixelSize={2}
-          waveSpeed={0.05}
-          waveFrequency={3}
-          waveAmplitude={0.3}
-          mouseEffect="erase"
-          mouseRadius={0.3}
-        />
-      </div>
-    ),
+    render: () => <DitherFrame mode="bayer" effect="erase" />,
+    variants: [
+      ...(["bayer", "bayer4", "bayer2", "halftone", "lines", "crosshatch", "noise", "none"] as const).map(
+        (mode) => ({
+          id: mode,
+          label: mode === "bayer" ? "bayer · 默认" : mode,
+          render: () => <DitherFrame mode={mode} effect="erase" />,
+        })
+      ),
+      {
+        id: "reveal",
+        label: "reveal",
+        render: () => <DitherFrame mode="bayer" effect="reveal" />,
+      },
+      {
+        id: "ripple",
+        label: "ripple",
+        render: () => <DitherFrame mode="bayer" effect="ripple" />,
+      },
+    ],
   },
   {
     id: "single-fx-star-border",
@@ -2080,11 +2244,30 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     usageSnippet: `import { StarBorder } from "@/components/motion/surfaces/star-border"
 
 <StarBorder className="rounded-xl bg-card px-4 py-2">上传中</StarBorder>`,
-    render: () => (
-      <StarBorder thickness={1.5} glow={0.8} className="rounded-xl bg-card px-4 py-2 text-sm">
-        星光沿边框巡航
-      </StarBorder>
-    ),
+    render: () => <StarBorderFrame />,
+    variants: [
+      { id: "lap", label: "lap", render: () => <StarBorderFrame /> },
+      {
+        id: "brighten",
+        label: "brighten",
+        render: () => <StarBorderFrame hover="brighten" />,
+      },
+      {
+        id: "reveal",
+        label: "reveal",
+        render: () => <StarBorderFrame hover="reveal" />,
+      },
+      {
+        id: "none",
+        label: "none",
+        render: () => <StarBorderFrame hover="none" />,
+      },
+      {
+        id: "counterclockwise",
+        label: "逆时针",
+        render: () => <StarBorderFrame direction="counterclockwise" />,
+      },
+    ],
   },
   {
     id: "single-fx-spotlight-card",
@@ -2966,21 +3149,14 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "nav-overlay",
     sourceOrigin: "official-v4",
     sourcePath: "registry-web/registry/ui/scroll-area.tsx",
-    description: "消除 Windows 原生粗滚动条割裂感，提供跨端一致的细滑轨。",
+    description: "右上角在纵向笔记和横向卡片条之间切换，滑轨跟着方向走。",
     keywords: "scroll-area scrollbar 滚动区 滚动条",
     usageSnippet: `import { ScrollArea } from "@/components/ui/scroll-area"`,
-    render: () => (
-      <ScrollArea className="h-28 w-full max-w-[245px] rounded-2xl border bg-background p-3">
-        <div className="flex flex-col gap-1.5 font-mono text-[11px] text-muted-foreground">
-          <div>[13:40:01] init workspace</div>
-          <div>[13:40:02] load 3 oklch themes</div>
-          <div>[13:40:03] scan 40 ui primitives</div>
-          <div>[13:40:04] audit 0 errors</div>
-          <div>[13:40:05] build public/r/*.json</div>
-          <div>[13:40:06] ready on :3000</div>
-        </div>
-      </ScrollArea>
-    ),
+    render: () => <ScrollFrame mode="vertical" />,
+    variants: [
+      { id: "vertical", label: "纵向", render: () => <ScrollFrame mode="vertical" /> },
+      { id: "horizontal", label: "横向", render: () => <ScrollFrame mode="horizontal" /> },
+    ],
   },
   {
     id: "single-sidebar",

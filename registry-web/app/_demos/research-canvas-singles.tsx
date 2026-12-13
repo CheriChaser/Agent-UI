@@ -136,7 +136,11 @@ function CanvasSelectionBarMicro() {
   )
 }
 
-function CanvasProposalCardMicro() {
+function CanvasProposalCardMicro({
+  density = "comfortable",
+}: {
+  density?: "comfortable" | "compact"
+}) {
   const [state, setState] = React.useState<CanvasProposalState>("pending")
   return (
     <div className="w-full max-w-xs">
@@ -145,6 +149,7 @@ function CanvasProposalCardMicro() {
         title="迭代 Q2 表述至 v4"
         summary="将 Ma=6 初验结论与过渡区转捩边界约束并入下一版定义。"
         highlights={["原 v3 自动折叠为虚线历史胶囊"]}
+        density={density}
         state={state}
         onAccept={() => setState("accepted")}
         onDismiss={() => setState("dismissed")}
@@ -324,6 +329,18 @@ export const RESEARCH_CANVAS_SINGLE_ITEMS: SingleComponentItem[] = [
   onDismiss={dismiss}
 />`,
     render: () => <CanvasProposalCardMicro />,
+    variants: [
+      {
+        id: "comfortable",
+        label: "comfortable",
+        render: () => <CanvasProposalCardMicro />,
+      },
+      {
+        id: "compact",
+        label: "compact",
+        render: () => <CanvasProposalCardMicro density="compact" />,
+      },
+    ],
   },
   {
     id: "single-canvas-advisor-popover",

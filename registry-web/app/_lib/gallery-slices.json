@@ -1,7 +1,11 @@
 {
   "$comment": "画廊切片定义：一个 slice = 一个可在界面上单独浏览的组件分组。files 指向 app/_demos 下的 demo 模块（相对文件名），脚本按文件归属把展位/卡片分到 slice。新增 slice 时同时更新 app/batch/page.tsx 或 app/page.tsx 的渲染入口。",
   "version": 1,
-  "helperFiles": ["investigation-panel.demo.tsx", "kpi-row.demo.tsx"],
+  "helperFiles": [
+    "investigation-panel.demo.tsx",
+    "kpi-row.demo.tsx",
+    "studio-ports.demo.tsx"
+  ],
   "slices": [
     {
       "id": "compounds",
