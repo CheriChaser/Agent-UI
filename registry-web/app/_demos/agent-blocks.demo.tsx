@@ -235,7 +235,7 @@ function ComposerPanelInteractive() {
         }}
         progress={
           <AgentProgress
-            className="w-full"
+            className="w-full rounded-3xl"
             paused
             steps={["收紧空闲连接回收", "补上获取超时"]}
           />
@@ -879,7 +879,7 @@ import { PlanReviewPanel } from "@/components/ui/plan-review-panel"`,
 import { ComposerPanel } from "@/components/blocks/agent-ui/composer-panel"
 
 <ComposerPanel
-  progress={<AgentProgress className="w-full" steps={["收紧空闲连接回收", "补上获取超时"]} />}
+  progress={<AgentProgress className="w-full rounded-3xl" steps={["收紧空闲连接回收", "补上获取超时"]} />}
   value={draft}
   onValueChange={setDraft}
   status={isStreaming ? "streaming" : "idle"}

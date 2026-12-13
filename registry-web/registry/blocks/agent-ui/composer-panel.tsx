@@ -3021,6 +3021,7 @@ export function ComposerPanel({
           {progress ? <div className="min-w-0">{progress}</div> : null}
           {queue && queue.length > 0 ? (
             <QueueDock
+              className="min-h-11 justify-center rounded-3xl"
               items={queue}
               {...(onEditQueue ? { onEdit: onEditQueue } : {})}
               {...(onRemoveQueue ? { onRemove: onRemoveQueue } : {})}
