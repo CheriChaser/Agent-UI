@@ -5,8 +5,8 @@ import * as React from "react"
 import { formatKpiValue } from "@/registry/lib/kpi-format"
 import { cn } from "@/registry/lib/utils"
 
-/** 与状态徽标保持一致的四态；此处本地声明，避免 block 之间产生模块依赖 */
-export type SessionRowState = "running" | "waiting" | "idle" | "verifying"
+/** 未知运行状态和只读历史都不是「空闲」。 */
+export type SessionRowState = "running" | "waiting" | "idle" | "verifying" | "unknown" | "archive"
 
 export interface SessionRowData {
   id: string
@@ -35,11 +35,13 @@ export interface SessionRowProps
   onSelect?: (id: string) => void
 }
 
-const STATE_META: Record<SessionRowState, { label: string; shell: string }> = {
-  running: { label: "运行中", shell: "bg-success/15 text-success" },
-  waiting: { label: "等待输入", shell: "bg-warning/15 text-warning" },
-  idle: { label: "空闲", shell: "bg-muted text-muted-foreground" },
-  verifying: { label: "校验中", shell: "bg-primary/15 text-primary" },
+const STATE_META: Record<SessionRowState, { label: string; shell: string; dot: string }> = {
+  running: { label: "运行中", shell: "bg-success/15 text-success", dot: "bg-success" },
+  waiting: { label: "等待输入", shell: "bg-warning/15 text-warning", dot: "bg-warning" },
+  idle: { label: "空闲", shell: "bg-muted text-muted-foreground", dot: "bg-muted-foreground/60" },
+  verifying: { label: "校验中", shell: "bg-primary/15 text-primary", dot: "bg-primary" },
+  unknown: { label: "未知", shell: "bg-muted text-muted-foreground", dot: "border border-muted-foreground" },
+  archive: { label: "只读", shell: "bg-info/15 text-info", dot: "bg-info" },
 }
 
 /**
@@ -116,10 +118,7 @@ export function SessionRow({
           className={cn(
             "mt-1.5 size-2 shrink-0 rounded-full",
             session.status === "running" && "motion-safe:animate-pulse",
-            session.status === "running" && "bg-success",
-            session.status === "waiting" && "bg-warning",
-            session.status === "idle" && "bg-muted-foreground/60",
-            session.status === "verifying" && "bg-primary"
+            state.dot
           )}
         />
 

@@ -15,16 +15,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/registry/ui/dialog"
+import { Empty, EmptyDescription } from "@/registry/ui/empty"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/registry/ui/field"
 import { Input } from "@/registry/ui/input"
 import { Progress } from "@/registry/ui/progress"
-import { Spinner } from "@/registry/ui/spinner"
 import { Textarea } from "@/registry/ui/textarea"
 
 import {
-  DEFAULT_DRAFT,
-  DEFAULT_FOLDERS,
-  DEFAULT_SESSIONS,
+  EMPTY_DRAFT,
   type DraftFolder,
   type DraftSession,
   type TopicDraft,
@@ -32,9 +30,8 @@ import {
 
 export type WizardPhase = "form" | "organizing" | "card"
 
-function copyDraft(source: TopicDraft): TopicDraft {
-  return { ...source }
-}
+type WizardAction = "organize" | "saveOnly" | "save" | "cancel"
+type SaveDraft = (draft: TopicDraft) => void | Promise<void>
 
 export interface TopicCreateWizardProps {
   open: boolean
@@ -46,7 +43,9 @@ export interface TopicCreateWizardProps {
   onDraftChange?: (draft: TopicDraft) => void
   folders?: DraftFolder[]
   onAddFolder?: () => void
-  onRemoveFolder?: (name: string) => void
+  /** Receives the opaque id, or the name only for legacy entries without an id. */
+  onRemoveFolder?: (id: string) => void
+  renderFolder?: (folder: DraftFolder) => React.ReactNode
   sessions?: DraftSession[]
   /** Opens the session library in select mode. */
   onPickSessions?: () => void
@@ -56,18 +55,26 @@ export interface TopicCreateWizardProps {
    * 缺省仍用 Chip 摘要；回调不参与会话选择逻辑。
    */
   renderSession?: (session: DraftSession) => React.ReactNode
-  /** Product-side work (reading folders, older sessions). Resolves when the card can be edited. */
+  /** With controlled phase, the host advances to card only when a reviewable result exists. */
   onOrganize?: () => void | Promise<void>
-  onSave?: (draft: TopicDraft) => void
+  /** Dismissing the dialog is separate from stopping a running job. */
+  onCancelOrganize?: () => void | Promise<void>
+  /** Persist name and selected links only; never runs the organizer. */
+  onSaveOnly?: SaveDraft
+  onSave?: SaveDraft
+  /** Show model, permission and readability details before processing. */
+  sourceHint?: React.ReactNode
+  renderFieldSources?: (field: keyof TopicDraft) => React.ReactNode
+  /** User-facing error from a controlled task (including a restored draft). */
+  error?: string
   /** Line shown while organising, so the wait explains itself. */
   organizingHint?: string
   className?: string
 }
 
 /**
- * Create-topic wizard: name the scope, optionally attach folders and imported sessions,
- * let the agent propose a question card, then save. Nothing is created until the last step,
- * so an abandoned dialog leaves no topic behind.
+ * The host owns file/session access, processing, and persistence. A controlled draft
+ * can be resumed; use a different React key when switching between drafts.
  */
 export function TopicCreateWizard({
   open,
@@ -76,22 +83,30 @@ export function TopicCreateWizard({
   onPhaseChange,
   draft,
   onDraftChange,
-  folders = DEFAULT_FOLDERS,
+  folders = [],
   onAddFolder,
   onRemoveFolder,
-  sessions = DEFAULT_SESSIONS,
+  renderFolder,
+  sessions = [],
   onPickSessions,
   onRemoveSession,
   renderSession,
   onOrganize,
+  onCancelOrganize,
+  onSaveOnly,
   onSave,
-  organizingHint = "正在整理所选会话与资料目录…",
+  sourceHint,
+  renderFieldSources,
+  error,
+  organizingHint = "正在整理所选会话与源文件夹…",
   className,
 }: TopicCreateWizardProps) {
   const [internalPhase, setInternalPhase] = React.useState<WizardPhase>("form")
-  const [internalDraft, setInternalDraft] = React.useState<TopicDraft>(() =>
-    copyDraft(draft ?? DEFAULT_DRAFT)
-  )
+  const [internalDraft, setInternalDraft] = React.useState<TopicDraft>(() => ({ ...EMPTY_DRAFT }))
+  const [pending, setPending] = React.useState<WizardAction | null>(null)
+  const [failure, setFailure] = React.useState("")
+  const active = React.useRef<{ kind: WizardAction } | null>(null)
+  React.useEffect(() => () => { active.current = null }, [])
 
   const current = phase ?? internalPhase
   const value = draft ?? internalDraft
@@ -111,40 +126,66 @@ export function TopicCreateWizard({
     [draft, onDraftChange, value]
   )
 
-  const canName = value.name.trim().length > 0
+  const hasSources = folders.length + sessions.length > 0
+  const canOrganize = hasSources && !!onOrganize
+  const busy = pending !== null
+  const canSubmit = !busy && value.name.trim().length > 0
+  const message = error || failure
 
-  async function organize() {
-    if (!canName) return
-    setPhase("organizing")
+  async function run(kind: WizardAction) {
+    if (kind === "cancel") {
+      if (!onCancelOrganize || (active.current && active.current.kind !== "organize")) return
+    } else if (!canSubmit || active.current) return
+
+    // A stop request invalidates late results from the prior attempt, even on retry.
+    const attempt = { kind }
+    active.current = attempt
+    setPending(kind)
+    setFailure("")
     try {
-      await onOrganize?.()
+      if (kind === "organize" && onOrganize) {
+        setPhase("organizing")
+        await onOrganize()
+        if (active.current === attempt && phase === undefined) setPhase("card")
+      } else if (kind === "cancel" && onCancelOrganize) {
+        await onCancelOrganize()
+        if (active.current === attempt) setPhase("form")
+      } else if (kind === "saveOnly") {
+        await onSaveOnly?.(value)
+      } else if (kind === "save") {
+        await onSave?.(value)
+      }
+    } catch (cause) {
+      if (active.current !== attempt) return
+      if (kind === "organize") setPhase("form")
+      const action = kind === "organize" ? "整理" : kind === "cancel" ? "停止整理" : "保存"
+      setFailure(cause instanceof Error && cause.message ? cause.message : `${action}失败，请重试。`)
     } finally {
-      if (phase === undefined) setInternalPhase("card")
+      if (active.current === attempt) {
+        active.current = null
+        setPending(null)
+      }
     }
-  }
-
-  function save() {
-    if (!canName) return
-    onSave?.(value)
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg" className={cn(className)}>
+      <DialogContent size="lg" data-slot="topic-create-wizard" data-phase={current} className={cn(className)}>
         <DialogHeader>
           <DialogTitle>新建课题</DialogTitle>
           <DialogDescription>
-            课题是会话、对象与画布的归属。资料目录只是允许读取的参考，不会搬动文件。
+            {onSaveOnly ? "只填名称也能创建课题。" : null}关联已有会话或源文件夹不会移动原件。
           </DialogDescription>
         </DialogHeader>
 
-        <DialogBody className="flex flex-col gap-4">
+        <DialogBody>
           {current === "form" ? (
-            <>
+            <div className="flex min-w-0 flex-col gap-4" inert={busy}>
               <Field>
                 <FieldLabel htmlFor="topic-name">课题名称</FieldLabel>
                 <Input
                   id="topic-name"
+                  disabled={busy}
                   value={value.name}
                   onChange={(event) => setValue({ name: event.target.value })}
                   placeholder="例如：城市夜跑热暴露与睡眠恢复"
@@ -153,42 +194,43 @@ export function TopicCreateWizard({
               </Field>
 
               <Field>
-                <FieldLabel>资料目录</FieldLabel>
+                <FieldLabel>源文件夹</FieldLabel>
                 {folders.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5">
-                    {folders.map((folder) => (
-                      <Chip key={folder.name} color="gray" variant="subtle">
-                        <span className="inline-flex items-center gap-1">
-                          {folder.name}
-                          {folder.fileCount != null ? (
-                            <span className="text-muted-foreground">
-                              · {folder.fileCount} 个文件
-                            </span>
-                          ) : null}
-                          {onRemoveFolder ? (
-                            <button
-                              type="button"
-                              aria-label={`移除目录 ${folder.name}`}
-                              className="cursor-pointer text-muted-foreground hover:text-foreground"
-                              onClick={() => onRemoveFolder(folder.name)}
-                            >
-                              <X className="size-3" />
-                            </button>
-                          ) : null}
-                        </span>
-                      </Chip>
-                    ))}
+                  <div className={cn("flex min-w-0 gap-1.5", renderFolder ? "flex-col" : "flex-wrap")}>
+                    {folders.map((folder) => {
+                      const id = folder.id ?? folder.name
+                      return renderFolder ? (
+                        <React.Fragment key={id}>{renderFolder(folder)}</React.Fragment>
+                      ) : (
+                        <Chip key={id} color="gray" variant="subtle" className="max-w-full">
+                          <span className="inline-flex min-w-0 items-center gap-1">
+                            <span className="truncate" title={folder.name}>{folder.name}</span>
+                            {folder.fileCount != null && (
+                              <span className="text-muted-foreground tabular-nums">· {folder.fileCount} 个文件</span>
+                            )}
+                            {onRemoveFolder && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                aria-label={`移除目录 ${folder.name}`}
+                                className="cursor-pointer text-muted-foreground hover:text-foreground"
+                                onClick={() => onRemoveFolder(id)}
+                              >
+                                <X className="size-3" />
+                              </button>
+                            )}
+                          </span>
+                        </Chip>
+                      )
+                    })}
                   </div>
                 ) : null}
-                {onAddFolder ? (
-                  <Button variant="outline" size="sm" onClick={onAddFolder}>
+                {onAddFolder && (
+                  <Button variant="outline" size="sm" disabled={busy} onClick={onAddFolder}>
                     <FolderPlus />
-                    添加目录
+                    添加源文件夹
                   </Button>
-                ) : null}
-                <FieldDescription>
-                  只记录目录名与文件数，不读取文件正文。
-                </FieldDescription>
+                )}
               </Field>
 
               <Field>
@@ -205,13 +247,14 @@ export function TopicCreateWizard({
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                     {sessions.map((session) => (
-                      <Chip key={session.id} color="blue" variant="subtle">
-                        <span className="inline-flex items-center gap-1">
-                          <MessageSquare className="size-3" />
-                          {session.source} · {session.title}
+                      <Chip key={session.id} color="blue" variant="subtle" className="max-w-full">
+                        <span className="inline-flex min-w-0 items-center gap-1">
+                          <MessageSquare className="size-3 shrink-0" />
+                          <span className="truncate" title={session.title}>{session.source} · {session.title}</span>
                           {onRemoveSession ? (
                             <button
                               type="button"
+                              disabled={busy}
                               aria-label={`移除会话 ${session.title}`}
                               className="cursor-pointer text-muted-foreground hover:text-foreground"
                               onClick={() => onRemoveSession(session.id)}
@@ -226,15 +269,24 @@ export function TopicCreateWizard({
                   )
                 ) : null}
                 {onPickSessions ? (
-                  <Button variant="outline" size="sm" onClick={onPickSessions}>
+                  <Button variant="outline" size="sm" disabled={busy} onClick={onPickSessions}>
                     从会话库选择
                   </Button>
                 ) : null}
-                <FieldDescription>
-                  这些会话只作为整理问题卡的参考，之后仍可在课题里追加。
-                </FieldDescription>
+                {hasSources && (
+                  <FieldDescription>
+                    <span className="tabular-nums">已选 {sessions.length} 条会话、{folders.length} 个源文件夹。</span>
+                    仅关联不会调用模型。
+                  </FieldDescription>
+                )}
               </Field>
-            </>
+              {!hasSources && (
+                <Empty className="p-0">
+                  <EmptyDescription>暂未选择来源，可稍后添加。</EmptyDescription>
+                </Empty>
+              )}
+              {sourceHint && <div data-slot="topic-source-hint" className="text-sm wrap-anywhere">{sourceHint}</div>}
+            </div>
           ) : null}
 
           {current === "organizing" ? (
@@ -243,23 +295,21 @@ export function TopicCreateWizard({
               aria-busy="true"
               aria-live="polite"
             >
-              <Loader2 className="size-6 animate-spin text-muted-foreground" />
+              <Loader2 aria-hidden className="size-6 text-muted-foreground motion-safe:animate-spin" />
               <p className="text-sm text-foreground">{organizingHint}</p>
               <p className="text-xs text-muted-foreground">
                 不会自动拆题或启动任务；整理完仍由你确认。
               </p>
-              <Progress value={null} className="w-56" />
+              <Progress aria-label="整理进度" value={null} className="w-full max-w-56" />
             </div>
           ) : null}
 
           {current === "card" ? (
             <>
-              <p className="text-sm text-muted-foreground">
-                {sessions.length > 0
-                  ? `由小准整理 · 可回溯到 ${sessions.length} 个会话`
-                  : "没有可供整理的资料，已留空；可以直接填写。"}
+              <p className="mb-4 text-sm text-muted-foreground">
+                请核对问题卡。暂时无法确认的内容可以留空。
               </p>
-              <FieldGroup>
+              <FieldGroup inert={busy}>
                 <Field>
                   <FieldLabel htmlFor="card-name">课题名</FieldLabel>
                   <Input
@@ -267,6 +317,7 @@ export function TopicCreateWizard({
                     value={value.name}
                     onChange={(event) => setValue({ name: event.target.value })}
                   />
+                  {renderFieldSources?.("name")}
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="card-question">核心问题</FieldLabel>
@@ -279,6 +330,7 @@ export function TopicCreateWizard({
                     }
                     placeholder="一句话说明要回答什么；不确定可以留空"
                   />
+                  {renderFieldSources?.("question")}
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="card-goal">研究目标</FieldLabel>
@@ -289,6 +341,7 @@ export function TopicCreateWizard({
                     onChange={(event) => setValue({ goal: event.target.value })}
                     placeholder="这项课题要达成什么"
                   />
+                  {renderFieldSources?.("goal")}
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="card-subject">研究对象</FieldLabel>
@@ -300,40 +353,52 @@ export function TopicCreateWizard({
                     }
                     placeholder="人群、场地、数据集"
                   />
+                  {renderFieldSources?.("subject")}
                 </Field>
               </FieldGroup>
             </>
           ) : null}
         </DialogBody>
 
-        <DialogFooter>
+        {message && (
+          <p role="alert" className="line-clamp-3 text-sm wrap-anywhere text-destructive">{message}</p>
+        )}
+        <DialogFooter className="flex-wrap">
           {current === "form" ? (
             <>
               <Button variant="ghost" onClick={() => onOpenChange?.(false)}>
                 取消
               </Button>
               <Button
-                variant="outline"
-                onClick={() => setPhase("card")}
-                disabled={!canName}
+                variant={canOrganize || onSaveOnly ? "outline" : "default"}
+                onClick={() => { setFailure(""); setPhase("card") }}
+                disabled={!canSubmit}
               >
-                跳过整理，直接填写
+                手填问题卡
               </Button>
-              <Button onClick={() => void organize()} disabled={!canName}>
-                {sessions.length > 0 ? "开始整理" : "下一步"}
-              </Button>
+              {onSaveOnly && (
+                <Button
+                  variant={canOrganize ? "outline" : "default"}
+                  onClick={() => run("saveOnly")}
+                  disabled={!canSubmit}
+                >
+                  {pending === "saveOnly" ? "保存中…" : hasSources ? "仅创建并关联" : "创建课题"}
+                </Button>
+              )}
+              {canOrganize && (
+                <Button onClick={() => run("organize")} disabled={!canSubmit}>整理</Button>
+              )}
             </>
           ) : null}
 
           {current === "organizing" ? (
             <>
-              <Button variant="ghost" onClick={() => onOpenChange?.(false)}>
-                取消
-              </Button>
-              <Button disabled>
-                <Spinner className="size-4" />
-                整理中
-              </Button>
+              <Button variant="ghost" onClick={() => onOpenChange?.(false)}>稍后回来</Button>
+              {onCancelOrganize && (
+                <Button variant="outline" disabled={pending === "cancel"} onClick={() => run("cancel")}>
+                  {pending === "cancel" ? "正在停止…" : "停止整理"}
+                </Button>
+              )}
             </>
           ) : null}
 
@@ -341,12 +406,13 @@ export function TopicCreateWizard({
             <>
               <Button
                 variant="ghost"
-                onClick={() => setPhase("form")}
+                disabled={busy}
+                onClick={() => { setFailure(""); setPhase("form") }}
               >
                 返回
               </Button>
-              <Button onClick={save} disabled={!canName}>
-                保存并进入课题
+              <Button onClick={() => run("save")} disabled={!canSubmit || !onSave}>
+                {pending === "save" ? "保存中…" : "确认并开始"}
               </Button>
             </>
           ) : null}

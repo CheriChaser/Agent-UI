@@ -8,8 +8,8 @@ import { cn } from "@/registry/lib/utils"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/registry/ui/empty"
 import { Skeleton } from "@/registry/ui/skeleton"
 
-/** 四态本地声明：block 之间不允许相互 import，类型一并自带 */
-export type SessionListState = "running" | "waiting" | "idle" | "verifying"
+/** 未知运行状态和只读历史都不是「空闲」。 */
+export type SessionListState = "running" | "waiting" | "idle" | "verifying" | "unknown" | "archive"
 
 export interface SessionListItem {
   id: string
@@ -65,6 +65,8 @@ const STATE: Record<SessionListState, { dot: string; text: string }> = {
   waiting: { dot: "bg-warning", text: "等待输入" },
   idle: { dot: "bg-muted-foreground/60", text: "空闲" },
   verifying: { dot: "bg-primary", text: "校验中" },
+  unknown: { dot: "border border-muted-foreground", text: "未知" },
+  archive: { dot: "bg-info", text: "只读" },
 }
 
 const compact = (value: number) => formatKpiValue({ value, format: "compact", decimals: 1 })

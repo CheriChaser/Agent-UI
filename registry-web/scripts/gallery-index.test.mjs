@@ -50,9 +50,9 @@ test("每个资产的 files[].path 都真实存在", () => {
 })
 
 test("展位总数、去重与 approval-panel 的双展位", () => {
-  assert.equal(snapshot.stats.placements.total, 179)
-  assert.equal(snapshot.stats.placements.uniqueAssets, 178)
-  assert.deepEqual(snapshot.stats.placements.bySurface, { batch: 72, page: 107 })
+  assert.equal(snapshot.stats.placements.total, 180)
+  assert.equal(snapshot.stats.placements.uniqueAssets, 179)
+  assert.deepEqual(snapshot.stats.placements.bySurface, { batch: 72, page: 108 })
 
   assert.equal(snapshot.duplicates.length, 1)
   assert.deepEqual(snapshot.duplicates[0], {
@@ -181,7 +181,8 @@ test("三个板块覆盖全部展位：单一组件 / 组合组件 / 设计底�
 
   const pageBooths = booths.filter((p) => p.surface === "page")
   const batchBooths = booths.filter((p) => p.surface === "batch")
-  assert.equal(pageBooths.length, 22, "总览页 21 个复合块 + 1 个令牌底座")
+  assert.equal(pageBooths.length, 23, "总览页 22 个复合块 + 1 个令牌底座")
+  assert.ok(pageBooths.some((entry) => entry.asset === "block-topic-create-wizard"))
   const onboarding = pageBooths.filter((p) => p.asset === "block-research-onboarding")
   assert.deepEqual(onboarding.map((p) => p.slice), ["compounds"])
   assert.ok(snapshot.assets.find((a) => a.name === "block-research-onboarding")?.dependencies.includes("connect-app-dialog"))

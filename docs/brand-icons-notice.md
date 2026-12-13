@@ -49,14 +49,15 @@ SOFTWARE.
    所以同一品牌在一页里出现多次（网格 + 行 + 胶囊）也不会产生重复 id；
 5. 源文件若本身没有 `viewBox`（例如 workbuddy 直接按 64 单位绘制），用它的原始宽高补一个，
    否则宽高归一为 100% 后图形会只露出左上角；
-6. 位图统一缩到 64×64 透明 PNG，以 `data:image/png;base64,` 内嵌。
+6. 位图统一缩到 64×64 透明 PNG，以 `data:image/png;base64,` 内嵌；
+7. 保留 SVG 原路径、渐变、透明度及裁剪关系。实色随 `currentColor`，反白细节取 `--background`，
+   分层和渐变取 `--chart-1` 至 `--chart-5`。这是主题适配色，不是品牌标准色。
 
-因此源码里没有任何 `#hex` / `rgba()` 品牌色值，颜色只存在于内联 SVG 自身的属性中；
-`AgentMark` 的 `tone="mono"` 用 CSS `grayscale` 统一转灰，不去改图形本身。
+`AgentMark` 的 `tone="mono"` 还会用 CSS `grayscale` 将主题色和位图统一转灰。
 
 ## 体量取舍
 
-29 份标记合在 `agent-brand-marks.ts` 一个 `registry:lib` 里：75 KB 原文、gzip 约 31 KB、brotli 约 26 KB。
+29 份标记合在 `agent-brand-marks.ts` 一个 `registry:lib` 里：约 77 KB 原文、gzip 约 31 KB、brotli 约 26 KB。
 好处是 `npx shadcn add agent-mark` 一次就把图形带上、运行时不发额外请求；代价是只用一个标记的调用方
 也会打包整本目录。按品牌拆分会变成 36 个 registry 条目和 36 条依赖边，本阶段不拆——
 如果将来需要，只需把生成脚本的 MAP 按 id 拆文件，`AgentBrand` 数据与 `AgentMark` API 都不用动。

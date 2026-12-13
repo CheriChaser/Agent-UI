@@ -13,25 +13,25 @@
       }
     },
     "placements": {
-      "total": 179,
-      "uniqueAssets": 178,
+      "total": 180,
+      "uniqueAssets": 179,
       "bySurface": {
         "batch": 72,
-        "page": 107
+        "page": 108
       }
     },
     "coverage": {
-      "previewed": 178,
+      "previewed": 179,
       "internal": 123,
-      "leaf": 10,
+      "leaf": 9,
       "theme": 8
     }
   },
   "coverageByType": {
     "registry:block": {
-      "previewed": 76,
+      "previewed": 77,
       "internal": 79,
-      "leaf": 7,
+      "leaf": 6,
       "theme": 0
     },
     "registry:hook": {
@@ -85,6 +85,7 @@
         "block-agent-workspace",
         "block-research-onboarding",
         "block-research-workbench",
+        "block-topic-create-wizard",
         "block-composer-takeovers",
         "block-agent-chat-thread",
         "block-composer-panel",
@@ -1245,7 +1246,6 @@
         "slider",
         "switch",
         "todo-strip",
-        "use-motion-config",
         "utils"
       ]
     },
@@ -2690,6 +2690,7 @@
       "dependencies": [
         "block-research-types",
         "popover",
+        "tooltip",
         "utils"
       ]
     },
@@ -3294,17 +3295,19 @@
       "description": "新建课题向导：命名、可选资料目录与旧会话，整理期间停留在对话框内，随后变成可编辑的问题卡（课题名 / 核心问题 / 研究目标 / 研究对象），保存后才创建课题与根问题。",
       "path": "registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard.tsx",
       "pathExists": true,
-      "coverage": "leaf",
-      "placements": [],
+      "coverage": "previewed",
+      "placements": [
+        "block-topic-create-wizard"
+      ],
       "dependencies": [
         "block-topic-create-wizard-data",
         "button",
         "chip",
         "dialog",
+        "empty",
         "field",
         "input",
         "progress",
-        "spinner",
         "textarea",
         "utils"
       ]
@@ -5628,7 +5631,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 305
+      "line": 347
     },
     {
       "id": "block-settings-modal",
@@ -5637,7 +5640,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 323
+      "line": 365
     },
     {
       "id": "block-upload-documents",
@@ -5646,7 +5649,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 339
+      "line": 381
     },
     {
       "id": "block-sign-in-showcase",
@@ -5655,7 +5658,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 355
+      "line": 397
     },
     {
       "id": "block-kpi-row",
@@ -5664,7 +5667,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 550
+      "line": 592
     },
     {
       "id": "block-investigation-panel",
@@ -5673,7 +5676,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 573
+      "line": 615
     },
     {
       "id": "block-research-question-canvas",
@@ -5682,7 +5685,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 589
+      "line": 631
     },
     {
       "id": "block-research-agent-hub",
@@ -5691,7 +5694,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 607
+      "line": 649
     },
     {
       "id": "block-auth-card",
@@ -5700,7 +5703,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 613
+      "line": 655
     },
     {
       "id": "block-tex-visual",
@@ -5709,7 +5712,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 635
+      "line": 677
     },
     {
       "id": "block-paper-detail-drawer",
@@ -5718,7 +5721,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 658
+      "line": 700
     },
     {
       "id": "block-agent-workspace",
@@ -5727,7 +5730,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 684
+      "line": 726
     },
     {
       "id": "block-research-onboarding",
@@ -5736,7 +5739,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 715
+      "line": 757
     },
     {
       "id": "block-research-workbench",
@@ -5745,7 +5748,16 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 731
+      "line": 773
+    },
+    {
+      "id": "block-topic-create-wizard",
+      "asset": "block-topic-create-wizard",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 792
     },
     {
       "id": "block-composer-takeovers",
@@ -5754,7 +5766,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 750
+      "line": 809
     },
     {
       "id": "block-agent-chat-thread",
@@ -5763,7 +5775,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 767
+      "line": 826
     },
     {
       "id": "block-composer-panel",
@@ -5772,7 +5784,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 791
+      "line": 850
     },
     {
       "id": "block-ai-profile",
@@ -5781,7 +5793,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 819
+      "line": 878
     },
     {
       "id": "block-agent-creator",
@@ -5790,7 +5802,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 840
+      "line": 899
     },
     {
       "id": "block-agent-limits-card",
@@ -5799,7 +5811,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 859
+      "line": 918
     },
     {
       "id": "block-agent-progress",
@@ -5808,7 +5820,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 884
+      "line": 943
     },
     {
       "id": "single-canvas-question-node",
@@ -7250,7 +7262,6 @@
     "block-research-profile": "研究者档案页，仅源码",
     "block-research-run-log": "运行日志页，仅源码",
     "block-skill-detail-dialog": "技能详情弹窗，仅源码",
-    "block-topic-create-wizard": "新建课题向导，暂未接入上游独立展位",
     "block-topic-list": "课题列表，暂未接入上游独立展位",
     "block-topic-session-library": "课题会话库，暂未接入上游独立展位"
   }

@@ -11,6 +11,8 @@ export interface TopicDraft {
 }
 
 export interface DraftFolder {
+  /** Stable, opaque source id. Legacy name-only entries remain supported. */
+  id?: string
   /** Folder name for display; the block never reads the filesystem. */
   name: string
   fileCount?: number
@@ -30,6 +32,7 @@ export const EMPTY_DRAFT: TopicDraft = {
   subject: "",
 }
 
+/** Opt-in gallery fixtures; never selected or submitted by default. */
 export const DEFAULT_DRAFT: TopicDraft = {
   name: "城市夜跑热暴露与睡眠恢复",
   question: "晚间夜跑时段的热暴露差异，是否会推迟入睡并降低次日的睡眠恢复感？",

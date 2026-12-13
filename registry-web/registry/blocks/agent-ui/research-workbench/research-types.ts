@@ -1034,7 +1034,23 @@ export interface ResearchGraphNode {
  */
 export type ResearchSidebarMode = "host" | "standalone"
 
-export interface ResearchSidebarProps {
+/** Topic actions are supplied by the host, never global ResearchScreen entries. */
+export interface ResearchTopicNavigation {
+  /** Omit outside a topic or when its read-only session library is unavailable. */
+  topicSessionLibrary?: {
+    active: boolean
+    onOpen: () => void
+    label?: string
+    /** When active, replace the stage while retaining the conversation and detail state. */
+    content?: ReactNode
+  }
+  /** Return to the topic list without selecting a screen or opening a session. */
+  onOpenTopics?: () => void
+  /** Short workspace description for the brand's hover and keyboard hint. */
+  workspaceHint?: string
+}
+
+export interface ResearchSidebarProps extends ResearchTopicNavigation {
   ingest?: IngestSnapshot | undefined
   collapsed: boolean
   topics: ResearchTopic[]
@@ -1529,7 +1545,7 @@ export interface ResearchSkillHubProps {
   className?: string
 }
 
-export interface ResearchWorkbenchProps extends ResearchCanvasActions {
+export interface ResearchWorkbenchProps extends ResearchCanvasActions, ResearchTopicNavigation {
   /** A new workspace is configured independently of topic creation. */
   firstRun?: ResearchFirstRun
   shellVariant?: "inset" | "unified-host"

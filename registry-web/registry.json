@@ -5094,6 +5094,7 @@
       "registryDependencies": [
         "block-research-types",
         "popover",
+        "tooltip",
         "utils"
       ],
       "files": [
@@ -5510,10 +5511,10 @@
         "button",
         "chip",
         "dialog",
+        "empty",
         "field",
         "input",
         "progress",
-        "spinner",
         "textarea",
         "utils"
       ],
