@@ -1142,7 +1142,7 @@ function MarkdownView({
           </div>
         </div>
       ) : null}
-      {mode === "source" && sourceToggle ? (
+      {mode === "source" ? (
         <div className="flex min-w-0 flex-col gap-1.5">
           <span className="text-xs text-muted-foreground tabular-nums">
             {lineCount.toLocaleString("zh-CN")} 行
@@ -1164,7 +1164,7 @@ function MarkdownView({
             </pre>
           )}
         </div>
-      ) : mode === "visual" && sourceToggle ? (
+      ) : mode === "visual" ? (
         <MarkdownVisualEditor source={draft} onChange={commit} options={renderOptions} />
       ) : empty ? (
         <p className="m-0 text-sm text-muted-foreground">没有可渲染的 Markdown。</p>

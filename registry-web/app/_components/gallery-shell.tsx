@@ -155,11 +155,11 @@ export function SingleComponentCard({
 
       {/* 上部：独立留白微舞台（无套娃灰底，transform-gpu 封闭局部定位，组件可直接交互） */}
       <div className="relative flex min-h-[196px] w-full flex-1 transform-gpu items-center justify-center overflow-hidden px-1 py-3">
-        <ComponentErrorBoundary name={item.id}>
-          <div
-            key={activeVariant?.id ?? "default"}
-            className="flex w-full items-center justify-center"
-          >
+        <ComponentErrorBoundary
+          key={activeVariant?.id ?? "default"}
+          name={item.id}
+        >
+          <div className="flex w-full items-center justify-center">
             {activeVariant ? activeVariant.render() : item.render()}
           </div>
         </ComponentErrorBoundary>
