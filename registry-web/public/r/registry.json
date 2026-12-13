@@ -2025,6 +2025,7 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "document-hover-card",
         "utils"
       ],
       "files": [

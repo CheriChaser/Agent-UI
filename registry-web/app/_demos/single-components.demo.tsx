@@ -1257,26 +1257,12 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/deliverable-card.tsx",
-    description: "回合末尾的 60px 文件卡：图标、文件名和一行说明，悬停改成 Preview。",
-    keywords: "deliverable artifact card survey paper 交付物 产物 综述 卡片",
+    description: "回合末尾的文件芯片。悬停展开文稿预览、页数和版本，点击或「打开」进入详情。",
+    keywords: "deliverable artifact card hover preview survey paper 交付物 产物 综述 预览",
     usageSnippet: `import { TurnDeliverableCard } from "@/components/ui/deliverable-card"
 
 <TurnDeliverableCard item={deliverable} onOpen={openDetail} />`,
-    render: () => (
-      <div className="w-full max-w-[300px]">
-        <TurnDeliverableCard
-          item={{
-            id: "demo-deliv",
-            kind: "survey",
-            title: "乘波体前缘热流与升阻比权衡综述",
-            summary: "已对齐 3 篇文献无量纲基准，附原文对照表",
-            version: 2,
-            verifiedCount: 3,
-          }}
-          onOpen={() => undefined}
-        />
-      </div>
-    ),
+    render: () => <DeliverableCardFrame />,
   },
   {
     id: "single-token-input",
@@ -3189,3 +3175,31 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     ),
   },
 ]
+
+function DeliverableCardFrame() {
+  const [opened, setOpened] = React.useState("悬停查看预览")
+  return (
+    <div className="flex w-full max-w-[300px] flex-col gap-2">
+      <TurnDeliverableCard
+        item={{
+          id: "demo-deliv",
+          kind: "survey",
+          title: "乘波体前缘热流与升阻比权衡综述",
+          summary: "已对齐 3 篇文献无量纲基准",
+          version: 2,
+          verifiedCount: 3,
+          pages: "12",
+          size: "1.8 MB",
+          modified: "今天",
+          versions: [
+            { id: "v2", label: "v2", note: "补了升阻比对照", author: "文献情报", time: "今天" },
+            { id: "v1", label: "v1", note: "初稿", author: "文献情报", time: "昨天" },
+          ],
+        }}
+        onOpen={() => setOpened("已打开详情")}
+        onDownload={() => setOpened("已开始下载")}
+      />
+      <p className="truncate text-xs text-muted-foreground">{opened}</p>
+    </div>
+  )
+}

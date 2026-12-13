@@ -13,6 +13,11 @@ import {
 } from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
+import {
+  DocumentHoverCard,
+  type DocumentFact,
+  type DocumentVersion,
+} from "@/registry/ui/document-hover-card"
 
 export type DeliverableKind =
   | "survey"
@@ -20,6 +25,8 @@ export type DeliverableKind =
   | "material"
   | "note"
   | "file"
+
+export type DeliverableVersion = DocumentVersion
 
 export interface TurnDeliverableItem {
   id: string
@@ -42,11 +49,20 @@ export interface TurnDeliverableItem {
   docId?: string
   /** Distinguishes process documents, formal Objects, and host-presented files. */
   origin?: "doc" | "object" | "present"
+  /** 文稿页数，悬停预览里显示 */
+  pages?: string
+  /** 文件大小，悬停预览里显示 */
+  size?: string
+  /** 最近修改时间，悬停预览里显示 */
+  modified?: string
+  /** 版本记录。缺省时用 version 合成当前一条 */
+  versions?: readonly DeliverableVersion[]
 }
 
 export interface TurnDeliverableCardProps {
   item: TurnDeliverableItem
   onOpen?: (item: TurnDeliverableItem) => void
+  onDownload?: (item: TurnDeliverableItem) => void
   className?: string
 }
 
@@ -54,6 +70,7 @@ export interface TurnDeliverableListProps {
   items: TurnDeliverableItem[]
   collapsedLimit?: number
   onOpen?: (item: TurnDeliverableItem) => void
+  onDownload?: (item: TurnDeliverableItem) => void
   className?: string
 }
 
@@ -88,9 +105,39 @@ const KIND_CONFIG: Record<
   },
 }
 
+function deliverableFacts(item: TurnDeliverableItem, kindLabel: string): DocumentFact[] {
+  const fileFacts = [
+    item.pages ? { label: "页数", value: item.pages } : null,
+    item.size ? { label: "大小", value: item.size } : null,
+    item.modified ? { label: "修改", value: item.modified } : null,
+  ].filter((fact): fact is DocumentFact => fact !== null)
+  if (fileFacts.length > 0) return fileFacts
+  return [
+    { label: "类型", value: kindLabel },
+    { label: "版本", value: item.version !== undefined ? `v${item.version}` : "当前" },
+    {
+      label: "核实",
+      value: item.verifiedCount !== undefined ? `${item.verifiedCount} 处` : "待核",
+    },
+  ]
+}
+
+function deliverableVersions(item: TurnDeliverableItem, kindLabel: string): readonly DeliverableVersion[] {
+  if (item.versions !== undefined && item.versions.length > 0) return item.versions
+  if (item.version === undefined) return []
+  return [
+    {
+      id: `${item.id}-v${item.version}`,
+      label: `v${item.version}`,
+      note: item.summary ?? kindLabel,
+    },
+  ]
+}
+
 function TurnDeliverableCard({
   item,
   onOpen,
+  onDownload,
   className,
 }: TurnDeliverableCardProps) {
   const config = KIND_CONFIG[item.kind] ?? KIND_CONFIG.file
@@ -102,50 +149,54 @@ function TurnDeliverableCard({
     `${config.label}${item.version !== undefined ? ` · v${item.version}` : ""}`
 
   return (
-    <button
-      type="button"
-      disabled={!canOpen}
-      data-slot="turn-deliverable-card"
-      data-kind={item.kind}
-      onClick={() => {
-        if (canOpen) onOpen(item)
-      }}
-      className={cn(
-        "group/deliverable flex min-h-16 w-full min-w-0 items-center gap-3.5 rounded-xl border border-border/80 bg-card/80 px-4 py-3 text-left text-card-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
-        canOpen
-          ? "cursor-pointer hover:border-border hover:bg-accent/35"
-          : "cursor-default opacity-80",
-        className
-      )}
+    <DocumentHoverCard
+      title={item.title}
+      facts={deliverableFacts(item, config.label)}
+      versions={deliverableVersions(item, config.label)}
+      notice={item.degradedReason}
+      side="top"
+      align="start"
+      className="flex w-full"
+      {...(canOpen ? { onOpen: () => onOpen(item), openLabel: "打开" } : {})}
+      {...(onDownload ? { onDownload: () => onDownload(item) } : {})}
     >
-      <span
-        aria-hidden
+      <button
+        type="button"
+        data-slot="turn-deliverable-card"
+        data-kind={item.kind}
+        onClick={() => {
+          if (canOpen) onOpen(item)
+        }}
         className={cn(
-          "flex size-9 shrink-0 -rotate-3 items-center justify-center rounded-lg",
-          config.iconWrap
+          "flex w-full min-w-0 items-center gap-3 rounded-lg border bg-card p-2 pe-4 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+          canOpen ? "cursor-pointer hover:bg-muted/50" : "cursor-default",
+          className
         )}
       >
-        <Icon className="size-5" />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-sm font-semibold text-card-foreground">
-          {item.title}
-        </span>
         <span
+          aria-hidden
           className={cn(
-            "truncate text-xs",
-            item.degradedReason ? "text-warning" : "text-muted-foreground"
+            "flex size-9 shrink-0 items-center justify-center rounded-md",
+            config.iconWrap
           )}
         >
-          {subtitle}
+          <Icon className="size-4" />
         </span>
-      </span>
-      {canOpen ? (
-        <span className="shrink-0 rounded-full border border-border/80 bg-background/60 px-3.5 py-1 text-xs font-medium text-foreground transition-colors group-hover/deliverable:border-primary/40 group-hover/deliverable:bg-accent">
-          打开
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-card-foreground">
+            {item.title}
+          </span>
+          <span
+            className={cn(
+              "block truncate text-xs",
+              item.degradedReason ? "text-warning" : "text-muted-foreground"
+            )}
+          >
+            {subtitle}
+          </span>
         </span>
-      ) : null}
-    </button>
+      </button>
+    </DocumentHoverCard>
   )
 }
 
@@ -153,6 +204,7 @@ function TurnDeliverableList({
   items,
   collapsedLimit = 4,
   onOpen,
+  onDownload,
   className,
 }: TurnDeliverableListProps) {
   const [expanded, setExpanded] = React.useState(false)
@@ -174,6 +226,7 @@ function TurnDeliverableList({
             key={item.id}
             item={item}
             {...(onOpen ? { onOpen } : {})}
+            {...(onDownload ? { onDownload } : {})}
           />
         ))}
       </div>
