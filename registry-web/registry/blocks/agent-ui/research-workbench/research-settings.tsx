@@ -3,7 +3,6 @@
 import * as React from "react"
 import {
   AlertTriangleIcon,
-  BookCheckIcon,
   BotIcon,
   CheckCircle2Icon,
   CheckIcon,
@@ -39,12 +38,8 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/registry/ui/collapsible"
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/registry/ui/empty"
+import { ResearchLedger } from "./research-ledger"
+import { measure } from "./research-ledger-model"
 import { PortalContainerProvider } from "@/registry/ui/portal-container"
 import { Input } from "@/registry/ui/input"
 import { Progress } from "@/registry/ui/progress"
@@ -74,7 +69,6 @@ import { researchContributionViews } from "./research-types"
 import type {
   Readiness,
   ResearchAgent,
-  ResearchAgentTone,
   ResearchDiagnostics,
   ResearchDensity,
   ResearchDossierMetrics,
@@ -114,7 +108,7 @@ const NAV_GROUPS: Array<{
 
 const PAGE_TITLES: Record<ResearchSettingsTab, string> = {
   account: "Werden 云账号与充值",
-  profile: "研究者档案",
+  profile: "研究者画像与 AI 贡献档案",
   appearance: "外观与阅读",
   workflow: "科研偏好与严谨度",
   models: "模型路由",
@@ -124,7 +118,7 @@ const PAGE_TITLES: Record<ResearchSettingsTab, string> = {
 
 const TAB_HINTS: Partial<Record<ResearchSettingsTab, string>> = {
   account: "云钱包余额、兑换码与支付渠道",
-  profile: "跨课题画像与 AI 辅助声明",
+  profile: "统计自科研事实库与智能体运行账本",
   appearance: "皮肤、明暗与动效",
   workflow: "证据纪律、协作策略与写作体例",
   models: "对话与任务模型路由",
@@ -138,6 +132,7 @@ function formatSettingsYuan(microCny: number | undefined | null): string {
 }
 
 const ACADEMIC_STAGES: ResearcherProfileData["academicStage"][] = [
+  "未填写",
   "本科生",
   "硕士研究生",
   "博士研究生",
@@ -154,14 +149,6 @@ const DEFAULT_PREFERENCES: ResearchPreferences = {
   readingScale: "normal",
   canvasCreatePolicy: "propose",
   citationStyle: "apa",
-}
-
-const TONE_BAR_BG: Record<ResearchAgentTone, string> = {
-  1: "bg-chart-1",
-  2: "bg-chart-2",
-  3: "bg-chart-3",
-  4: "bg-chart-4",
-  5: "bg-chart-5",
 }
 
 /** 15 套常见期刊/会议版面预设；供绘图与写作分身读取默认值。 */
@@ -230,13 +217,6 @@ const SKIN_META: Array<{ id: ResearchSkin; title: string; hint: string }> = [
   { id: "caffeine", title: "Caffeine", hint: "暖纸护眼，适合长文精读" },
   { id: "mono", title: "Mono", hint: "等宽线框，高对比无阴影" },
 ]
-
-function formatCompactCount(value: number | null): string {
-  if (value === null) return "未统计"
-  if (value < 1_000) return String(value)
-  if (value < 1_000_000) return `${(value / 1_000).toFixed(1).replace(/\.0$/, "")}K`
-  return `${(value / 1_000_000).toFixed(2).replace(/\.00$/, "")}M`
-}
 
 function SkinPreviewTile({
   skin,
@@ -331,20 +311,26 @@ function buildDeclaration(
     `- 学术阶段：${profile.academicStage}`,
     `- 生成时间：${new Date().toISOString().slice(0, 10)}`,
     "",
-    "本声明由 Werden 科研工作台按真实运行账本聚合，供论文致谢 / 投稿声明参考：",
+    "本声明按跨课题事实库汇总，不随页面时间筛选变化，供论文致谢 / 投稿声明参考：",
     "",
   ]
-  if (metrics) {
+  const ledger = metrics?.isDemoSample ? undefined : metrics?.ledger
+  if (ledger && !ledger.loading && ledger.rows.length) {
+    if (ledger.truncated || ledger.degraded) lines.push("- 运行账本不完整，以下统计仅覆盖可用记录。")
+    const valueOf = (field: "anchors" | "deliverables" | "tokens") => {
+      const { value, partial } = measure(ledger.rows, field)
+      return value === null ? "未统计" : `${value}${partial ? "（部分统计）" : ""}`
+    }
     lines.push(
-      `- 已核实原文锚点：${metrics.anchors.verified} 条（摘要降级 ${metrics.anchors.abstractOnly}，待对齐 ${metrics.anchors.stale}）`,
-      `- 入库文献：${metrics.papersCount} 篇，其中已解析 ${metrics.parsedPapersCount} 篇`,
-      `- 通过出处审计的交付物：${metrics.deliverablesCount} 件`,
-      `- 累计科研 Token：${metrics.totalTokens === null ? "宿主未统计" : metrics.totalTokens}`
+      `- 运行记录：${ledger.rows.length} 次`,
+      `- 出处核验条次（未去重）：${valueOf("anchors")}`,
+      `- 通过出处审计的报告版本：${valueOf("deliverables")}`,
+      `- 科研 Token：${valueOf("tokens")}`
     )
   } else {
-    lines.push("- 统计账本当前不可用，未获取任何数值。")
+    lines.push(ledger && !ledger.loading && !ledger.degraded ? "- 暂无运行记录。" : "- 运行账本当前不可用，未获取任何数值。")
   }
-  lines.push("", "所有结论均由研究者本人复核并对最终稿负责。")
+  lines.push("", "提交前请逐项核对实际 AI 使用范围、出处与最终结论。")
   return lines.join("\n")
 }
 
@@ -355,41 +341,46 @@ function buildDeclaration(
 function ResearcherProfileSection({
   profile,
   onSaveProfile,
+  canPersistProfile,
   metrics,
   topics,
   onCopyDeclaration,
+  closeSettings,
+  showDiagnostics,
 }: {
   profile: ResearcherProfileData
-  onSaveProfile: (next: ResearcherProfileData) => void
+  onSaveProfile: (next: ResearcherProfileData) => Promise<void>
+  canPersistProfile: boolean
   metrics: ResearchDossierMetrics | null | undefined
   topics: ResearchTopic[]
   onCopyDeclaration: (text: string) => void
+  closeSettings: () => void
+  showDiagnostics: () => void
 }) {
   const [editing, setEditing] = React.useState(false)
   const [draft, setDraft] = React.useState<ResearcherProfileData>(profile)
   const [tagInput, setTagInput] = React.useState("")
-  const [hoverIdx, setHoverIdx] = React.useState<number | null>(null)
+  const [saving, setSaving] = React.useState(false)
+  const [saveFailed, setSaveFailed] = React.useState(false)
 
-  React.useEffect(() => {
-    setDraft(profile)
-  }, [profile])
-
-  const allNodes = topics.flatMap((topic) => topic.nodes)
-  const stageCounts = [
-    { key: "idea", label: "构想与选题", count: allNodes.filter((n) => n.kind === "idea").length, bar: "bg-chart-1" },
-    { key: "survey", label: "文献与证据", count: allNodes.filter((n) => n.kind === "survey").length, bar: "bg-chart-2" },
-    { key: "experiment", label: "实验与验证", count: allNodes.filter((n) => n.kind === "experiment").length, bar: "bg-chart-3" },
-    {
-      key: "manuscript",
-      label: "成稿与汇报",
-      count: allNodes.filter((n) => n.kind === "manuscript" || n.kind === "patent" || n.kind === "deck").length,
-      bar: "bg-chart-4",
-    },
-  ]
-  const totalStageNodes = stageCounts.reduce((acc, item) => acc + item.count, 0)
-  const activityDays = metrics?.activityDays ?? []
-  const maxRuns = Math.max(1, ...activityDays.map((day) => day.runs))
-  const hoveredDay = hoverIdx !== null ? activityDays[hoverIdx] : undefined
+  async function saveProfile() {
+    if (saving) return
+    setSaveFailed(false)
+    setSaving(true)
+    try {
+      await onSaveProfile({
+        ...draft,
+        userName: draft.userName.trim(),
+        institution: (draft.institution ?? "").trim(),
+        headline: draft.headline.trim(),
+      })
+      setEditing(false)
+    } catch {
+      setSaveFailed(true)
+    } finally {
+      setSaving(false)
+    }
+  }
 
   function addInterest() {
     const clean = tagInput.trim()
@@ -399,359 +390,181 @@ function ResearcherProfileSection({
   }
 
   return (
-    <div data-slot="research-settings-profile" className="flex flex-col gap-4">
-      <section className="overflow-hidden rounded-2xl bg-muted">
-        <div
-          aria-hidden
-          className="h-20 w-full"
-          style={{
-            background:
-              "linear-gradient(135deg, color-mix(in oklab, var(--chart-2) 32%, var(--card)), color-mix(in oklab, var(--chart-1) 18%, var(--card)), color-mix(in oklab, var(--chart-4) 16%, var(--card)))",
-          }}
-        />
-        <div className="relative -mt-8 flex flex-col gap-3.5 px-5 pb-5">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <span
-              aria-hidden
-              className="flex size-14 items-center justify-center rounded-2xl border-2 border-card text-lg font-semibold text-primary-foreground shadow-xs"
-              style={{
-                background: "linear-gradient(135deg, var(--chart-2), var(--chart-3), var(--chart-4))",
+    <div data-slot="research-settings-profile" className="flex min-w-0 flex-col gap-4 tabular-nums">
+      <section aria-label="研究者画像" className="flex min-w-0 flex-col gap-3.5 rounded-2xl border bg-card px-4.5 py-3.5 text-card-foreground">
+        <div className="flex flex-wrap items-center gap-3.5">
+          <span
+            aria-hidden
+            className="grid size-11.5 shrink-0 place-items-center rounded-xl text-lg font-semibold text-primary-foreground"
+            style={{ background: "linear-gradient(135deg, var(--chart-1), var(--chart-3), var(--chart-5))" }}
+          >
+            {Array.from((editing ? draft.userName : profile.userName).trim())[0] || "研"}
+          </span>
+          <div className="min-w-0 flex-[1_1_12rem] [overflow-wrap:anywhere]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h3 className="text-[15px] font-semibold">{profile.userName || "未填写称呼"}</h3>
+              <Badge variant="outline">{profile.academicStage}</Badge>
+              {profile.institution ? <span className="text-xs text-muted-foreground">{profile.institution}</span> : null}
+              <span className="text-xs text-muted-foreground">
+                {topics.length} 个在研课题{profile.revision !== undefined ? ` · 画像修订 v${profile.revision}` : ""}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">{profile.headline || "尚未填写研究方向简介"}</p>
+            {profile.interests.length ? (
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {profile.interests.map((tag) => (
+                  <span key={tag} className="max-w-full truncate rounded-full bg-muted px-2 py-0.5 text-xs" title={tag}>{tag}</span>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          {!editing ? (
+            <Button
+              type="button" variant="outline" size="sm" data-slot="research-profile-edit"
+              onClick={() => {
+                setDraft(profile)
+                setTagInput("")
+                setSaveFailed(false)
+                setEditing(true)
               }}
             >
-              {(editing ? draft.userName : profile.userName).slice(0, 1) || "研"}
-            </span>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <Badge variant="secondary">{topics.length} 个在研课题</Badge>
-              {profile.revision !== undefined ? <Badge variant="outline">画像修订 v{profile.revision}</Badge> : null}
-              {!editing ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  data-slot="research-profile-edit"
-                  onClick={() => setEditing(true)}
-                >
-                  <PencilLineIcon aria-hidden />
-                  编辑画像
-                </Button>
-              ) : null}
-            </div>
-          </div>
-
-          {editing ? (
-            <div
-              data-slot="research-profile-editor"
-              className="grid gap-3 rounded-xl border border-border/70 bg-background p-3.5"
-            >
-              <div className="grid gap-3 @lg/settings-body:grid-cols-2">
-                <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-                  称呼 / 署名
-                  <Input
-                    value={draft.userName}
-                    onChange={(event) => setDraft((prev) => ({ ...prev, userName: event.target.value }))}
-                    placeholder="你的名字"
-                  />
-                </label>
-                <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-                  所属机构 / 实验室（可选）
-                  <Input
-                    value={draft.institution ?? ""}
-                    onChange={(event) => setDraft((prev) => ({ ...prev, institution: event.target.value }))}
-                    placeholder="如：北京航空航天大学 · 气动热力学实验室"
-                  />
-                </label>
-              </div>
-
-              <div className="grid gap-1 text-xs font-medium text-muted-foreground">
-                <span>学术阶段（决定小准解释的颗粒度）</span>
-                <SegmentedSetting
-                  ariaLabel="学术阶段"
-                  value={draft.academicStage}
-                  options={ACADEMIC_STAGES.map((stage) => ({ id: stage, label: stage }))}
-                  onChange={(stage) => setDraft((prev) => ({ ...prev, academicStage: stage }))}
-                />
-              </div>
-
+              <PencilLineIcon aria-hidden />编辑画像
+            </Button>
+          ) : null}
+        </div>
+        {editing ? (
+          <fieldset
+            data-slot="research-profile-editor"
+            aria-label="编辑研究者画像"
+            aria-busy={saving}
+            disabled={saving}
+            className="grid min-w-0 gap-3 rounded-xl border border-border/70 bg-background p-3.5"
+          >
+            <div className="grid gap-3 @lg/settings-body:grid-cols-2">
               <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-                当前研究主线与跨课题记忆提示（注入总控与各分身上下文）
-                <Textarea
-                  rows={2}
-                  value={draft.headline}
-                  onChange={(event) => setDraft((prev) => ({ ...prev, headline: event.target.value }))}
-                  placeholder="描述正在攻关的方向、方法偏好与严谨度要求…"
+                称呼 / 署名（可选）
+                <Input
+                  value={draft.userName}
+                  onChange={(event) => setDraft((prev) => ({ ...prev, userName: event.target.value }))}
+                  placeholder="你的名字"
                 />
               </label>
-
-              <div className="grid gap-1.5 text-xs font-medium text-muted-foreground">
-                <span>长期关注关键词</span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {draft.interests.map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-card px-2.5 py-0.5 text-xs text-foreground"
-                    >
-                      {tag}
-                      <button
-                        type="button"
-                        aria-label={`移除关键词 ${tag}`}
-                        onClick={() =>
-                          setDraft((prev) => ({ ...prev, interests: prev.interests.filter((item) => item !== tag) }))
-                        }
-                        className="cursor-pointer rounded-full p-0.5 text-muted-foreground hover:text-foreground"
-                      >
-                        <XIcon className="size-3" />
-                      </button>
-                    </span>
-                  ))}
-                  <div className="flex items-center gap-1">
-                    <Input
-                      value={tagInput}
-                      onChange={(event) => setTagInput(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key !== "Enter") return
-                        event.preventDefault()
-                        addInterest()
-                      }}
-                      placeholder="新增关键词…"
-                    />
-                    <Button type="button" variant="outline" size="icon-sm" aria-label="添加关键词" onClick={addInterest}>
-                      <PlusIcon aria-hidden />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setDraft(profile)
-                    setEditing(false)
-                  }}
-                >
-                  取消
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  data-slot="research-profile-save"
-                  disabled={!draft.userName.trim()}
-                  onClick={() => {
-                    onSaveProfile({
-                      ...draft,
-                      userName: draft.userName.trim(),
-                      institution: (draft.institution ?? "").trim(),
-                      headline: draft.headline.trim(),
-                    })
-                    setEditing(false)
-                  }}
-                >
-                  保存研究者画像
-                </Button>
-              </div>
+              <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                所属机构 / 实验室（可选）
+                <Input
+                  value={draft.institution ?? ""}
+                  onChange={(event) => setDraft((prev) => ({ ...prev, institution: event.target.value }))}
+                  placeholder="如：北京航空航天大学 · 气动热力学实验室"
+                />
+              </label>
             </div>
-          ) : (
-            <div className="flex flex-col gap-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-semibold tracking-tight text-card-foreground">{profile.userName}</h3>
-                <Badge variant="outline">{profile.academicStage}</Badge>
-                {profile.institution ? (
-                  <span className="text-xs text-muted-foreground">{profile.institution}</span>
-                ) : null}
-              </div>
-              <p className="text-sm/relaxed text-muted-foreground">
-                {profile.headline || "尚未填写研究方向简介，点击右上角「编辑画像」补充后可由小准跨课题自动引用。"}
-              </p>
-              {profile.interests.length > 0 ? (
-                <div className="mt-0.5 flex flex-wrap gap-1.5">
-                  {profile.interests.map((tag) => (
-                    <span key={tag} className="rounded-full bg-secondary px-2.5 py-0.5 text-xs text-secondary-foreground">
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
+
+            <div className="grid gap-1 text-xs font-medium text-muted-foreground">
+              <span>学术阶段</span>
+              <SegmentedSetting
+                ariaLabel="学术阶段"
+                value={draft.academicStage}
+                options={ACADEMIC_STAGES.map((stage) => ({ id: stage, label: stage }))}
+                onChange={(stage) => setDraft((prev) => ({ ...prev, academicStage: stage }))}
+              />
             </div>
-          )}
-        </div>
-      </section>
 
-      <section className="flex flex-col gap-3.5 rounded-2xl bg-muted p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h4 className="text-sm font-semibold text-card-foreground">人机科研贡献与证据核验账本</h4>
-            <p className="text-xs text-muted-foreground">
-              统计自真实事实库与运行账本，支撑论文 AI 辅助声明复盘
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary">实时聚合</Badge>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              data-slot="research-declaration-copy"
-              onClick={() => onCopyDeclaration(buildDeclaration(profile, metrics))}
-            >
-              复制 AI 辅助声明
-            </Button>
-          </div>
-        </div>
+            <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+              当前研究主线与跨课题记忆提示
+              <Textarea
+                rows={2}
+                value={draft.headline}
+                onChange={(event) => setDraft((prev) => ({ ...prev, headline: event.target.value }))}
+                placeholder="描述正在攻关的方向、方法偏好与严谨度要求…"
+              />
+            </label>
 
-        <div className="grid grid-cols-2 gap-2.5 @xl/settings-body:grid-cols-4">
-          <div className="flex flex-col gap-1 rounded-xl bg-background px-3 py-2.5">
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <BookCheckIcon className="size-3.5 text-success" />
-              已核实原文锚点
-            </span>
-            <span className="text-lg font-semibold tabular-nums text-card-foreground">
-              {metrics ? metrics.anchors.verified : 0}
-            </span>
-            <span className="truncate text-xs text-muted-foreground">
-              {metrics ? `摘要降级 ${metrics.anchors.abstractOnly} · 待对齐 ${metrics.anchors.stale}` : "尚无解析锚点"}
-            </span>
-          </div>
-          <div className="flex flex-col gap-1 rounded-xl bg-background px-3 py-2.5">
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <DatabaseIcon className="size-3.5 text-info" />
-              入库与已解析文献
-            </span>
-            <span className="text-lg font-semibold tabular-nums text-card-foreground">
-              {metrics ? `${metrics.parsedPapersCount} / ${metrics.papersCount}` : "0 / 0"}
-            </span>
-            <span className="truncate text-xs text-muted-foreground">跨课题去重共享 PDF 库</span>
-          </div>
-          <div className="flex flex-col gap-1 rounded-xl bg-background px-3 py-2.5">
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <FileCheck2Icon className="size-3.5 text-chart-2" />
-              定稿交付物
-            </span>
-            <span className="text-lg font-semibold tabular-nums text-card-foreground">
-              {metrics ? metrics.deliverablesCount : 0}
-            </span>
-            <span className="truncate text-xs text-muted-foreground">通过出处审计的交付物</span>
-          </div>
-          <div className="flex flex-col gap-1 rounded-xl bg-background px-3 py-2.5">
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <SparklesIcon className="size-3.5 text-chart-3" />
-              累计科研 Token
-            </span>
-            <span className="text-lg font-semibold tabular-nums text-card-foreground">
-              {formatCompactCount(metrics ? metrics.totalTokens : null)}
-            </span>
-            <span className="truncate text-xs text-muted-foreground">
-              {metrics?.totalSessions != null ? `关联 ${metrics.totalSessions} 个真实会话` : "宿主未提供用量时如实留空"}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2 rounded-xl bg-background/70 p-3">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-card-foreground">在研画布节点闭环分布（构想 → 证据 → 实验 → 成稿）</span>
-            <span className="tabular-nums text-muted-foreground">共 {totalStageNodes} 个节点</span>
-          </div>
-          {totalStageNodes > 0 ? (
-            <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
-              {stageCounts.map((stage) =>
-                stage.count > 0 ? (
+            <div className="grid gap-1.5 text-xs font-medium text-muted-foreground">
+              <span>长期关注关键词</span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {draft.interests.map((tag) => (
                   <span
-                    key={stage.key}
-                    style={{ width: `${(stage.count / totalStageNodes) * 100}%` }}
-                    className={cn("h-full", stage.bar)}
-                  />
-                ) : null
-              )}
-            </div>
-          ) : null}
-          <div className="grid grid-cols-2 gap-2 text-xs @lg/settings-body:grid-cols-4">
-            {stageCounts.map((stage) => (
-              <div key={stage.key} className="flex items-center gap-1.5">
-                <span className={cn("size-2 shrink-0 rounded-full", stage.bar)} />
-                <span className="truncate text-muted-foreground">{stage.label}</span>
-                <span className="ml-auto font-medium tabular-nums text-card-foreground">{stage.count}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {activityDays.length > 0 ? (
-          <div className="grid gap-3 @xl/settings-body:grid-cols-2">
-            <div className="flex flex-col justify-between gap-2 rounded-xl bg-background/70 p-3">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-xs font-medium text-card-foreground">近期科研运行轨迹</span>
-                <span className="truncate text-xs tabular-nums text-muted-foreground">
-                  {hoveredDay
-                    ? `${hoveredDay.date} · ${hoveredDay.runs} 次运行${hoveredDay.verifiedCitations !== undefined ? ` · 核实 ${hoveredDay.verifiedCitations} 处引文` : ""}`
-                    : `最近 ${activityDays.length} 个活跃日`}
-                </span>
-              </div>
-              <div className="flex h-20 items-end gap-1 pt-2" onMouseLeave={() => setHoverIdx(null)}>
-                {activityDays.map((day, idx) => {
-                  const pct = day.runs === 0 ? 8 : Math.max(16, Math.round((day.runs / maxRuns) * 100))
-                  return (
+                    key={tag}
+                    className="inline-flex max-w-full items-center gap-1 rounded-full border border-border/70 bg-card px-2.5 py-0.5 text-xs text-foreground"
+                  >
+                    <span className="truncate">{tag}</span>
                     <button
-                      key={day.date}
                       type="button"
-                      aria-label={`${day.date} 运行 ${day.runs} 次`}
-                      onMouseEnter={() => setHoverIdx(idx)}
-                      onFocus={() => setHoverIdx(idx)}
-                      className="flex h-full min-w-0 flex-1 cursor-pointer items-end outline-none"
+                      aria-label={`移除关键词 ${tag}`}
+                      onClick={() =>
+                        setDraft((prev) => ({ ...prev, interests: prev.interests.filter((item) => item !== tag) }))
+                      }
+                      className="cursor-pointer rounded-full p-0.5 text-muted-foreground hover:text-foreground"
                     >
-                      <span
-                        style={{ height: `${pct}%` }}
-                        className={cn(
-                          "block w-full rounded-sm transition-colors motion-reduce:transition-none",
-                          day.runs === 0 ? "bg-muted" : hoverIdx === idx ? "bg-chart-2" : "bg-chart-3/80"
-                        )}
-                      />
+                      <XIcon className="size-3" />
                     </button>
-                  )
-                })}
-              </div>
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>{activityDays[0]?.date}</span>
-                <span>{activityDays[activityDays.length - 1]?.date}</span>
+                  </span>
+                ))}
+                <div className="flex items-center gap-1">
+                  <Input
+                    value={tagInput}
+                    onChange={(event) => setTagInput(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter") return
+                      event.preventDefault()
+                      addInterest()
+                    }}
+                    placeholder="新增关键词…"
+                  />
+                  <Button type="button" variant="outline" size="icon-sm" aria-label="添加关键词" onClick={addInterest}>
+                    <PlusIcon aria-hidden />
+                  </Button>
+                </div>
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 rounded-xl bg-background/70 p-3">
-              <span className="text-xs font-medium text-card-foreground">专业分身协作明细</span>
-              <div className="flex flex-col gap-2">
-                {(metrics?.agentUsage ?? []).map((item, idx) => {
-                  const tone = item.tone ?? (((idx % 5) + 1) as ResearchAgentTone)
-                  const maxAgentRuns = Math.max(1, ...(metrics?.agentUsage ?? []).map((usage) => usage.runs))
-                  return (
-                    <div key={item.agentId} className="flex flex-col gap-1">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate font-medium text-card-foreground">{item.name}</span>
-                        <span className="shrink-0 tabular-nums text-muted-foreground">
-                          {item.runs} 次 · {formatCompactCount(item.tokens)} Token
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                        <span
-                          style={{ width: `${Math.max(8, Math.round((item.runs / maxAgentRuns) * 100))}%` }}
-                          className={cn("block h-full rounded-full", TONE_BAR_BG[tone])}
-                        />
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
+            {saveFailed ? (
+              <p role="alert" className="text-xs text-destructive">
+                未能保存研究者画像。更改仍在此处，请重试；若仍失败，请检查数据仓是否可写。
+              </p>
+            ) : null}
+            {!canPersistProfile ? (
+              <p className="text-xs text-muted-foreground">未连接数据仓，更改仅在当前页面预览。</p>
+            ) : null}
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setEditing(false)}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                data-slot="research-profile-save"
+                disabled={saving}
+                onClick={() => void saveProfile()}
+              >
+                {saving ? "正在保存…" : canPersistProfile ? "保存研究者画像" : "预览更改"}
+              </Button>
             </div>
-          </div>
-        ) : (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>尚无智能体运行记录</EmptyTitle>
-              <EmptyDescription>
-                发起首轮文献检索、PDF 解析或出处审计后，这里会按真实运行账本展示每日轨迹与各专业分身贡献，绝不画伪造热力图。
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        )}
+          </fieldset>
+        ) : null}
+      </section>
+      <ResearchLedger
+        ledger={metrics?.isDemoSample ? undefined : metrics?.ledger}
+        closeSettings={closeSettings}
+        showDiagnostics={showDiagnostics}
+      />
+      <section aria-label="跨课题汇总" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-4.5 py-3.5 text-xs text-muted-foreground">
+        <span>
+          {metrics && !metrics.isDemoSample && !metrics.ledger?.loading && !metrics.ledger?.degraded
+            ? `跨课题汇总 · 已入库文献 ${metrics.papersCount} 篇 · 已解析 ${metrics.parsedPapersCount} 篇`
+            : "跨课题汇总暂不可用"}
+        </span>
+        <Button
+          type="button" variant="outline" size="sm" data-slot="research-declaration-copy"
+          onClick={() => onCopyDeclaration(buildDeclaration(profile, metrics))}
+        >
+          复制 AI 辅助声明
+        </Button>
       </section>
     </div>
   )
@@ -773,10 +586,10 @@ function AppearanceSection({
   resolvedColorMode: "light" | "dark"
   density: ResearchDensity
   preferences: ResearchPreferences
-  onSkinChange: (skin: ResearchSkin) => void
-  onColorModeChange: (mode: "system" | "light" | "dark") => void
-  onDensityChange: (density: ResearchDensity) => void
-  onPreferencesChange: (patch: Partial<ResearchPreferences>) => void
+  onSkinChange: (skin: ResearchSkin) => void | Promise<void>
+  onColorModeChange: (mode: "system" | "light" | "dark") => void | Promise<void>
+  onDensityChange: (density: ResearchDensity) => void | Promise<void>
+  onPreferencesChange: (patch: Partial<ResearchPreferences>) => void | Promise<void>
 }) {
   return (
     <div className="flex flex-col gap-4" data-slot="research-settings-appearance">
@@ -791,7 +604,9 @@ function AppearanceSection({
               title={item.title}
               hint={item.hint}
               selected={skin === item.id}
-              onClick={() => onSkinChange(item.id)}
+              onClick={() => {
+                void Promise.resolve().then(() => onSkinChange(item.id)).catch(() => undefined)
+              }}
             />
           ))}
         </div>
@@ -814,7 +629,9 @@ function AppearanceSection({
               { id: "light", label: "浅色" },
               { id: "dark", label: "深色" },
             ]}
-            onChange={onColorModeChange}
+            onChange={(next) => {
+              void Promise.resolve().then(() => onColorModeChange(next)).catch(() => undefined)
+            }}
           />
         </SettingsRow>
         <SettingsRow label="界面密度" description="等比调节留白与列表呼吸度，不改变字号可读性。">
@@ -826,7 +643,9 @@ function AppearanceSection({
               { id: "default", label: "标准" },
               { id: "comfortable", label: "舒展" },
             ]}
-            onChange={onDensityChange}
+            onChange={(next) => {
+              void Promise.resolve().then(() => onDensityChange(next)).catch(() => undefined)
+            }}
           />
         </SettingsRow>
         <SettingsRow
@@ -1323,7 +1142,12 @@ function ResearchSettings({
   className,
 }: ResearchSettingsProps) {
   const [modalPortal, setModalPortal] = React.useState<HTMLElement | null>(null)
-  const [selectedTab, setTab] = React.useState<string>(initialTab)
+  // A manual selection belongs to this opening and initial tab only. Never mount
+  // the previous profile while waiting for an effect to pick the requested tab.
+  const [selection, setSelection] = React.useState<{ initial: ResearchSettingsTab; tab: string } | null>(null)
+  if (selection && (selection.initial !== initialTab || (!open && !embedded))) setSelection(null)
+  const selectedTab = selection?.initial === initialTab ? selection.tab : initialTab
+  const setTab = (tab: string) => setSelection({ initial: initialTab, tab })
   const [redeemInput, setRedeemInput] = React.useState("")
   const [accountBusy, setAccountBusy] = React.useState(false)
   const [accountFeedback, setAccountFeedback] = React.useState<string | null>(null)
@@ -1339,7 +1163,7 @@ function ResearchSettings({
       items: Array.from(sections, ([id, section]) => ({ id, label: section.label, icon: PuzzleIcon })),
     },
   ] : NAV_GROUPS
-  const [savedLabel, setSavedLabel] = React.useState<string | null>(null)
+  const [feedback, setFeedback] = React.useState<{ text: string; tone: "success" | "info" | "warning" } | null>(null)
   const [localPrefs, setLocalPrefs] = React.useState<ResearchPreferences>({
     ...DEFAULT_PREFERENCES,
     ...(preferencesProp ?? {}),
@@ -1349,20 +1173,17 @@ function ResearchSettings({
     academicStage:
       userRole === "本科生" || userRole === "硕士研究生" || userRole === "博士研究生" || userRole === "青年学者"
         ? userRole
-        : "硕士研究生",
+        : "未填写",
     institution: "",
     headline: dossierHeadline,
     interests: dossierInterests,
-    revision: 1,
   })
+  const [previewProfile, setPreviewProfile] = React.useState<ResearcherProfileData | null>(null)
   const timerRef = React.useRef<number | null>(null)
+  const preferenceRequest = React.useRef(0)
 
   const prefs = preferencesProp ? { ...DEFAULT_PREFERENCES, ...preferencesProp } : localPrefs
-  const activeProfile = profileProp ?? localProfile
-
-  React.useEffect(() => {
-    setTab(initialTab)
-  }, [initialTab, open])
+  const activeProfile = (onSaveProfile ? null : previewProfile) ?? profileProp ?? localProfile
 
   React.useEffect(() => {
     return () => {
@@ -1373,37 +1194,61 @@ function ResearchSettings({
   React.useEffect(() => {
     if (!open || embedded) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onOpenChange?.(false)
+      // Radix child layers consume Escape on document before it bubbles to window.
+      if (event.key !== "Escape" || event.defaultPrevented || event.repeat) return
+      onOpenChange?.(false)
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [open, embedded, onOpenChange])
 
-  function flashSaved(text = "偏好已保存") {
-    setSavedLabel(text)
+  function flashFeedback(text = "偏好已保存", tone: "success" | "info" | "warning" = "success") {
+    setFeedback({ text, tone })
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-    timerRef.current = window.setTimeout(() => setSavedLabel(null), prefs.reducedMotion ? 700 : 1600)
+    timerRef.current = window.setTimeout(() => setFeedback(null), prefs.reducedMotion ? 700 : 1600)
   }
 
-  function updatePref(patch: Partial<ResearchPreferences>) {
-    setLocalPrefs((prev) => ({ ...prev, ...patch }))
-    onPreferencesChange?.(patch)
-    flashSaved()
+  async function updatePref(patch: Partial<ResearchPreferences>) {
+    const request = ++preferenceRequest.current
+    if (!onPreferencesChange) {
+      setLocalPrefs((prev) => ({ ...prev, ...patch }))
+      flashFeedback("偏好仅在当前页面预览，未保存到数据仓", "info")
+      return
+    }
+    setFeedback((current) => current?.text === "偏好已保存" ? null : current)
+    try {
+      await onPreferencesChange(patch)
+      setLocalPrefs((prev) => ({ ...prev, ...patch }))
+      if (request === preferenceRequest.current) flashFeedback()
+    } catch {
+      if (request === preferenceRequest.current) {
+        flashFeedback("偏好未能保存，请检查数据仓后重试", "warning")
+      }
+    }
   }
 
-  function handleSaveProfile(next: ResearcherProfileData) {
-    const updated = { ...next, revision: (activeProfile.revision ?? 0) + 1 }
-    setLocalProfile(updated)
-    onSaveProfile?.(updated)
-    flashSaved("研究者画像已保存")
+  async function handleSaveProfile(next: ResearcherProfileData) {
+    if (!onSaveProfile) {
+      setPreviewProfile(next)
+      flashFeedback("仅预览更改，未保存到数据仓", "info")
+      return
+    }
+    await onSaveProfile(next)
+    setLocalProfile(next)
+    flashFeedback("研究者画像已保存")
   }
 
   async function copyText(text: string, message: string) {
+    const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard
+    if (!clipboard?.writeText) {
+      flashFeedback("当前环境不支持写入剪贴板", "warning")
+      return
+    }
     try {
-      await navigator.clipboard?.writeText(text)
-      flashSaved(message)
+      await clipboard.writeText(text)
+      flashFeedback(message)
     } catch {
-      flashSaved("当前环境不允许写剪贴板")
+      flashFeedback("无法写入剪贴板，请检查剪贴板权限后重试", "warning")
     }
   }
 
@@ -1438,6 +1283,7 @@ function ResearchSettings({
       className={cn(
         "@container/settings relative flex w-full overflow-hidden rounded-2xl border border-border/80 bg-background text-foreground shadow-2xl outline-none",
         embedded ? "h-full min-h-0 rounded-none border-0 shadow-none" : "h-[min(42rem,calc(100%-2rem))] max-w-5xl",
+        !embedded && builtInTab === "profile" && "h-[min(54rem,calc(100%-2rem))] max-w-7xl",
         className
       )}
     >
@@ -1539,7 +1385,7 @@ function ResearchSettings({
 
         <div
           data-hide-scrollbar=""
-          className="min-h-0 flex-1 overflow-y-auto px-5 py-5"
+          className={cn("min-h-0 flex-1 overflow-y-auto px-5 py-5", builtInTab === "profile" && "bg-muted/35 pt-4 pb-6")}
         >
           {activeSection ? (
             <section key={selectedTab} aria-label={activeSection.label} data-slot="research-settings-section">
@@ -1635,7 +1481,7 @@ function ResearchSettings({
                                   setAccountError(null)
                                   void accountActions
                                     .onSwitchOrg(org.id)
-                                    .then(() => flashSaved(`已切换至 ${org.name}`))
+                                    .then(() => flashFeedback(`已切换至 ${org.name}`))
                                     .catch((err) =>
                                       setAccountError(err instanceof Error ? err.message : String(err))
                                     )
@@ -1674,7 +1520,7 @@ function ResearchSettings({
                                 setAccountFeedback(
                                   `已入账 ${formatSettingsYuan(res.creditedMicroCny)}，当前余额 ${formatSettingsYuan(res.wallet.totalMicroCny)}`
                                 )
-                                flashSaved("兑换码核销成功")
+                                flashFeedback("兑换码核销成功")
                               })
                               .catch((err) =>
                                 setAccountError(err instanceof Error ? err.message : String(err))
@@ -1723,7 +1569,7 @@ function ResearchSettings({
                                 setAccountError(null)
                                 void accountActions
                                   .onRefresh?.()
-                                  .then(() => flashSaved("余额已刷新"))
+                                  .then(() => flashFeedback("余额已刷新"))
                                   .catch((err) =>
                                     setAccountError(err instanceof Error ? err.message : String(err))
                                   )
@@ -1744,7 +1590,7 @@ function ResearchSettings({
                                 setAccountError(null)
                                 void accountActions
                                   .onLogout?.()
-                                  .then(() => flashSaved("已退出云账号"))
+                                  .then(() => flashFeedback("已退出云账号"))
                                   .catch((err) =>
                                     setAccountError(err instanceof Error ? err.message : String(err))
                                   )
@@ -1777,9 +1623,12 @@ function ResearchSettings({
             <ResearcherProfileSection
               profile={activeProfile}
               onSaveProfile={handleSaveProfile}
+              canPersistProfile={Boolean(onSaveProfile)}
               metrics={dossierMetrics}
               topics={topics}
               onCopyDeclaration={(text) => void copyText(text, "AI 辅助声明已复制")}
+              closeSettings={() => { if (!embedded) onOpenChange?.(false) }}
+              showDiagnostics={() => setTab("storage")}
             />
           ) : null}
 
@@ -1790,17 +1639,32 @@ function ResearchSettings({
               resolvedColorMode={resolvedColorMode}
               density={density}
               preferences={prefs}
-              onSkinChange={(next) => {
-                onSkinChange(next)
-                flashSaved()
+              onSkinChange={async (next) => {
+                try {
+                  await onSkinChange(next)
+                  flashFeedback()
+                } catch {
+                  flashFeedback("偏好未能保存，请检查数据仓后重试", "warning")
+                  throw new Error("APPEARANCE_PREFERENCE_SAVE_FAILED")
+                }
               }}
-              onColorModeChange={(next) => {
-                onColorModeChange(next)
-                flashSaved()
+              onColorModeChange={async (next) => {
+                try {
+                  await onColorModeChange(next)
+                  flashFeedback()
+                } catch {
+                  flashFeedback("偏好未能保存，请检查数据仓后重试", "warning")
+                  throw new Error("APPEARANCE_PREFERENCE_SAVE_FAILED")
+                }
               }}
-              onDensityChange={(next) => {
-                onDensityChange(next)
-                flashSaved()
+              onDensityChange={async (next) => {
+                try {
+                  await onDensityChange(next)
+                  flashFeedback()
+                } catch {
+                  flashFeedback("偏好未能保存，请检查数据仓后重试", "warning")
+                  throw new Error("APPEARANCE_PREFERENCE_SAVE_FAILED")
+                }
               }}
               onPreferencesChange={updatePref}
             />
@@ -1818,8 +1682,6 @@ function ResearchSettings({
           {builtInTab === "models" ? (
             <ModelRoutingSettings
               data={modelSettings}
-              preferences={prefs}
-              onPreferencesChange={updatePref}
               onOpenCapabilities={onOpenCapabilities}
             />
           ) : null}
@@ -1877,11 +1739,12 @@ function ResearchSettings({
         aria-live="polite"
         className={cn(
           "pointer-events-none absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3 py-1 text-xs font-medium text-card-foreground shadow-md transition-all motion-reduce:transition-none",
-          savedLabel ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+          feedback ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
         )}
       >
-        <CheckIcon className="size-3.5 text-success" />
-        {savedLabel ?? "已保存"}
+        {feedback?.tone === "success" ? <CheckIcon aria-hidden className="size-3.5 text-success" /> : null}
+        {feedback?.tone === "warning" ? <AlertTriangleIcon aria-hidden className="size-3.5 text-warning" /> : null}
+        {feedback?.text}
       </div>
     </div>
   )
@@ -1899,7 +1762,9 @@ function ResearchSettings({
         onClick={() => onOpenChange?.(false)}
         className="absolute inset-0 bg-foreground/35 backdrop-blur-xs"
       />
-      <div className="relative z-10 flex h-full w-full items-center justify-center">{modalPortal ? <PortalContainerProvider container={modalPortal}>{modalBody}</PortalContainerProvider> : modalBody}</div>
+      <div className="relative z-10 flex h-full w-full items-center justify-center">
+        {modalPortal && <PortalContainerProvider container={modalPortal}>{modalBody}</PortalContainerProvider>}
+      </div>
       <div ref={setModalPortal} data-werden-portal className="pointer-events-none absolute inset-0 z-20 [&_[data-slot=popover-content]]:pointer-events-auto [&_[data-slot=select-content]]:pointer-events-auto [&_[data-slot=dropdown-menu-content]]:pointer-events-auto" />
     </div>
   )

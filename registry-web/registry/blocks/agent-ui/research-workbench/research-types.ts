@@ -1143,15 +1143,56 @@ export interface ResearchPreferences {
 /** 可编辑的研究者跨课题画像（对应 `.werden/dossier/profile.json`）。 */
 export interface ResearcherProfileData {
   userName: string
-  academicStage: "本科生" | "硕士研究生" | "博士研究生" | "青年学者"
+  academicStage: "未填写" | "本科生" | "硕士研究生" | "博士研究生" | "青年学者"
   institution?: string
   headline: string
   interests: string[]
   revision?: number
 }
 
+/** 单次运行。时间戳为 Unix 毫秒；缺失的测量值不能按零计入平均值。 */
+export interface ResearchContributionRow {
+  id: string
+  startedAt: number
+  durationMs: number | null
+  agentId: string
+  agentName: string
+  model: string | null
+  topicId: string | null
+  topicTitle: string | null
+  sessionId: string | null
+  objectTitle: string | null
+  parentAgentId: string | null
+  parentAgentName: string | null
+  status: "pending" | "running" | "waiting_approval" | "completed" | "failed" | "interrupted" | "unknown"
+  summary: string
+  tokensIn: number | null
+  tokensOut: number | null
+  costCny: number | null
+  ttftMs: number | null
+  tokensPerSecond: number | null
+  verifiedAnchors: number | null
+  deliverables: number | null
+  degradedReason: string | null
+}
+
+/** 宿主提供快照与导航能力。组件仅对快照做本地筛选与展示。 */
+export interface ResearchContributionLedger {
+  asOf: number
+  rows: ResearchContributionRow[]
+  truncated: boolean
+  degraded: boolean
+  reason: string | null
+  onRefresh?: () => void
+  onOpenSession?: (sessionId: string) => void
+  onOpenDiagnostics?: () => void
+  onStartConversation?: () => void
+  loading?: boolean
+}
+
 /** 真实聚合的科研贡献与证据核验账本（`null` 表示宿主未统计，绝不伪造 0 或随机数）。 */
 export interface ResearchDossierMetrics {
+  ledger?: ResearchContributionLedger
   isDemoSample?: boolean
   papersCount: number
   parsedPapersCount: number

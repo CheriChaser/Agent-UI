@@ -116,7 +116,12 @@ export interface ExternalSourceState {
 export interface ModelSettingsData {
   prefs?: Partial<EnginePrefs>
   credentials?: Partial<
-    Record<KeyName, { configured: boolean; maskedHint?: string }>
+    Record<KeyName, {
+      configured: boolean
+      maskedHint?: string
+      source?: "file" | "env" | "project-env" | "user-env"
+      writable?: boolean
+    }>
   >
   packages?: Partial<Record<PackageId, PackageStatus>>
   runtime?: string

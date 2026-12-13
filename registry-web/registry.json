@@ -4834,6 +4834,45 @@
       ]
     },
     {
+      "name": "block-research-ledger-model",
+      "type": "registry:block",
+      "title": "block-research-ledger-model",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-types"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-ledger-model.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-ledger-model.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-research-ledger",
+      "type": "registry:block",
+      "title": "block-research-ledger",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-ledger-model",
+        "block-research-types",
+        "button",
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-ledger.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-ledger.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-research-library",
       "type": "registry:block",
       "title": "block-research-library",
@@ -5063,11 +5102,12 @@
         "alert",
         "badge",
         "block-model-settings",
+        "block-research-ledger",
+        "block-research-ledger-model",
         "block-research-types",
         "block-settings-primitives",
         "button",
         "collapsible",
-        "empty",
         "input",
         "portal-container",
         "progress",

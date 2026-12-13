@@ -219,18 +219,23 @@ export function SavableField({
 
 /** Read-only path/identifier chip with a copy affordance; never a dead static string. */
 export function PathCopyChip({ value, label }: { value: string; label: string }) {
-  const [copied, setCopied] = React.useState(false)
+  const [copyFeedback, setCopyFeedback] = React.useState<"copied" | "unavailable" | null>(null)
   React.useEffect(() => {
-    if (!copied) return
-    const timer = window.setTimeout(() => setCopied(false), 1400)
+    if (!copyFeedback) return
+    const timer = window.setTimeout(() => setCopyFeedback(null), 1400)
     return () => window.clearTimeout(timer)
-  }, [copied])
+  }, [copyFeedback])
   async function copy() {
+    const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard
+    if (!clipboard?.writeText) {
+      setCopyFeedback("unavailable")
+      return
+    }
     try {
-      await navigator.clipboard?.writeText(value)
-      setCopied(true)
+      await clipboard.writeText(value)
+      setCopyFeedback("copied")
     } catch {
-      setCopied(false)
+      setCopyFeedback("unavailable")
     }
   }
   return (
@@ -241,11 +246,15 @@ export function PathCopyChip({ value, label }: { value: string; label: string })
         variant="ghost"
         size="icon-xs"
         aria-label={`复制${label}`}
-        title={`复制${label}`}
+        title={copyFeedback === "unavailable" ? "无法写入剪贴板，请手动复制" : `复制${label}`}
         onClick={() => void copy()}
       >
-        {copied ? <CheckIcon aria-hidden className="text-success" /> : <CopyIcon aria-hidden />}
+        {copyFeedback === "copied" ? <CheckIcon aria-hidden className="text-success" /> : <CopyIcon aria-hidden />}
       </Button>
+      <span role="status" className="sr-only">
+        {copyFeedback === "copied" ? `已复制${label}` : null}
+        {copyFeedback === "unavailable" ? "无法写入剪贴板，请手动复制" : null}
+      </span>
     </span>
   )
 }

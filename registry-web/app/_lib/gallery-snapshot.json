@@ -3,9 +3,9 @@
   "generatedBy": "scripts/gallery-index.mjs --write",
   "stats": {
     "registry": {
-      "total": 319,
+      "total": 321,
       "byType": {
-        "registry:block": 162,
+        "registry:block": 164,
         "registry:hook": 5,
         "registry:lib": 18,
         "registry:theme": 9,
@@ -22,7 +22,7 @@
     },
     "coverage": {
       "previewed": 180,
-      "internal": 122,
+      "internal": 124,
       "leaf": 9,
       "theme": 8
     }
@@ -30,7 +30,7 @@
   "coverageByType": {
     "registry:block": {
       "previewed": 78,
-      "internal": 78,
+      "internal": 80,
       "leaf": 6,
       "theme": 0
     },
@@ -2450,6 +2450,37 @@
       ]
     },
     {
+      "name": "block-research-ledger",
+      "type": "registry:block",
+      "title": "block-research-ledger",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-ledger.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "block-research-ledger-model",
+        "block-research-types",
+        "button",
+        "empty",
+        "skeleton",
+        "utils"
+      ]
+    },
+    {
+      "name": "block-research-ledger-model",
+      "type": "registry:block",
+      "title": "block-research-ledger-model",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-ledger-model.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "block-research-types"
+      ]
+    },
+    {
       "name": "block-research-library",
       "type": "registry:block",
       "title": "block-research-library",
@@ -2667,11 +2698,12 @@
         "alert",
         "badge",
         "block-model-settings",
+        "block-research-ledger",
+        "block-research-ledger-model",
         "block-research-types",
         "block-settings-primitives",
         "button",
         "collapsible",
-        "empty",
         "input",
         "portal-container",
         "progress",

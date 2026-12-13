@@ -512,19 +512,19 @@ export function ResearchWorkbench({
     setActiveTab(next.activeTabId)
   }, [sessionId])
 
-  function handleSkinChange(next: typeof skin) {
+  async function handleSkinChange(next: typeof skin) {
+    await Promise.resolve().then(() => onSkinChange?.(next))
     setSkinState(next)
-    onSkinChange?.(next)
   }
 
-  function handleColorModeChange(next: typeof colorMode) {
+  async function handleColorModeChange(next: typeof colorMode) {
+    await Promise.resolve().then(() => onColorModeChange?.(next))
     setColorModeState(next)
-    onColorModeChange?.(next)
   }
 
-  function handleDensityChange(next: typeof density) {
+  async function handleDensityChange(next: typeof density) {
+    await Promise.resolve().then(() => onDensityChange?.(next))
     setDensityState(next)
-    onDensityChange?.(next)
   }
 
   /** Diagnostics actions stay inside the panel unless the host overrides them. */
@@ -1129,7 +1129,9 @@ export function ResearchWorkbench({
             agents={agents}
             onOpenCapabilities={() => setScreen("capabilities")}
             onSkinChange={handleSkinChange}
-            onColorModeChange={handleColorModeChange}
+            onColorModeChange={(next) => {
+              void handleColorModeChange(next).catch(() => undefined)
+            }}
             onDensityChange={handleDensityChange}
           />
         )
@@ -1166,7 +1168,9 @@ export function ResearchWorkbench({
             agents={agents}
             onOpenCapabilities={() => setScreen("capabilities")}
             onSkinChange={handleSkinChange}
-            onColorModeChange={handleColorModeChange}
+            onColorModeChange={(next) => {
+              void handleColorModeChange(next).catch(() => undefined)
+            }}
             onDensityChange={handleDensityChange}
           />
         )

@@ -222,7 +222,12 @@ function CredentialRow({
 }) {
   const input = React.useRef<HTMLInputElement>(null)
   const state = data.credentials?.[name]
-  const label = name === "mineruApiKey" ? "MinerU API Key" : "视觉模型 API Key"
+  const mineru = name === "mineruApiKey"
+  const label = mineru ? "MinerU API Key" : "视觉模型 API Key"
+  const source = mineru && state?.configured ? state.source : undefined
+  const sources = { file: "宿主凭据", env: "启动环境", "project-env": "项目环境", "user-env": "用户环境" }
+  const ambient = source !== undefined && source !== "file"
+  const disabled = !data.onCredential || (mineru && state?.writable === false)
   return (
     <SettingsRow
       stacked
@@ -238,9 +243,12 @@ function CredentialRow({
           ) : (
             <Badge variant="outline">状态未知</Badge>
           )}
+          {source && <Badge variant="outline">{sources[source]}</Badge>}
         </span>
       }
-      description="密钥只保存在宿主凭据服务中，从不回显明文。"
+      description={ambient
+        ? disabled ? "当前密钥来自环境配置，在此只读。" : "更新只会写入 DSH 宿主凭据以覆盖当前密钥，不会修改环境配置。"
+        : "密钥只保存在宿主凭据服务中，从不回显明文。"}
     >
       <div className="flex items-center gap-2">
         <InputGroup className="h-8 flex-1">
@@ -250,7 +258,7 @@ function CredentialRow({
             autoComplete="new-password"
             placeholder="输入新密钥"
             aria-label={label}
-            disabled={!data.onCredential}
+            disabled={disabled}
             onKeyDown={(event) => {
               if (event.key !== "Enter") return
               event.preventDefault()
@@ -265,7 +273,7 @@ function CredentialRow({
           type="button"
           size="sm"
           variant="outline"
-          disabled={!data.onCredential}
+          disabled={disabled}
           onClick={() => {
             const value = input.current?.value
             if (!value) return
@@ -275,12 +283,12 @@ function CredentialRow({
         >
           更新密钥
         </Button>
-        {state?.configured ? (
+        {state?.configured && !ambient ? (
           <Button
             type="button"
             size="sm"
             variant="ghost"
-            disabled={!data.onCredential}
+            disabled={disabled}
             onClick={() => data.onCredential?.(name, null)}
           >
             清除
@@ -354,13 +362,9 @@ function FeedbackLine({ feedback }: { feedback?: string | undefined }) {
  */
 export function ModelRoutingSettings({
   data = {},
-  preferences,
-  onPreferencesChange,
   onOpenCapabilities,
 }: {
   data?: ModelSettingsData | undefined
-  preferences?: ResearchPreferences | undefined
-  onPreferencesChange?: ((patch: Partial<ResearchPreferences>) => void) | undefined
   onOpenCapabilities?: (() => void) | undefined
 }) {
   const models = data.models ?? []
@@ -422,24 +426,27 @@ export function ModelRoutingSettings({
             </SettingsRow>
           ) : null}
           <SettingsRow
-            label="深度推演与审计模型"
-            description="数学证明探索、构想冷筛选与报告出处复核。"
+            label="深度推演与审计模型（暂未启用）"
+            description="这些设置尚未接入任务执行路由。"
           >
             <ModelPicker
               models={models}
-              value={preferences?.reasoningModel ?? ""}
-              placeholder="同默认模型"
-              disabled={!onPreferencesChange || !hostManaged}
-              onSelect={(selectionKey) => onPreferencesChange?.({ reasoningModel: selectionKey })}
+              value=""
+              placeholder="暂不可配置"
+              disabled
+              onSelect={() => undefined}
             />
           </SettingsRow>
-          <SettingsRow label="快速后台整理模型" description="文字原句拆解、图注翻译与实验指标提取。">
+          <SettingsRow
+            label="快速后台整理模型（暂未启用）"
+            description="这些设置尚未接入任务执行路由。"
+          >
             <ModelPicker
               models={models}
-              value={preferences?.fastModel ?? ""}
-              placeholder="同默认模型"
-              disabled={!onPreferencesChange || !hostManaged}
-              onSelect={(selectionKey) => onPreferencesChange?.({ fastModel: selectionKey })}
+              value=""
+              placeholder="暂不可配置"
+              disabled
+              onSelect={() => undefined}
             />
           </SettingsRow>
         </SettingsCard>
@@ -676,20 +683,14 @@ function KnowledgeCard({ knowledge }: { knowledge: KnowledgeSettingsData }) {
 /** Backward-compatible entry point for callers rendering model routing & knowledge controls directly. */
 export function ModelSettings({
   data = {},
-  preferences,
-  onPreferencesChange,
   onOpenCapabilities,
 }: {
   data?: ModelSettingsData | undefined
-  preferences?: ResearchPreferences | undefined
-  onPreferencesChange?: ((patch: Partial<ResearchPreferences>) => void) | undefined
   onOpenCapabilities?: (() => void) | undefined
 }) {
   return (
     <ModelRoutingSettings
       data={data}
-      preferences={preferences}
-      onPreferencesChange={onPreferencesChange}
       onOpenCapabilities={onOpenCapabilities}
     />
   )
