@@ -2,9 +2,10 @@
  * Markdown 公式占位与表格引用保护。
  *
  * 行为对齐文献仓 `src/ui/vendor/zhunxing/markdown`（只读核，来源 zhunxing-ui）：
- * 先把 `$…$` / `$$…$$` 换成不含 Markdown 元字符的占位符，避免 marked 把公式里的
- * `*`、`_`、反斜杠拆掉；代码块里的占位符再还原成字面 LaTeX，绝不把代码当公式。
- * 表格单元格里的 `[[paper:id|年份]]` 会把 `|` 转义，避免 GFM 把它当成列分隔符。
+ * 先把 `$…$` / `$$…$$` 以及 `\(...\)` / `\[...\]` 换成不含 Markdown 元字符的占位符，
+ * 避免 marked 把公式里的 `*`、`_`、反斜杠拆掉；代码块里的占位符再还原成字面 LaTeX，
+ * 绝不把代码当公式。表格单元格里的 `[[paper:id|年份]]` 会把 `|` 转义，避免 GFM
+ * 把它当成列分隔符。
  */
 
 export interface MathAtomData {
@@ -21,63 +22,99 @@ export interface MathAtoms extends Array<MathAtomData> {
 const TOKEN_PREFIXES = ["MDMATH", "MDMATHQ", "MDMATHQQ", "MDMATHQQQ"]
 const TOKEN_SUFFIX = "MD"
 
-export function findMathRanges(text: string): Array<{
-  from: number
-  to: number
-  tex: string
-  display: boolean
-}> {
+type MathRange = { from: number; to: number; tex: string; display: boolean }
+type MathOpen = { at: number; kind: "dollar" | "paren" | "bracket" }
+
+function nextMathOpen(source: string, from: number): MathOpen | null {
+  for (let index = from; index < source.length; index += 1) {
+    const char = source[index]
+    if (char === "$" && !isEscaped(source, index)) return { at: index, kind: "dollar" }
+    if (char !== "\\" || isEscaped(source, index)) continue
+    const next = source[index + 1]
+    if (next === "(") return { at: index, kind: "paren" }
+    if (next === "[") return { at: index, kind: "bracket" }
+  }
+  return null
+}
+
+export function findMathRanges(text: string): MathRange[] {
   const source = String(text ?? "")
-  const found: Array<{ from: number; to: number; tex: string; display: boolean }> = []
+  const found: MathRange[] = []
   let index = 0
   while (index < source.length) {
-    const open = source.indexOf("$", index)
-    if (open === -1) break
-    if (isEscaped(source, open)) {
-      index = open + 1
-      continue
-    }
-    const display = source[open + 1] === "$"
-    const delimiter = display ? 2 : 1
-    const innerFrom = open + delimiter
-    if (!display && (innerFrom >= source.length || /\s/u.test(source[innerFrom] ?? ""))) {
-      index = innerFrom
-      continue
-    }
-    let close = -1
-    for (let cursor = innerFrom; cursor < source.length; cursor += 1) {
-      if (display) {
-        if (source.startsWith("$$", cursor) && !isEscaped(source, cursor)) {
+    const open = nextMathOpen(source, index)
+    if (open === null) break
+    if (open.kind === "dollar") {
+      const display = source[open.at + 1] === "$"
+      const delimiter = display ? 2 : 1
+      const innerFrom = open.at + delimiter
+      if (!display && (innerFrom >= source.length || /\s/u.test(source[innerFrom] ?? ""))) {
+        index = innerFrom
+        continue
+      }
+      let close = -1
+      for (let cursor = innerFrom; cursor < source.length; cursor += 1) {
+        if (display) {
+          if (source.startsWith("$$", cursor) && !isEscaped(source, cursor)) {
+            close = cursor
+            break
+          }
+          if (source.startsWith("\n\n", cursor)) break
+        } else if (source[cursor] === "$" && !isEscaped(source, cursor)) {
           close = cursor
           break
+        } else if (source[cursor] === "\n") {
+          break
         }
-        if (source.startsWith("\n\n", cursor)) break
-      } else if (source[cursor] === "$" && !isEscaped(source, cursor)) {
-        close = cursor
-        break
-      } else if (source[cursor] === "\n") {
-        break
       }
-    }
-    if (close === -1 || close === innerFrom) {
-      index = close === -1 ? innerFrom : close + delimiter
-      continue
-    }
-    if (!display && /\s/u.test(source[close - 1] ?? "")) {
-      index = innerFrom
-      continue
-    }
-    if (display && source.slice(innerFrom, close).trim() === "") {
+      if (close === -1 || close === innerFrom) {
+        index = close === -1 ? innerFrom : close + delimiter
+        continue
+      }
+      if (!display && /\s/u.test(source[close - 1] ?? "")) {
+        index = innerFrom
+        continue
+      }
+      if (display && source.slice(innerFrom, close).trim() === "") {
+        index = close + delimiter
+        continue
+      }
+      found.push({
+        from: open.at,
+        to: close + delimiter,
+        tex: source.slice(innerFrom, close),
+        display,
+      })
       index = close + delimiter
       continue
     }
+    const display = open.kind === "bracket"
+    const closer = display ? "\\]" : "\\)"
+    const innerFrom = open.at + 2
+    let close = -1
+    for (let cursor = innerFrom; cursor < source.length; cursor += 1) {
+      if (source.startsWith(closer, cursor) && !isEscaped(source, cursor)) {
+        close = cursor
+        break
+      }
+      if (!display && source[cursor] === "\n") break
+      if (display && source.startsWith("\n\n", cursor)) break
+    }
+    if (close === -1 || close === innerFrom) {
+      index = open.at + 1
+      continue
+    }
+    if (display && source.slice(innerFrom, close).trim() === "") {
+      index = close + 2
+      continue
+    }
     found.push({
-      from: open,
-      to: close + delimiter,
+      from: open.at,
+      to: close + 2,
       tex: source.slice(innerFrom, close),
       display,
     })
-    index = close + delimiter
+    index = close + 2
   }
   return found
 }
