@@ -1254,7 +1254,6 @@
         "separator",
         "slider",
         "switch",
-        "todo-strip",
         "utils"
       ]
     },
@@ -5859,7 +5858,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 348
+      "line": 347
     },
     {
       "id": "block-settings-modal",
@@ -5868,7 +5867,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 366
+      "line": 365
     },
     {
       "id": "block-upload-documents",
@@ -5877,7 +5876,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 382
+      "line": 381
     },
     {
       "id": "block-sign-in-showcase",
@@ -5886,7 +5885,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 398
+      "line": 397
     },
     {
       "id": "block-kpi-row",
@@ -5895,7 +5894,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 593
+      "line": 592
     },
     {
       "id": "block-investigation-panel",
@@ -5904,7 +5903,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 616
+      "line": 615
     },
     {
       "id": "block-research-question-canvas",
@@ -5913,7 +5912,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 632
+      "line": 631
     },
     {
       "id": "block-research-agent-hub",
@@ -5922,7 +5921,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 650
+      "line": 649
     },
     {
       "id": "block-auth-card",
@@ -5931,7 +5930,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 656
+      "line": 655
     },
     {
       "id": "block-tex-visual",
@@ -5940,7 +5939,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 678
+      "line": 677
     },
     {
       "id": "block-paper-detail-drawer",
@@ -5949,7 +5948,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 701
+      "line": 700
     },
     {
       "id": "block-agent-workspace",
@@ -5958,7 +5957,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 727
+      "line": 726
     },
     {
       "id": "block-research-reading",
@@ -5967,7 +5966,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 758
+      "line": 757
     },
     {
       "id": "block-research-onboarding",
@@ -5976,7 +5975,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 774
+      "line": 773
     },
     {
       "id": "block-research-workbench",
@@ -5985,7 +5984,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 790
+      "line": 789
     },
     {
       "id": "block-topic-create-wizard",
@@ -5994,7 +5993,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 809
+      "line": 808
     },
     {
       "id": "block-composer-takeovers",
@@ -6003,7 +6002,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 826
+      "line": 825
     },
     {
       "id": "block-agent-chat-thread",
@@ -6012,7 +6011,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 843
+      "line": 842
     },
     {
       "id": "block-composer-panel",
@@ -6021,7 +6020,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 867
+      "line": 866
     },
     {
       "id": "block-ai-profile",
@@ -6030,7 +6029,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 895
+      "line": 896
     },
     {
       "id": "block-agent-creator",
@@ -6039,7 +6038,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 916
+      "line": 917
     },
     {
       "id": "block-agent-limits-card",
@@ -6048,7 +6047,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 935
+      "line": 936
     },
     {
       "id": "block-agent-progress",
@@ -6057,7 +6056,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 960
+      "line": 961
     },
     {
       "id": "single-citation-mark",

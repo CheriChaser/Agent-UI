@@ -46,7 +46,6 @@ import {
   type QuestionItem,
 } from "@/registry/ui/question-panel"
 import { QueueDock, type QueueDockItem } from "@/registry/ui/queue-dock"
-import { TodoStrip, type TodoStripItem } from "@/registry/ui/todo-strip"
 import { modelProviderMark } from "@/registry/ui/model-providers"
 import {
   Popover,
@@ -694,7 +693,7 @@ export function ComposerStatusTab({
     <div
       data-slot="composer-status-tab"
       className={cn(
-        "mx-6 flex h-8 items-center justify-between gap-3 rounded-t-2xl border border-b-0 border-border/70 bg-muted/60 px-3 text-xs text-muted-foreground",
+        "mx-6 flex h-8 items-center justify-between gap-3 rounded-t-xl border border-b-0 border-border/70 bg-muted/60 px-3 text-xs text-muted-foreground",
         className
       )}
     >
@@ -2690,7 +2689,7 @@ export interface ComposerPanelProps {
   statusTab?: React.ReactNode | null
   /**
    * 对话中收起工作树、工作区和上下文耳标，把上下文环放到发送按钮那一行。
-   * 这样上方待办条不再挤占这条。
+   * 任务进度在输入舱上方占文档流，不再盖住这条耳标。
    */
   conversation?: boolean
   folders?: ComposerWorkspaceFolder[]
@@ -2701,7 +2700,11 @@ export interface ComposerPanelProps {
   onEditQueue?: (id: string) => void
   onRemoveQueue?: (id: string) => void
   onSteerQueue?: (id: string) => void
-  todos?: readonly TodoStripItem[]
+  /**
+   * 输入舱上方的任务进度，排在排队条之前，并占文档流。
+   * 传入 block-agent-progress。复合块之间不互相引用，由调用方组合。
+   */
+  progress?: React.ReactNode
   /**
    * 占住输入座位的待处理项。传入数组时按优先级选举：计划 2、提问 1、批准 0。
    * 输入条改为不占排版，草稿节点仍挂载，关闭后原文还在。
@@ -2778,7 +2781,7 @@ export function ComposerPanel({
   onEditQueue,
   onRemoveQueue,
   onSteerQueue,
-  todos,
+  progress,
   takeover,
   attachments = [],
   onRemoveAttachment,
@@ -3013,8 +3016,23 @@ export function ComposerPanel({
         </div>
       )}
 
+      {(progress || (queue && queue.length > 0)) ? (
+        <div data-slot="composer-leading" className="mb-2 flex w-full min-w-0 flex-col gap-1">
+          {progress ? <div className="min-w-0">{progress}</div> : null}
+          {queue && queue.length > 0 ? (
+            <QueueDock
+              className="min-h-11 justify-center rounded-2xl"
+              items={queue}
+              {...(onEditQueue ? { onEdit: onEditQueue } : {})}
+              {...(onRemoveQueue ? { onRemove: onRemoveQueue } : {})}
+              {...(onSteerQueue ? { onSteer: onSteerQueue } : {})}
+            />
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="relative">
-      {/* 对话中收起工作区耳标，待办条独占卡片上方。首页仍保留这条。 */}
+      {/* 对话中收起工作区耳标。首页仍保留这条。 */}
       {conversation || statusTab === null ? null : statusTab === undefined ? (
         <ComposerStatusTab
           {...(folders ? { folders } : {})}
@@ -3029,23 +3047,10 @@ export function ComposerPanel({
       {/* 主圆角输入舱卡片（流式生成时呈现克制的 --glow 呼吸边框高亮） */}
       <div
         className={cn(
-          "relative flex w-full flex-col rounded-3xl border bg-card p-3 text-card-foreground shadow-xs transition-all duration-200 focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20",
+          "relative flex w-full flex-col rounded-2xl border bg-card p-3 text-card-foreground shadow-xs transition-all duration-200 focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20",
           isStreaming && "border-glow/50 ring-2 ring-glow/15"
         )}
       >
-        {(todos && todos.length > 0) || (queue && queue.length > 0) ? (
-          <div className="absolute inset-x-0 bottom-full z-20 flex flex-col gap-1 pb-1">
-            {todos && todos.length > 0 ? <TodoStrip items={todos} /> : null}
-            {queue && queue.length > 0 ? (
-              <QueueDock
-                items={queue}
-                {...(onEditQueue ? { onEdit: onEditQueue } : {})}
-                {...(onRemoveQueue ? { onRemove: onRemoveQueue } : {})}
-                {...(onSteerQueue ? { onSteer: onSteerQueue } : {})}
-              />
-            ) : null}
-          </div>
-        ) : null}
         <div className="flex flex-col">
         {/* 模块 2：56px 多模态附件磁贴条 */}
         <ComposerAttachmentStrip
