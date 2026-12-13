@@ -889,6 +889,19 @@
       ]
     },
     {
+      "name": "citation-marks",
+      "type": "registry:lib",
+      "title": "citation-marks",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/citation-marks.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "domain-knowledge-tradeoffs",
       "type": "registry:lib",
       "title": "domain-knowledge-tradeoffs",
@@ -936,6 +949,19 @@
       "files": [
         {
           "path": "registry/lib/menu-styles.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "paper-hover-placement",
+      "type": "registry:lib",
+      "title": "paper-hover-placement",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/paper-hover-placement.ts",
           "type": "registry:lib"
         }
       ]
@@ -1102,6 +1128,21 @@
       "files": [
         {
           "path": "registry/hooks/use-count-up.ts",
+          "type": "registry:hook"
+        }
+      ]
+    },
+    {
+      "name": "use-layer-host",
+      "type": "registry:hook",
+      "title": "use-layer-host",
+      "dependencies": [],
+      "registryDependencies": [
+        "portal-container"
+      ],
+      "files": [
+        {
+          "path": "registry/hooks/use-layer-host.ts",
           "type": "registry:hook"
         }
       ]
@@ -1772,6 +1813,24 @@
       ]
     },
     {
+      "name": "citation-mark",
+      "type": "registry:ui",
+      "title": "citation-mark",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "citation-marks",
+        "popover",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/citation-mark.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "code-block",
       "type": "registry:ui",
       "title": "code-block",
@@ -2387,6 +2446,25 @@
       ]
     },
     {
+      "name": "paper-hover-card",
+      "type": "registry:ui",
+      "title": "paper-hover-card",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "paper-hover-placement",
+        "use-layer-host",
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/paper-hover-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "permission-editor",
       "type": "registry:ui",
       "title": "permission-editor",
@@ -2538,6 +2616,23 @@
       ]
     },
     {
+      "name": "reference-list",
+      "type": "registry:ui",
+      "title": "reference-list",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "citation-marks",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/reference-list.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "resizable",
       "type": "registry:ui",
       "title": "resizable",
@@ -2632,6 +2727,23 @@
       "files": [
         {
           "path": "registry/ui/select.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "selection-float",
+      "type": "registry:ui",
+      "title": "selection-float",
+      "dependencies": [],
+      "registryDependencies": [
+        "paper-hover-placement",
+        "use-layer-host",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/selection-float.tsx",
           "type": "registry:ui"
         }
       ]

@@ -237,6 +237,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/registry/ui/tooltip"
+import { LITERATURE_CITATION_ITEMS } from "./literature-citation-stages"
 import { RESEARCH_CANVAS_SINGLE_ITEMS } from "./research-canvas-singles"
 import type { SingleComponentItem } from "./types"
 
@@ -1100,6 +1101,7 @@ function TokenInputMicro() {
 }
 
 export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
+  ...LITERATURE_CITATION_ITEMS,
   ...RESEARCH_CANVAS_SINGLE_ITEMS,
   {
     id: "single-citation-badge",

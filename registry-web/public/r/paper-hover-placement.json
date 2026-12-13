@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "paper-hover-placement",
+  "title": "paper-hover-placement",
+  "dependencies": [],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/lib/paper-hover-placement.ts",
+      "content": "/**\n * 论文悬浮卡的落点。只做几何：锚点、卡片尺寸、视口，得到坐标。\n * 上方放得下就放上方，否则翻到下方；左右夹在视口内。\n */\n\nexport interface HoverAnchor {\n  left: number\n  top: number\n  right: number\n  bottom: number\n  width: number\n  /** 打开时的锚点元素。滚动时用它重新量，而不是用当时的坐标。 */\n  element?: HTMLElement\n}\n\nexport interface HoverCardSize {\n  width: number\n  height: number\n}\n\nexport interface HoverViewport {\n  width: number\n  height: number\n}\n\nexport interface HoverCardPlacement {\n  left: number\n  top: number\n  placement: \"above\" | \"below\"\n  /** 箭头相对卡片左边缘的位置。箭头宽 10px。 */\n  arrowLeft: number\n  width: number\n}\n\nexport const HOVER_CARD_WIDTH = 352\nexport const HOVER_CARD_GAP = 10\nexport const HOVER_CARD_MARGIN = 12\n\nexport function placePaperHoverCard(\n  anchor: HoverAnchor,\n  size: HoverCardSize,\n  viewport: HoverViewport,\n): HoverCardPlacement {\n  const width = Math.min(HOVER_CARD_WIDTH, Math.max(200, viewport.width - HOVER_CARD_MARGIN * 2))\n  const center = anchor.left + anchor.width / 2\n  const left = Math.min(\n    Math.max(center - width / 2, HOVER_CARD_MARGIN),\n    Math.max(HOVER_CARD_MARGIN, viewport.width - width - HOVER_CARD_MARGIN),\n  )\n  const above = anchor.top - size.height - HOVER_CARD_GAP\n  const below = anchor.bottom + HOVER_CARD_GAP\n  const placement = above >= HOVER_CARD_MARGIN ? \"above\" : \"below\"\n  const top = placement === \"above\"\n    ? above\n    : Math.min(below, Math.max(HOVER_CARD_MARGIN, viewport.height - size.height - HOVER_CARD_MARGIN))\n  const arrowLeft = Math.min(Math.max(center - left - 5, 14), Math.max(14, width - 24))\n  return { left, top, placement, arrowLeft, width }\n}\n\nexport interface SelectionFloatBox {\n  left: number\n  top: number\n  placement: \"above\" | \"below\"\n}\n\n/**\n * 选区浮条的落点。上方放得下就贴在选区上沿，否则翻到选区下沿。左右夹在容器内。\n * 坐标都已经换成容器自己的原点。\n */\nexport function placeSelectionFloat({\n  left,\n  top,\n  bottom,\n  width,\n  height,\n  frameWidth,\n  frameHeight,\n  gap = 8,\n  margin = 8,\n}: {\n  left: number\n  top: number\n  bottom: number\n  width: number\n  height: number\n  frameWidth: number\n  frameHeight: number\n  gap?: number\n  margin?: number\n}): SelectionFloatBox {\n  const aboveTop = top - height - gap\n  const placement = aboveTop >= margin ? \"above\" : \"below\"\n  const rawTop = placement === \"above\" ? aboveTop : bottom + gap\n  const maxTop = Math.max(margin, frameHeight - height - margin)\n  const rawLeft = left - width / 2\n  const maxLeft = Math.max(margin, frameWidth - width - margin)\n  return {\n    placement,\n    left: Math.min(Math.max(rawLeft, margin), maxLeft),\n    top: Math.min(Math.max(rawTop, margin), maxTop),\n  }\n}\n",
+      "type": "registry:lib"
+    }
+  ],
+  "type": "registry:lib"
+}

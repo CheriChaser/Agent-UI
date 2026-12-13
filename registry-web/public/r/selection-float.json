@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "selection-float",
+  "title": "selection-float",
+  "dependencies": [],
+  "registryDependencies": [
+    "paper-hover-placement",
+    "use-layer-host",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/selection-float.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\nimport { createPortal } from \"react-dom\"\n\nimport { layerFrame, useLayerHost } from \"@/registry/hooks/use-layer-host\"\nimport { placeSelectionFloat } from \"@/registry/lib/paper-hover-placement\"\nimport { cn } from \"@/registry/lib/utils\"\n\nexport interface SelectionFloatProps {\n  /** 选区锚点的视口坐标。按钮优先放在选区上方。 */\n  left: number\n  top: number\n  /** 选区底边。上方放不下时，按钮翻到这条边的下面。缺省时把 top 当成一个点。 */\n  bottom?: number\n  label?: string\n  onSelect: () => void\n  className?: string\n}\n\n/**\n * 选中正文后出现的「引用到对话」浮条。\n * 按下时阻止默认行为，避免选区在点击前被清掉。\n */\nfunction SelectionFloat({\n  left,\n  top,\n  bottom,\n  label = \"引用到对话\",\n  onSelect,\n  className,\n}: SelectionFloatProps) {\n  const host = useLayerHost()\n  const buttonRef = React.useRef<HTMLButtonElement | null>(null)\n  const [placed, setPlaced] = React.useState<{\n    position: \"fixed\" | \"absolute\"\n    left: number\n    top: number\n    placement: \"above\" | \"below\"\n  } | null>(null)\n\n  React.useLayoutEffect(() => {\n    const node = buttonRef.current\n    if (host === null || node === null) return\n    const frame = layerFrame(host)\n    const box = placeSelectionFloat({\n      left: left - frame.originLeft,\n      top: top - frame.originTop,\n      bottom: (bottom ?? top) - frame.originTop,\n      width: node.offsetWidth,\n      height: node.offsetHeight,\n      frameWidth: frame.width,\n      frameHeight: frame.height,\n    })\n    setPlaced({ position: frame.position, ...box })\n  }, [host, left, top, bottom, label])\n\n  if (host === null) return null\n\n  return createPortal(\n    <button\n      ref={buttonRef}\n      type=\"button\"\n      data-slot=\"selection-float\"\n      data-placement={placed?.placement ?? \"above\"}\n      aria-label={label}\n      style={{\n        position: placed?.position ?? \"fixed\",\n        left: placed?.left ?? 0,\n        top: placed?.top ?? 0,\n        visibility: placed === null ? \"hidden\" : \"visible\",\n      }}\n      className={cn(\n        \"pointer-events-auto z-50\",\n        \"cursor-pointer rounded-lg border border-glow/45 bg-popover px-2.5 py-1.5\",\n        \"text-xs font-medium whitespace-nowrap text-popover-foreground shadow-lg outline-none\",\n        \"transition-colors hover:bg-accent hover:text-accent-foreground\",\n        \"focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none\",\n        className,\n      )}\n      onMouseDown={(event) => event.preventDefault()}\n      onClick={onSelect}\n    >\n      {label}\n    </button>,\n    host,\n  )\n}\n\nexport { SelectionFloat }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}
