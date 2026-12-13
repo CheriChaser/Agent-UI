@@ -163,6 +163,13 @@ test('literal source offsets follow CRLF, surrogate pairs, formulas and repeated
   assert.ok(positions.some(([, offset]) => Number(offset) === source.indexOf('第三行')))
   assert.ok(!positions.some(([, , text]) => /超链接|代码|x\+y/.test(text)))
   assert.doesNotMatch(render(MarkdownView, { source, sourceToggle: true, onTextSelection() {} }), /data-md-source-start/)
+  const marked = '前缘 ==热流== 下降。'
+  const highlighted = render(MarkdownView, { source: marked, onTextSelection() {} })
+  const spans = [...highlighted.matchAll(/data-md-source-start="(\d+)">([^<]*)<\/span>/g)]
+  assert.ok(spans.length >= 2)
+  for (const [, offset, text] of spans) assert.equal(marked.slice(+offset, +offset + text.length), text)
+  assert.ok(spans.some(([, offset, text]) => text === '热流' && Number(offset) === marked.indexOf('热流')))
+  assert.ok(spans.some(([, offset, text]) => text.includes('前缘') && Number(offset) === 0))
 })
 
 test('selection reads the original bounded range, not the first equal string or a neighboring block', () => {

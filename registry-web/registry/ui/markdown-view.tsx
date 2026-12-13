@@ -303,25 +303,32 @@ type InlineWrap = "mark" | "underline" | "small"
 
 const WRAP_TAG: Record<string, InlineWrap> = { mark: "mark", u: "underline", small: "small" }
 
-function foldInline(tokens: Token[]): Token[] {
+function foldInline(tokens: Token[], offsets?: RenderOptions["offsets"]): Token[] {
   const out: Token[] = []
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens[index]
     if (!token) continue
     if (token.type === "text" && !token.tokens && token.text.includes("==")) {
+      const base = offsets?.tokens.get(token)
+      let consumed = 0
       const parts = token.text.split(/(==[^=\n]+==)/g)
       for (const part of parts) {
         const marked = /^==([^=\n]+)==$/.exec(part)
         if (marked?.[1]) {
+          const inner: Token = { type: "text", raw: marked[1], text: marked[1] }
+          if (base !== undefined) offsets?.tokens.set(inner, base + consumed + 2)
           out.push({
             type: "mark",
             raw: part,
             text: marked[1],
-            tokens: [{ type: "text", raw: marked[1], text: marked[1] }],
+            tokens: [inner],
           } as Token)
         } else if (part !== "") {
-          out.push({ ...token, raw: part, text: part })
+          const piece: Token = { ...token, raw: part, text: part }
+          if (base !== undefined) offsets?.tokens.set(piece, base + consumed)
+          out.push(piece)
         }
+        consumed += part.length
       }
       continue
     }
@@ -342,14 +349,14 @@ function foldInline(tokens: Token[]): Token[] {
           if (next) inner.push(next)
         }
         if (found) {
-          out.push({ type: wrap, raw: token.raw, text: "", tokens: foldInline(inner) } as Token)
+          out.push({ type: wrap, raw: token.raw, text: "", tokens: foldInline(inner, offsets) } as Token)
           index = cursor
           continue
         }
       }
     }
     if ("tokens" in token && Array.isArray(token.tokens)) {
-      out.push({ ...token, tokens: foldInline(token.tokens) })
+      out.push({ ...token, tokens: foldInline(token.tokens, offsets) })
     } else {
       out.push(token)
     }
@@ -756,7 +763,7 @@ function renderTokens(
 ): React.ReactNode[] {
   let offset = 0
   const nodes: React.ReactNode[] = []
-  for (const token of foldInline(tokens)) {
+  for (const token of foldInline(tokens, options.offsets)) {
     const key = `${prefix}:${offset}:${token.type}`
     offset += "raw" in token && typeof token.raw === "string" ? token.raw.length : 0
     if (options.inline && (token.type === "paragraph" || token.type === "heading" || token.type === "table" || (token.type === "text" && token.tokens))) {

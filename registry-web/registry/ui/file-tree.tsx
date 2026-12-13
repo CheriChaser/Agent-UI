@@ -87,6 +87,22 @@ export function FileTree({
   const rootRef = useRef<HTMLDivElement>(null)
   const [expanded, setExpanded] = useControllable(expandedProp, defaultExpanded, onExpandedChange)
   const [selected, setSelected] = useControllable<string | null>(selectedProp, defaultSelected)
+  const expandedNow = useRef(expanded)
+  expandedNow.current = expanded
+  const seenFolders = useRef(new Set(defaultExpanded))
+  const folderSignature = defaultExpanded.join("\0")
+  useEffect(() => {
+    if (expandedProp !== undefined) return
+    const ids = folderSignature === "" ? [] : folderSignature.split("\0")
+    const present = new Set(ids)
+    for (const id of seenFolders.current) {
+      if (!present.has(id)) seenFolders.current.delete(id)
+    }
+    const fresh = ids.filter((id) => !seenFolders.current.has(id))
+    for (const id of ids) seenFolders.current.add(id)
+    if (fresh.length === 0) return
+    setExpanded([...expandedNow.current, ...fresh])
+  }, [expandedProp, folderSignature, setExpanded])
 
   const toggle = (id: string, open?: boolean) => {
     const isOpen = expanded.includes(id)

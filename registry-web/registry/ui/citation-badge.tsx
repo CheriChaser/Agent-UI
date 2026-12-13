@@ -113,12 +113,28 @@ const ENGINE_LABEL: Record<NonNullable<CitationAnchorItem["parseEngine"]>, strin
   abstract: "公开题录摘要",
 }
 
+function anchorNote(citation: CitationAnchorItem): string {
+  if (citation.parseEngine) return ENGINE_LABEL[citation.parseEngine]
+  switch (citation.precision) {
+    case "block":
+      return "块级坐标锚点"
+    case "page":
+      return "页级锚点"
+    case "text-only":
+    case undefined:
+      return "文本锚点"
+    default: {
+      const unreachable: never = citation.precision
+      return unreachable
+    }
+  }
+}
+
 function quoteModel(
   citation: CitationAnchorItem,
   badge: string,
   location: string
 ): ReferenceHoverModel {
-  const engine = citation.parseEngine ? ENGINE_LABEL[citation.parseEngine] : undefined
   const fallback =
     citation.state === "abstract_only"
       ? "未获取开放 PDF 全文，当前仅能核对公开摘要，不可作为全文实验细节定论。"
@@ -127,7 +143,7 @@ function quoteModel(
     kind: "quote",
     title: citation.paperTitle,
     authors: citation.authorsYear,
-    note: engine,
+    note: anchorNote(citation),
     badge,
     location,
     body: citation.quote ?? fallback,

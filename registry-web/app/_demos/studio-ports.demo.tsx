@@ -18,31 +18,31 @@ import { PaperHoverCard } from "@/registry/ui/reference-hover-card"
 import { FileTree, FileTreeFile, FileTreeFolder } from "@/registry/ui/file-tree"
 import { ScrollArea } from "@/registry/ui/scroll-area"
 
+const GALLERY_BASE = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "")
+
 const FIGURES = [
-  { id: "edge", kicker: "Fig. 1", title: "前缘热流" },
-  { id: "ld", kicker: "Fig. 2", title: "升阻比" },
-  { id: "cool", kicker: "Fig. 3", title: "发汗冷却" },
-  { id: "shock", kicker: "Fig. 4", title: "脱体激波" },
+  { id: "petra", kicker: "01", title: "佩特拉", src: `${GALLERY_BASE}/gallery/figure-58.png` },
+  { id: "giza", kicker: "02", title: "吉萨", src: `${GALLERY_BASE}/gallery/figure-59.png` },
+  { id: "chichen", kicker: "03", title: "奇琴伊察", src: `${GALLERY_BASE}/gallery/figure-60.png` },
+  { id: "wall", kicker: "04", title: "长城", src: `${GALLERY_BASE}/gallery/figure-61.png` },
 ] as const
 
 function FigureSlide({
   figure,
   caption = false,
-  pin = "end",
 }: {
   figure: (typeof FIGURES)[number]
   caption?: boolean
-  pin?: "start" | "center" | "end"
 }) {
   return (
-    <div
-      className={cn(
-        "relative flex h-28 overflow-hidden rounded-lg border bg-muted/40 p-3",
-        pin === "start" ? "items-start" : pin === "center" ? "items-center" : "items-end"
-      )}
-    >
-      <div className="absolute inset-x-4 top-4 h-10 rounded-md bg-primary/15" />
-      <div className={cn("relative", caption && "rounded-md bg-card/80 px-2 py-1")}>
+    <div className="relative h-full min-h-36 overflow-hidden rounded-lg border bg-muted">
+      <img src={figure.src} alt={figure.title} className="absolute inset-0 size-full object-cover" />
+      <div
+        className={cn(
+          "absolute inset-x-0 bottom-0 px-3 pt-8 pb-2",
+          caption ? "bg-card/85" : "bg-linear-to-t from-card via-card/80 to-transparent"
+        )}
+      >
         <div className="font-mono text-xs text-muted-foreground">{figure.kicker}</div>
         <div className="text-sm font-medium">{figure.title}</div>
       </div>
@@ -82,11 +82,11 @@ export function CarouselFrame({ mode }: { mode: CarouselDemoMode }) {
               aria-current={itemIndex === index}
               onClick={() => setIndex(itemIndex)}
               className={cn(
-                "h-8 min-w-0 flex-1 truncate rounded-md border px-1 text-xs",
-                itemIndex === index ? "border-primary bg-primary/10" : "opacity-60 hover:opacity-100"
+                "relative h-12 min-w-0 flex-1 overflow-hidden rounded-md border",
+                itemIndex === index ? "border-primary" : "opacity-60 hover:opacity-100"
               )}
             >
-              {figure.kicker}
+              <img src={figure.src} alt="" className="size-full object-cover" />
             </button>
           ))}
         </div>
@@ -115,7 +115,7 @@ export function CarouselFrame({ mode }: { mode: CarouselDemoMode }) {
         <Carousel {...shared} orientation="vertical" fade align="center">
           {FIGURES.map((figure) => (
             <CarouselItem key={figure.id} className="h-1/2">
-              <FigureSlide figure={figure} pin="center" />
+              <FigureSlide figure={figure} />
             </CarouselItem>
           ))}
         </Carousel>
@@ -364,7 +364,18 @@ function StickyTree() {
   return (
     <div className="flex w-full max-w-[280px] flex-col gap-2">
       <ContextMenuTrigger>
-        <ScrollArea className="h-40 rounded-xl border bg-card">
+        <ScrollArea
+          className="h-40 rounded-xl border bg-card"
+          onContextMenu={(event) => {
+            const node = event.target instanceof Element ? event.target : null
+            setTarget(node?.closest("[data-id]")?.getAttribute("data-id") ?? "")
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return
+            const node = event.target instanceof Element ? event.target : null
+            setTarget(node?.closest("[data-id]")?.getAttribute("data-id") ?? "")
+          }}
+        >
           <FileTree
             stickyFolders
             defaultExpanded={WORKSPACE.map((folder) => folder.id)}
@@ -375,14 +386,7 @@ function StickyTree() {
               <FileTreeFolder key={folder.id} id={folder.id} name={folder.name}>
                 {folder.files.map((file) => {
                   const id = `${folder.id}/${file}`
-                  return (
-                    <FileTreeFile
-                      key={id}
-                      id={id}
-                      name={file}
-                      onContextMenu={() => setTarget(id)}
-                    />
-                  )
+                  return <FileTreeFile key={id} id={id} name={file} />
                 })}
               </FileTreeFolder>
             ))}
@@ -393,13 +397,13 @@ function StickyTree() {
           onAction={(key) => {
             switch (key) {
               case "copy":
-                setNotice(`已复制 ${target}`)
+                setNotice(target ? `已复制 ${target}` : "先点中一条路径")
                 break
               case "new":
-                setNotice(`在 ${target} 旁新建`)
+                setNotice(target ? `在 ${target} 旁新建` : "先点中一条路径")
                 break
               case "delete":
-                setNotice(`已标记删除 ${target}`)
+                setNotice(target ? `已标记删除 ${target}` : "先点中一条路径")
                 break
               default:
                 setNotice(String(key))
@@ -453,10 +457,13 @@ export function ScrollFrame({ mode }: { mode: "vertical" | "horizontal" }) {
       <ScrollArea orientation="horizontal" className="w-full max-w-[260px] rounded-xl border">
         <div className="flex w-max gap-2 p-3">
           {FIGURES.map((figure) => (
-            <article key={figure.id} className="w-36 shrink-0 rounded-lg border bg-card p-3">
-              <div className="font-mono text-xs text-muted-foreground">{figure.kicker}</div>
-              <div className="mt-1 text-sm font-medium">{figure.title}</div>
-              <p className="mt-1 text-xs text-muted-foreground">横向滑到下一张图注。</p>
+            <article key={figure.id} className="w-36 shrink-0 overflow-hidden rounded-lg border bg-card">
+              <img src={figure.src} alt="" className="h-20 w-full object-cover" />
+              <div className="p-3">
+                <div className="font-mono text-xs text-muted-foreground">{figure.kicker}</div>
+                <div className="mt-1 text-sm font-medium">{figure.title}</div>
+                <p className="mt-1 text-xs text-muted-foreground">横向滑到下一张。</p>
+              </div>
             </article>
           ))}
         </div>
