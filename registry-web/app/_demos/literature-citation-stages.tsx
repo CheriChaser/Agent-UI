@@ -14,6 +14,7 @@ import {
   usePaperHoverDisclosure,
   type PaperHoverDetail,
 } from "@/registry/ui/paper-hover-card"
+import { PaperTable, type PaperTableItem } from "@/registry/ui/paper-table"
 import { ReferenceList, type ReferenceListItem } from "@/registry/ui/reference-list"
 import { SelectionFloat } from "@/registry/ui/selection-float"
 import type { SingleComponentItem } from "./types"
@@ -182,6 +183,56 @@ function SelectionFloatStage() {
   )
 }
 
+const PAPER_ROWS: PaperTableItem[] = [
+  {
+    id: "anderson-2024",
+    title: "Waverider leading-edge heating and L/D trade-off",
+    authors: "Anderson, J.; Li, M.",
+    journal: "AIAA Journal",
+    year: 2024,
+    citedBy: 18,
+    fullText: "md",
+    hasPdf: true,
+    hasMd: true,
+    jcr: "Q1",
+  },
+  {
+    id: "scan-2019",
+    title: "Blunted waveriders at Mach 6",
+    authors: "Wang, H.; Zhou, Q.",
+    journal: "Acta Astronautica",
+    year: 2019,
+    citedBy: 4,
+    fullText: "pdf",
+    hasPdf: true,
+  },
+  {
+    id: "ghost-2021",
+    title: "Infrared thermography in hypersonic tunnels",
+    authors: "Chen, L.",
+    journal: "Exp. Fluids",
+    year: 2021,
+    citedBy: null,
+    fullText: "none",
+  },
+]
+
+function PaperTableStage() {
+  const [note, setNote] = React.useState("单击打开解析稿，双击打开 PDF。待补全文的行可以获取全文。")
+  return (
+    <div className="w-full text-left">
+      <PaperTable
+        items={PAPER_ROWS}
+        onSelect={(item) => setNote(`解析稿：${item.title}`)}
+        onOpenPdf={(item) => setNote(`PDF：${item.title}`)}
+        onOpenArtifact={(item, kind) => setNote(`${kind.toUpperCase()}：${item.title}`)}
+        onFetchFullText={(item) => setNote(`正在获取全文：${item.title}`)}
+      />
+      <p className="mt-2 text-xs text-muted-foreground">{note}</p>
+    </div>
+  )
+}
+
 export const LITERATURE_CITATION_ITEMS: SingleComponentItem[] = [
   {
     id: "single-citation-mark",
@@ -241,5 +292,19 @@ const hover = usePaperHoverDisclosure()
 
 {anchor ? <SelectionFloat left={anchor.left} top={anchor.top} bottom={anchor.bottom} onSelect={citeSelection} /> : null}`,
     render: () => <SelectionFloatStage />,
+  },
+  {
+    id: "single-paper-table",
+    title: "论文列表",
+    registryName: "paper-table",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/paper-table.tsx",
+    description: "题名下挂作者、刊物和年份。全文用圆点和 PDF / MD 标记，没有全文的行可以获取。",
+    keywords: "paper table library bibliography 论文列表 文献 全文 被引",
+    usageSnippet: `import { PaperTable } from "@/components/ui/paper-table"
+
+<PaperTable items={papers} onSelect={openParsed} onOpenPdf={openPdf} onFetchFullText={fetchFullText} />`,
+    render: () => <PaperTableStage />,
   },
 ]

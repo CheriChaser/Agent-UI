@@ -18,6 +18,7 @@ import { IngestBanner } from "./ingest-queue"
 import { Skeleton } from "@/registry/ui/skeleton"
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
+import { PaperTable, type PaperTableItem } from "@/registry/ui/paper-table"
 import {
   Empty,
   EmptyDescription,
@@ -92,31 +93,23 @@ function retrievalModeLabel(mode: ResearchRetrieval["mode"]): string {
   }
 }
 
-function stageLabel(stage: ResearchPaperStage): string {
-  switch (stage) {
-    case "ready":
-      return "已就绪"
-    case "needs-fulltext":
-      return "待补全文"
-    case "needs-parse":
-      return "待转换"
-    default: {
-      const unreachable: never = stage
-      return unreachable
-    }
+function paperTableItem(paper: ResearchPaper): PaperTableItem {
+  const base = {
+    id: paper.id,
+    title: paper.title,
+    authors: paper.authors,
+    journal: paper.venue,
+    year: paper.year,
   }
-}
-
-function stageTone(stage: ResearchPaperStage): string {
-  switch (stage) {
+  switch (paper.stage) {
     case "ready":
-      return "bg-success/15 text-foreground"
-    case "needs-fulltext":
-      return "bg-warning/15 text-foreground"
+      return { ...base, fullText: "md", hasMd: true, hasPdf: true }
     case "needs-parse":
-      return "bg-info/15 text-foreground"
+      return { ...base, fullText: "pdf", hasPdf: true }
+    case "needs-fulltext":
+      return { ...base, fullText: "none" }
     default: {
-      const unreachable: never = stage
+      const unreachable: never = paper.stage
       return unreachable
     }
   }
@@ -365,32 +358,17 @@ export function ResearchLibrary({
   const activeTopicTitle = topics.find((t) => t.id === activeTopicId)?.title
   const selectedPaper = selectedPaperId ? papers.find((p) => p.id === selectedPaperId) : undefined
   const [paperSurface, setPaperSurface] = React.useState<"sentences" | "pdf">("sentences")
-  const sentenceTimer = React.useRef<number | null>(null)
   React.useEffect(() => {
     if (selectedPaperId === undefined) setPaperSurface("sentences")
   }, [selectedPaperId])
-  React.useEffect(() => () => {
-    if (sentenceTimer.current !== null) window.clearTimeout(sentenceTimer.current)
-  }, [])
   const openSentences = (paperId: string) => {
     setPaperSurface("sentences")
     setSelectedPaperId(paperId)
     onOpenPaper?.(paperId)
   }
   const openPdf = (paperId: string) => {
-    if (sentenceTimer.current !== null) {
-      window.clearTimeout(sentenceTimer.current)
-      sentenceTimer.current = null
-    }
     setPaperSurface("pdf")
     setSelectedPaperId(paperId)
-  }
-  const scheduleSentences = (paperId: string) => {
-    if (sentenceTimer.current !== null) window.clearTimeout(sentenceTimer.current)
-    sentenceTimer.current = window.setTimeout(() => {
-      sentenceTimer.current = null
-      openSentences(paperId)
-    }, 200)
   }
 
   const [queries, setQueries] = React.useState<Partial<Record<LibraryView, string>>>({})
@@ -978,63 +956,29 @@ export function ResearchLibrary({
                   <EmptyDescription>
                     {papers.length === 0
                       ? "用 DOI、arXiv 号或本地 PDF 导入第一篇。"
-                      : "换个关键词再试。"}
+                      : "换个关键词，或清除筛选。"}
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>
-            ) : (
-              <div className="overflow-x-auto rounded-xl border">
-                <table className="w-full min-w-[32rem] text-left text-sm">
-                  <thead className="bg-muted/50 text-xs text-muted-foreground">
-                    <tr>
-                      <th scope="col" className="px-3 py-2 font-medium">题名</th>
-                      <th scope="col" className="px-3 py-2 font-medium">作者</th>
-                      <th scope="col" className="px-3 py-2 font-medium">出处</th>
-                      <th scope="col" className="px-3 py-2 font-medium">状态</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {shownPapers.map((paper: ResearchPaper) => (
-                      <tr
-                        key={paper.id}
-                        data-slot="research-library-paper-row"
-                        className="border-t"
-                        onDoubleClick={() => openPdf(paper.id)}
-                      >
-                        <td className="max-w-64 px-3 py-2">
-                          <button
-                            type="button"
-                            data-slot="research-library-paper"
-                            title={`${paper.title}。单击打开解析稿，双击打开原文 PDF。`}
-                            onClick={() => scheduleSentences(paper.id)}
-                            className="block w-full cursor-pointer truncate text-left font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
-                          >
-                            {paper.title}
-                          </button>
-                        </td>
-                        <td className="max-w-40 truncate px-3 py-2 text-muted-foreground">
-                          {paper.authors}
-                        </td>
-                        <td className="px-3 py-2 text-muted-foreground">
-                          <span className="truncate">{paper.venue}</span>
-                          <span className="ml-1 tabular-nums">{paper.year}</span>
-                        </td>
-                        <td className="px-3 py-2">
-                          <span
-                            className={cn(
-                              "inline-flex rounded-full px-2 py-0.5 text-xs whitespace-nowrap",
-                              stageTone(paper.stage)
-                            )}
-                          >
-                            {stageLabel(paper.stage)}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            ) : null}
+            {papers.length > 0 ? (
+              <PaperTable
+                items={shownPapers.map(paperTableItem)}
+                total={papers.length}
+                filtered={shownPapers.length !== papers.length}
+                highlight={needle}
+                onClearFilters={() => {
+                  setPaperFilter("all")
+                  setQuery("")
+                }}
+                onSelect={(item) => openSentences(item.id)}
+                onOpenPdf={(item) => openPdf(item.id)}
+                onOpenArtifact={(item, kind) => {
+                  if (kind === "pdf") openPdf(item.id)
+                  else openSentences(item.id)
+                }}
+              />
+            ) : null}
             </>
             )}
           </div>

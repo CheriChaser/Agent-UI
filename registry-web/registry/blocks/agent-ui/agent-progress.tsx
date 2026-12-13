@@ -3,7 +3,7 @@
 import { useTemplateCopy } from "@/registry/lib/template-copy";
 import { cn } from "@/registry/lib/utils";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   LayoutGroup,
@@ -394,7 +394,12 @@ export function AgentProgress({
   const safeStepDuration = Math.max(0, stepDuration);
   const stepDurationSeconds = safeStepDuration / 1000;
   const totalDurationSeconds = progressSteps.length * stepDurationSeconds;
-  const expandedHeight = Math.max(44, 45 + progressSteps.length * 38);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  // A fixed `45 + n * 38` shell clips the last row: the border is outside that
+  // number, and density scales the spacing the formula treats as pixels.
+  const [contentHeight, setContentHeight] = useState(0);
+  const stepsKey = progressSteps.join("\n");
   const [completedCount, setCompletedCount] = useState(0);
   const [minimized, setMinimized] = useState(false);
   const [fastReopen, setFastReopen] = useState(false);
@@ -425,21 +430,44 @@ export function AgentProgress({
     return () => window.clearTimeout(finishedTimer);
   }, [complete, completionDelay, onFinished, paused]);
 
+  useLayoutEffect(() => {
+    const content = contentRef.current;
+    const shell = shellRef.current;
+    if (!content || !shell) return;
+    const measure = () => {
+      const styles = getComputedStyle(shell);
+      const border =
+        (Number.parseFloat(styles.borderTopWidth) || 0) +
+        (Number.parseFloat(styles.borderBottomWidth) || 0);
+      // Measure the body, not the shell. The shell height is the animated value,
+      // so reading it back locks in a clip after density or font changes.
+      const next = Math.ceil(content.getBoundingClientRect().height + border);
+      setContentHeight((current) => (current === next ? current : next));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [complete, minimized, stepsKey]);
+
   const statusLabel = complete
     ? "All steps completed"
     : `${remainingCount} ${remainingCount === 1 ? "step" : "steps"} left`;
 
+  const shellHeight = minimized ? 44 : contentHeight;
+
   return localize((
     <MotionConfig reducedMotion="user">
       <motion.div
+        ref={shellRef}
         data-slot="agent-progress"
         initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -12, height: 0, filter: "blur(8px)" }}
         animate={reducedMotion
-          ? { opacity: 1, height: minimized ? 44 : expandedHeight }
+          ? { opacity: 1, height: shellHeight }
           : {
               opacity: 1,
               y: 0,
-              height: minimized ? 44 : expandedHeight,
+              height: shellHeight,
               filter: "blur(0px)",
             }}
         transition={reducedMotion ? { duration: 0 } : {
@@ -512,7 +540,7 @@ export function AgentProgress({
                 </AnimatePresence>
                 <AnimatedStatusLabel
                   label={statusLabel}
-                  className="text-sm text-muted-foreground"
+                  className="text-sm leading-5 text-muted-foreground"
                 />
               </span>
 
@@ -533,6 +561,7 @@ export function AgentProgress({
             </motion.button>
           ) : (
             <motion.div
+              ref={contentRef}
               key="expanded"
               data-testid="agent-progress-expanded"
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, filter: "blur(3px)" }}
@@ -542,11 +571,10 @@ export function AgentProgress({
                 duration: reducedMotion ? 0 : fastReopen ? 0.16 : 0.22,
                 ease: [0.22, 1, 0.36, 1],
               }}
-              className="absolute inset-x-0 top-0 px-2.5 pt-2 pb-2.5"
-              style={{ height: expandedHeight }}
+              className="px-2.5 pt-2 pb-2.5"
             >
               <div className="pt-1">
-                <div className="flex h-5 w-full items-center ps-1">
+                <div className="flex min-h-5 w-full items-center ps-1">
                   <AnimatePresence initial={false}>
                     {!complete && (
                       <motion.span
@@ -561,7 +589,7 @@ export function AgentProgress({
                   </AnimatePresence>
                   <AnimatedStatusLabel
                     label={statusLabel}
-                    className="flex-1 text-sm text-muted-foreground"
+                    className="flex-1 text-sm leading-5 text-muted-foreground"
                   />
                   <button
                     type="button"
