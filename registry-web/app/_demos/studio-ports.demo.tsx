@@ -12,7 +12,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/registry/ui/context-menu"
-import { CitationBadge } from "@/registry/ui/citation-badge"
+import { CitationBadge } from "@/registry/ui/citation-mark"
 import { DocumentHoverCard } from "@/registry/ui/document-hover-card"
 import { PaperHoverCard } from "@/registry/ui/reference-hover-card"
 import { FileTree, FileTreeFile, FileTreeFolder } from "@/registry/ui/file-tree"

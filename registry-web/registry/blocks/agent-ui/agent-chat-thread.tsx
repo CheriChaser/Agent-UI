@@ -76,7 +76,7 @@ import { ToolCallTree, type ToolCallNode } from "@/registry/ui/tool-call-tree"
 import { TurnRail } from "@/registry/ui/turn-rail"
 import {
   type CitationAnchorItem,
-} from "@/registry/ui/citation-badge"
+} from "@/registry/ui/citation-mark"
 import {
   TurnDeliverableList,
   type DeliverableKind,

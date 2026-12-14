@@ -17,7 +17,7 @@ import { Button } from "@/registry/ui/button"
 import {
   CitationBadge,
   type CitationAnchorItem,
-} from "@/registry/ui/citation-badge"
+} from "@/registry/ui/citation-mark"
 import {
   CodeBlock,
   CodeBlockActions,
