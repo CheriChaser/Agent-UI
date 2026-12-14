@@ -214,6 +214,12 @@ import { Separator } from "@/registry/ui/separator"
 import { Breadcrumb, BreadcrumbItem } from "@/registry/ui/breadcrumb"
 import { PillTab, PillTabList } from "@/registry/ui/pill-tab"
 import {
+  UnderlineMenu,
+  UnderlineMenuBar,
+  UnderlineMenuContent,
+  UnderlineMenuItem,
+  UnderlineMenuSeparator,
+  UnderlineMenuTrigger,
   UnderlineTab,
   UnderlineTabList,
   UnderlineTabPanel,
@@ -759,6 +765,87 @@ function PillTabMicro() {
           共享
         </PillTab>
       </PillTabList>
+    </div>
+  )
+}
+
+function UnderlineTabsMicro() {
+  return (
+    <UnderlineTabs className="w-full max-w-[240px]">
+      <UnderlineTabList aria-label="面板">
+        <UnderlineTab id="changes" count={12}>
+          变更
+        </UnderlineTab>
+        <UnderlineTab id="logs" count={3}>
+          终端
+        </UnderlineTab>
+        <UnderlineTab id="meta">耗时</UnderlineTab>
+      </UnderlineTabList>
+      <UnderlineTabPanel id="changes" className="text-xs text-muted-foreground">
+        12 个文件通过审计
+      </UnderlineTabPanel>
+      <UnderlineTabPanel id="logs" className="text-xs text-muted-foreground">
+        终端空闲
+      </UnderlineTabPanel>
+      <UnderlineTabPanel id="meta" className="text-xs tabular-nums">
+        首字延迟 290ms
+      </UnderlineTabPanel>
+    </UnderlineTabs>
+  )
+}
+
+function UnderlineMenuMicro() {
+  const [notice, setNotice] = React.useState("点开一条菜单")
+  return (
+    <div className="flex w-full max-w-[280px] flex-col gap-3">
+      <UnderlineMenuBar aria-label="笔记菜单">
+        <UnderlineMenu>
+          <UnderlineMenuTrigger>笔记</UnderlineMenuTrigger>
+          <UnderlineMenuContent>
+            <UnderlineMenuItem shortcut="⌘N" onSelect={() => setNotice("已新建笔记")}>
+              新建笔记
+            </UnderlineMenuItem>
+            <UnderlineMenuItem shortcut="⌘O" onSelect={() => setNotice("已打开笔记")}>
+              打开笔记
+            </UnderlineMenuItem>
+            <UnderlineMenuItem disabled>最近笔记</UnderlineMenuItem>
+            <UnderlineMenuSeparator />
+            <UnderlineMenuItem shortcut="⌘S" onSelect={() => setNotice("已保存")}>
+              保存
+            </UnderlineMenuItem>
+            <UnderlineMenuItem shortcut="⌘E" onSelect={() => setNotice("已导出")}>
+              导出
+            </UnderlineMenuItem>
+          </UnderlineMenuContent>
+        </UnderlineMenu>
+        <UnderlineMenu>
+          <UnderlineMenuTrigger>编辑</UnderlineMenuTrigger>
+          <UnderlineMenuContent>
+            <UnderlineMenuItem shortcut="⌘Z" onSelect={() => setNotice("已撤销")}>
+              撤销
+            </UnderlineMenuItem>
+            <UnderlineMenuItem shortcut="⇧⌘Z" onSelect={() => setNotice("已重做")}>
+              重做
+            </UnderlineMenuItem>
+            <UnderlineMenuSeparator />
+            <UnderlineMenuItem onSelect={() => setNotice("已剪切")}>剪切</UnderlineMenuItem>
+            <UnderlineMenuItem onSelect={() => setNotice("已复制")}>复制</UnderlineMenuItem>
+            <UnderlineMenuItem onSelect={() => setNotice("已粘贴")}>粘贴</UnderlineMenuItem>
+            <UnderlineMenuSeparator />
+            <UnderlineMenuItem onSelect={() => setNotice("查找")}>查找</UnderlineMenuItem>
+          </UnderlineMenuContent>
+        </UnderlineMenu>
+        <UnderlineMenu>
+          <UnderlineMenuTrigger>查看</UnderlineMenuTrigger>
+          <UnderlineMenuContent>
+            <UnderlineMenuItem onSelect={() => setNotice("已放大")}>放大</UnderlineMenuItem>
+            <UnderlineMenuItem onSelect={() => setNotice("已缩小")}>缩小</UnderlineMenuItem>
+            <UnderlineMenuSeparator />
+            <UnderlineMenuItem onSelect={() => setNotice("已进入全屏")}>全屏</UnderlineMenuItem>
+          </UnderlineMenuContent>
+        </UnderlineMenu>
+      </UnderlineMenuBar>
+      <p className="text-xs text-muted-foreground">{notice}</p>
     </div>
   )
 }
@@ -2832,40 +2919,26 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "nav-overlay",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/underline-tabs.tsx",
-    description: "下划线页签可带图标和计数，选中条滑到当前项，方向键可切换。",
-    keywords: "underline tabs tablist count icon boardui 下划线 页签 标签 计数",
-    usageSnippet: `import { UnderlineTabs, UnderlineTabList, UnderlineTab, UnderlineTabPanel } from "@/components/ui/underline-tabs"
+    description: "下划线页签可带图标和计数。菜单变体在同一条下划线上打开笔记、编辑和查看。",
+    keywords: "underline tabs menubar shortcut disabled 下划线 页签 菜单 快捷键",
+    usageSnippet: `import { UnderlineMenuBar, UnderlineMenu, UnderlineMenuTrigger, UnderlineMenuContent, UnderlineMenuItem, UnderlineMenuSeparator } from "@/components/ui/underline-tabs"
 
-<UnderlineTabs>
-  <UnderlineTabList aria-label="面板">
-    <UnderlineTab id="changes" count={12}>变更</UnderlineTab>
-    <UnderlineTab id="logs" count={3}>终端</UnderlineTab>
-  </UnderlineTabList>
-  <UnderlineTabPanel id="changes">12 个文件通过审计</UnderlineTabPanel>
-  <UnderlineTabPanel id="logs">终端空闲</UnderlineTabPanel>
-</UnderlineTabs>`,
-    render: () => (
-      <UnderlineTabs className="w-full max-w-[240px]">
-        <UnderlineTabList aria-label="面板">
-          <UnderlineTab id="changes" count={12}>
-            变更
-          </UnderlineTab>
-          <UnderlineTab id="logs" count={3}>
-            终端
-          </UnderlineTab>
-          <UnderlineTab id="meta">耗时</UnderlineTab>
-        </UnderlineTabList>
-        <UnderlineTabPanel id="changes" className="text-xs text-muted-foreground">
-          12 个文件通过审计
-        </UnderlineTabPanel>
-        <UnderlineTabPanel id="logs" className="text-xs text-muted-foreground">
-          终端空闲
-        </UnderlineTabPanel>
-        <UnderlineTabPanel id="meta" className="text-xs tabular-nums">
-          首字延迟 290ms
-        </UnderlineTabPanel>
-      </UnderlineTabs>
-    ),
+<UnderlineMenuBar aria-label="笔记菜单">
+  <UnderlineMenu>
+    <UnderlineMenuTrigger>笔记</UnderlineMenuTrigger>
+    <UnderlineMenuContent>
+      <UnderlineMenuItem shortcut="⌘N">新建笔记</UnderlineMenuItem>
+      <UnderlineMenuItem disabled>最近笔记</UnderlineMenuItem>
+      <UnderlineMenuSeparator />
+      <UnderlineMenuItem shortcut="⌘S">保存</UnderlineMenuItem>
+    </UnderlineMenuContent>
+  </UnderlineMenu>
+</UnderlineMenuBar>`,
+    render: () => <UnderlineTabsMicro />,
+    variants: [
+      { id: "tabs", label: "页签", render: () => <UnderlineTabsMicro /> },
+      { id: "menu", label: "菜单", render: () => <UnderlineMenuMicro /> },
+    ],
   },
   {
     id: "single-pill-tab",

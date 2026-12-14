@@ -60,7 +60,7 @@
 | `agent-creator` | registry:block | `registry/blocks/agent-ui/agent-creator/*` | `block-agent-editor`（主组件，文件名为 agent-editor.tsx）等 | L2 |
 | `template-ai-profile` | registry:block | `registry/blocks/agent-ui/ai-profile/*`（9 文件） | `block-ai-profile-shell`（主入口）等 | L2 |
 | `breadcrumb` | registry:ui | `registry/ui/breadcrumb.tsx` | `breadcrumb` | L1-A |
-| `tabs`（underline） | registry:ui | `registry/ui/underline-tabs.tsx` | `underline-tabs`（不覆盖官方 `tabs`） | L1-A |
+| `tabs`（underline） | registry:ui | `registry/ui/underline-tabs.tsx` | `underline-tabs`（不覆盖官方 `tabs`；菜单变体收进同一安装项） | L1-A |
 | `tabs`（pill） | registry:ui | `registry/ui/pill-tab.tsx` | `pill-tab` | L1-A |
 
 ### 2.1 随行收编的依赖闭包
