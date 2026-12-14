@@ -242,13 +242,13 @@ export const LITERATURE_CITATION_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/citation-mark.tsx",
-    description: "行内编号和证据角标是同一个组件。悬停看题录或原文摘录，可以复制和打开。",
+    description: "同一颗 [n]。点到具体段落时卡片给摘录，只有篇目时给题录。",
     keywords: "citation mark badge reference hover 引用 角标 文献 题录 核验",
-    usageSnippet: `import { CitationBadge, CitationPassage } from "@/components/ui/citation-mark"
+    usageSnippet: `import { Citation, CitationPassage } from "@/components/ui/citation-mark"
 import { numberingOf } from "@/lib/citation-marks"
 
 <CitationPassage text={answer} numbering={numberingOf([answer])} resolutions={resolved} onOpen={openPaper} />
-<CitationBadge citation={anchor} onOpenDetail={openDetail} />`,
+<Citation index={1} title={paper.title} passage={{ page: 4, quote: excerpt }} tone="ready" onOpen={openDetail} />`,
     render: () => (
       <div className="flex w-full flex-col gap-3">
         <CitationMarkStage />

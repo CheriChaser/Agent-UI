@@ -11,13 +11,22 @@ function citeAddress(cite: ResearchCite): string {
   return cite.line !== undefined ? `${cite.address}#L${cite.line}` : cite.address
 }
 
-export function toCitationAnchor(cite: ResearchCite): CitationAnchorItem {
+function citationNumbers(text: string, cites: Record<string, ResearchCite>, into = new Map<string, number>()) {
+  for (const match of text.matchAll(CITE_PATTERN)) {
+    const id = match[1]
+    if (id === undefined || cites[id] === undefined || into.has(id)) continue
+    into.set(id, into.size + 1)
+  }
+  return into
+}
+
+export function toCitationAnchor(cite: ResearchCite, index = 1): CitationAnchorItem {
   const precision =
     cite.line !== undefined ? "block" : cite.page !== undefined ? "page" : "text-only"
   const state: ResearchAnchorVerificationState = cite.state ?? "unverified"
   return {
     id: cite.id,
-    index: 1,
+    index,
     paperTitle: cite.shortName,
     shortName: cite.shortName,
     state,
@@ -35,11 +44,15 @@ export function RichText({
   text,
   cites,
   onOpen,
+  numbering,
 }: {
   text: string
   cites: Record<string, ResearchCite>
   onOpen: (address: string) => void
+  /** 多段共用一套编号时由外层传入。同一篇在这一段里只占一个号。 */
+  numbering?: ReadonlyMap<string, number>
 }) {
+  const numbers = numbering ?? citationNumbers(text, cites)
   const nodes: React.ReactNode[] = []
   let cursor = 0
   for (const match of text.matchAll(CITE_PATTERN)) {
@@ -51,7 +64,7 @@ export function RichText({
       nodes.push(
         <CitationBadge
           key={`${id}-${start}`}
-          citation={toCitationAnchor(cite)}
+          citation={toCitationAnchor(cite, numbers.get(cite.id) ?? 1)}
           onOpenDetail={(item) => {
             if (item.address !== undefined) onOpen(item.address)
           }}
@@ -169,11 +182,12 @@ export function ProseBlock({
   if (paragraphs.length === 0) {
     return <p className="text-sm text-muted-foreground">还没有正文。</p>
   }
+  const numbering = paragraphs.reduce((map, paragraph) => citationNumbers(paragraph, cites, map), new Map<string, number>())
   return (
     <div className="flex flex-col gap-4 text-sm/7 break-words">
       {paragraphs.map((paragraph, index) => (
         <p key={index}>
-          <RichText text={paragraph} cites={cites} onOpen={onOpen} />
+          <RichText text={paragraph} cites={cites} onOpen={onOpen} numbering={numbering} />
         </p>
       ))}
     </div>

@@ -323,7 +323,7 @@ test('markdown accepts mixed qualified and bare anchor ids without inherited dic
   const citations = Object.fromEntries(['a','b'].map((id,i) => [id, { id, index: i+1, paperTitle: id, state: 'located' }]))
   const html = renderToStaticMarkup(React.createElement(MarkdownView, { source: '[[cite:werden:anchor/a, b, constructor]]', citations }))
   assert.equal(html.match(/data-state-verification="located"/g)?.length, 2)
-  assert.match(html, /citation-badge-pending/)
+  assert.match(html, /data-slot="citation"[^>]*data-tone="muted"[^>]*data-citation-state="pending"/)
 })
 
 test('empty dock has no pretend voice control', () => {
