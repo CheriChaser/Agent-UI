@@ -237,7 +237,7 @@ import { Skeleton } from "@/registry/ui/skeleton"
 import { Slider } from "@/registry/ui/slider"
 import { Spinner } from "@/registry/ui/spinner"
 import { Switch } from "@/registry/ui/switch"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/registry/ui/tabs"
+import { TabsPreviewStage, TABS_PREVIEWS } from "@/app/_demos/tabs-variants"
 import { Textarea } from "@/registry/ui/textarea"
 import {
   Tooltip,
@@ -2968,42 +2968,23 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "nav-overlay",
     sourceOrigin: "official-v4",
     sourcePath: "registry-web/registry/ui/tabs.tsx",
-    description: "在产物预览、源码差异与终端输出之间无缝切换子面板。",
-    keywords: "tabs switch view 标签页 选项卡 切换",
-    usageSnippet: `import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"`,
-    render: () => (
-      <Tabs defaultValue="diff" className="w-full max-w-[250px]">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="diff" className="text-xs">
-            变更
-          </TabsTrigger>
-          <TabsTrigger value="logs" className="text-xs">
-            终端
-          </TabsTrigger>
-          <TabsTrigger value="meta" className="text-xs">
-            耗时
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent
-          value="diff"
-          className="mt-2 rounded-xl border bg-background p-2.5 font-mono text-[11px] text-success"
-        >
-          +38 files passed audit
-        </TabsContent>
-        <TabsContent
-          value="logs"
-          className="mt-2 rounded-xl border bg-background p-2.5 font-mono text-[11px] text-muted-foreground"
-        >
-          $ pnpm registry:build
-        </TabsContent>
-        <TabsContent
-          value="meta"
-          className="mt-2 rounded-xl border bg-background p-2.5 text-xs tabular-nums"
-        >
-          首字延迟 290ms
-        </TabsContent>
-      </Tabs>
-    ),
+    description: "同一套页签收进 29 种外观：描边、胶囊、下划线、纵向、滚动、展开和滑动指示。",
+    keywords: "tabs switch view tabs-01 solid underline vertical 标签页 选项卡 变体",
+    usageSnippet: `import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
+
+<Tabs defaultValue="explore">
+  <TabsList variant="solid">
+    <TabsTrigger value="explore">探索</TabsTrigger>
+    <TabsTrigger value="favorites">收藏</TabsTrigger>
+  </TabsList>
+  <TabsContent value="explore">发现新的想法和还没看过的材料。</TabsContent>
+</Tabs>`,
+    render: () => <TabsPreviewStage preview={TABS_PREVIEWS[0]} />,
+    variants: TABS_PREVIEWS.map((preview) => ({
+      id: preview.id,
+      label: preview.label,
+      render: () => <TabsPreviewStage preview={preview} />,
+    })),
   },
   {
     id: "single-dropdown-menu",

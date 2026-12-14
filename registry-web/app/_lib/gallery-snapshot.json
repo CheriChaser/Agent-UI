@@ -5413,6 +5413,7 @@
         "single-tabs"
       ],
       "dependencies": [
+        "use-motion-config",
         "utils"
       ]
     },
@@ -6901,7 +6902,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 3009
+      "line": 2990
     },
     {
       "id": "single-tooltip",
@@ -6910,7 +6911,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 3049
+      "line": 3030
     },
     {
       "id": "single-collapsible",
@@ -6919,7 +6920,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 3082
+      "line": 3063
     },
     {
       "id": "single-sheet",
@@ -6928,7 +6929,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 3094
+      "line": 3075
     },
     {
       "id": "single-resizable",
@@ -6937,7 +6938,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 3123
+      "line": 3104
     },
     {
       "id": "single-scroll-area",
@@ -6946,7 +6947,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 3152
+      "line": 3133
     },
     {
       "id": "single-sidebar",
@@ -6955,7 +6956,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 3168
+      "line": 3149
     },
     {
       "id": "tokens-typography",
