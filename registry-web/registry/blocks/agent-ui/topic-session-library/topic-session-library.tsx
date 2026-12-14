@@ -20,7 +20,7 @@ import {
 import { Input } from "@/registry/ui/input"
 import { Skeleton } from "@/registry/ui/skeleton"
 import { Spinner } from "@/registry/ui/spinner"
-import { TreeView, TreeViewItem } from "@/registry/ui/tree-view"
+import { FileTree, FileTreeFile, FileTreeFolder } from "@/registry/ui/file-tree"
 
 import {
   DEFAULT_SELECTED_PARTS,
@@ -58,6 +58,18 @@ function groupByDirectory(sessions: LibrarySession[]) {
     else groups.set(key, [session])
   }
   return [...groups.entries()]
+}
+
+function selectionPath(sources: LibrarySource[], sessionId: string | null) {
+  if (!sessionId) return []
+  for (const source of sources) {
+    if (source.status === "unreadable") continue
+    const session = source.sessions.find((item) => item.id === sessionId)
+    if (!session) continue
+    const directory = session.directory || "未标注目录"
+    return [`source:${source.id}`, `dir:${source.id}:${directory}`]
+  }
+  return []
 }
 
 function statusBadge(source: LibrarySource) {
@@ -129,7 +141,18 @@ export function TopicSessionLibrary({
   className,
 }: TopicSessionLibraryProps) {
   const [query, setQuery] = React.useState("")
+  const [expanded, setExpanded] = React.useState(() => selectionPath(sources, selectedSessionId))
   const needle = query.trim().toLowerCase()
+  const revealed = selectionPath(sources, selectedSessionId).join("\0")
+
+  React.useEffect(() => {
+    if (!revealed) return
+    const ids = revealed.split("\0")
+    setExpanded((current) => {
+      const missing = ids.filter((id) => !current.includes(id))
+      return missing.length === 0 ? current : [...current, ...missing]
+    })
+  }, [revealed])
 
   const matches = React.useCallback(
     (session: LibrarySession) => {
@@ -203,70 +226,75 @@ export function TopicSessionLibrary({
         </Empty>
       ) : (
         <>
-          <TreeView
+          <FileTree
             aria-label="来源、目录与会话"
-            selectionMode="single"
-            size="sm"
-            className="max-h-[52vh] overflow-y-auto pe-1"
+            guides
+            selected={selectedSessionId}
+            expanded={expanded}
+            onExpandedChange={setExpanded}
+            onSelectedChange={(id) => {
+              const session = readable
+                .flatMap((source) => source.sessions)
+                .find((item) => item.id === id)
+              if (!session || !session.readable) return
+              onSelectSession?.(session.id)
+            }}
+            className="max-h-[52vh] overflow-y-auto pe-1 text-xs"
           >
             {readable.map((source) => {
               const groups = groupByDirectory(source.sessions.filter(matches))
               if (groups.length === 0) return null
               return (
-                <TreeViewItem
+                <FileTreeFolder
                   key={source.id}
                   id={`source:${source.id}`}
-                  label={source.label}
-                  icon={Database}
-                  trailingContent={
-                    <span className="flex items-center gap-2">
+                  name={source.label}
+                  icon={<Database className="size-4 shrink-0 text-muted-foreground" />}
+                  suffix={
+                    <span className="flex items-center gap-2 text-xs text-muted-foreground">
                       {statusBadge(source)}
                       <span>{groups.reduce((n, [, list]) => n + list.length, 0)} 会话</span>
                     </span>
                   }
                 >
                   {groups.map(([directory, sessions]) => (
-                    <TreeViewItem
+                    <FileTreeFolder
                       key={`${source.id}:${directory}`}
                       id={`dir:${source.id}:${directory}`}
-                      label={directoryName(directory)}
-                      textValue={`${directoryName(directory)} ${directory}`}
-                      icon={FolderOpen}
-                      trailingContent={`${sessions.length} 会话`}
+                      name={directoryName(directory)}
+                      icon={<FolderOpen className="size-4 shrink-0 text-muted-foreground" />}
+                      suffix={
+                        <span className="text-xs text-muted-foreground">{sessions.length} 会话</span>
+                      }
                     >
                       {sessions.map((session) => (
-                        <TreeViewItem
+                        <FileTreeFile
                           key={session.id}
                           id={session.id}
-                          label={session.title || "（未命名会话）"}
-                          textValue={`${session.title} ${directory}`}
-                          icon={null}
-                          isDisabled={!session.readable}
-                          onAction={() => onSelectSession?.(session.id)}
-                          trailingContent={
-                            <span className="flex items-center gap-2">
+                          name={session.title || "（未命名会话）"}
+                          disabled={!session.readable}
+                          suffix={
+                            <span className="text-xs text-muted-foreground">
                               {session.readable ? (
-                                <span>
+                                <>
                                   {session.turnCount != null
                                     ? `${session.turnCount} 回合 · `
                                     : ""}
                                   {formatUpdated(session)}
-                                </span>
+                                </>
                               ) : (
-                                <span className="text-muted-foreground">
-                                  无正文 · {reasonLabel(session.reason) || "不可读"}
-                                </span>
+                                <>无正文 · {reasonLabel(session.reason) || "不可读"}</>
                               )}
                             </span>
                           }
                         />
                       ))}
-                    </TreeViewItem>
+                    </FileTreeFolder>
                   ))}
-                </TreeViewItem>
+                </FileTreeFolder>
               )
             })}
-          </TreeView>
+          </FileTree>
 
           {selected && selected.readable ? (
             <section

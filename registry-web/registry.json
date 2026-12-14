@@ -3284,26 +3284,6 @@
       ]
     },
     {
-      "name": "tree-view",
-      "type": "registry:ui",
-      "title": "tree-view",
-      "dependencies": [
-        "lucide-react",
-        "react-aria-components"
-      ],
-      "registryDependencies": [
-        "direction",
-        "menu-styles",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/ui/tree-view.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
       "name": "turn-rail",
       "type": "registry:ui",
       "title": "turn-rail",
@@ -5894,10 +5874,10 @@
         "button",
         "collapsible",
         "empty",
+        "file-tree",
         "input",
         "skeleton",
         "spinner",
-        "tree-view",
         "utils"
       ],
       "files": [

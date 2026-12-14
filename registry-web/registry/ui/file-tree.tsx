@@ -27,6 +27,7 @@ interface FileTreeContextValue {
   expanded: string[]
   selected: string | null
   sticky: boolean
+  guides: boolean
   toggle: (id: string, open?: boolean) => void
   select: (id: string) => void
   rove: (item: HTMLElement) => void
@@ -51,10 +52,28 @@ function useControllable<T>(value: T | undefined, defaultValue: T, onChange?: (v
   return [isControlled ? value : internal, setValue] as const
 }
 
-function visibleItems(root: HTMLElement) {
+function listedItems(root: HTMLElement) {
   return Array.from(root.querySelectorAll<HTMLElement>('[role="treeitem"]')).filter(
     (item) => !item.closest('[role="group"][data-state="closed"]')
   )
+}
+
+function isEnabledItem(item: HTMLElement) {
+  return item.getAttribute("aria-disabled") !== "true"
+}
+
+function visibleItems(root: HTMLElement) {
+  return listedItems(root).filter(isEnabledItem)
+}
+
+function enabledFrom(root: HTMLElement, current: HTMLElement, direction: 1 | -1) {
+  const items = listedItems(root)
+  const at = items.indexOf(current)
+  for (let index = at + direction; index >= 0 && index < items.length; index += direction) {
+    const item = items[index]
+    if (item && isEnabledItem(item)) return item
+  }
+  return undefined
 }
 
 export interface FileTreeProps extends Omit<ComponentProps<"div">, "onKeyDown"> {
@@ -66,6 +85,8 @@ export interface FileTreeProps extends Omit<ComponentProps<"div">, "onKeyDown"> 
   onSelectedChange?: (id: string) => void
   indent?: number
   stickyFolders?: boolean
+  /** 在展开的目录下画一条竖线，标出父子关系。 */
+  guides?: boolean
   ref?: Ref<HTMLDivElement>
 }
 
@@ -78,6 +99,7 @@ export function FileTree({
   onSelectedChange,
   indent = 16,
   stickyFolders = false,
+  guides = false,
   ref,
   className,
   style,
@@ -138,13 +160,15 @@ export function FileTree({
     const id = current.dataset.id ?? ""
     const isFolder = current.hasAttribute("aria-expanded")
     const isOpen = current.getAttribute("aria-expanded") === "true"
+    const step = (direction: 1 | -1) =>
+      index === -1 ? enabledFrom(root, current, direction) : items[index + direction]
 
     switch (event.key) {
       case "ArrowDown":
-        focusItem(items[index + 1])
+        focusItem(step(1))
         break
       case "ArrowUp":
-        focusItem(items[index - 1])
+        focusItem(step(-1))
         break
       case "Home":
         focusItem(items[0])
@@ -154,7 +178,7 @@ export function FileTree({
         break
       case "ArrowRight":
         if (isFolder && !isOpen) toggle(id, true)
-        else if (isFolder) focusItem(items[index + 1])
+        else if (isFolder) focusItem(step(1))
         break
       case "ArrowLeft":
         if (isFolder && isOpen) toggle(id, false)
@@ -180,7 +204,13 @@ export function FileTree({
     const root = rootRef.current
     if (!root) return
     const active = root.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')
-    if (active && !active.closest('[role="group"][data-state="closed"]')) return
+    if (
+      active &&
+      isEnabledItem(active) &&
+      !active.closest('[role="group"][data-state="closed"]')
+    ) {
+      return
+    }
     if (active) active.tabIndex = -1
     root.tabIndex = 0
   })
@@ -192,7 +222,9 @@ export function FileTree({
   }
 
   return (
-    <FileTreeContext.Provider value={{ expanded, selected, sticky: stickyFolders, toggle, select, rove }}>
+    <FileTreeContext.Provider
+      value={{ expanded, selected, sticky: stickyFolders, guides, toggle, select, rove }}
+    >
       <div
         ref={(node) => {
           rootRef.current = node
@@ -225,6 +257,7 @@ export interface FileTreeRowProps extends Omit<ComponentProps<"div">, "id"> {
   name: ReactNode
   icon?: ReactNode
   suffix?: ReactNode
+  disabled?: boolean
 }
 
 export function FileTreeFolder({
@@ -238,7 +271,7 @@ export function FileTreeFolder({
   onClick,
   ...props
 }: FileTreeRowProps & { contentClassName?: string }) {
-  const { expanded, selected, sticky, toggle, select, rove } = useFileTree()
+  const { expanded, selected, sticky, guides, toggle, select, rove } = useFileTree()
   const depth = useContext(FileTreeDepthContext)
   const isOpen = expanded.includes(id)
   const [hasOpened, setHasOpened] = useState(isOpen)
@@ -248,7 +281,11 @@ export function FileTreeFolder({
   }, [isOpen])
 
   return (
-    <div data-slot="file-tree-folder" className="flex flex-col">
+    <div
+      data-slot="file-tree-folder"
+      className="relative flex flex-col"
+      style={{ "--depth": depth } as CSSProperties}
+    >
       <div
         role="treeitem"
         data-id={id}
@@ -267,7 +304,7 @@ export function FileTreeFolder({
         className={cn(
           rowClassName,
           sticky &&
-            "sticky top-[calc(var(--depth)*2rem)] z-[calc(20-var(--depth))] rounded-none bg-background hover:bg-accent",
+            "sticky top-[calc(var(--depth)*2rem)] z-[calc(20-var(--depth))] rounded-none border-b bg-card hover:bg-accent",
           className
         )}
         {...props}
@@ -287,6 +324,16 @@ export function FileTreeFolder({
           ))}
         <span className="min-w-0 flex-1 truncate">{name}</span>
         {suffix}
+        {sticky && guides
+          ? Array.from({ length: depth }, (_, level) => (
+              <span
+                key={level}
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 z-10 w-px bg-border"
+                style={{ insetInlineStart: `calc(${level} * var(--file-tree-indent) + 1rem)` }}
+              />
+            ))
+          : null}
       </div>
       <div
         role="group"
@@ -298,7 +345,14 @@ export function FileTreeFolder({
         )}
       >
         <div className={cn(!sticky && "min-h-0 overflow-hidden")}>
-          <div className={cn("flex flex-col", contentClassName)}>
+          <div className={cn("relative flex flex-col", contentClassName)}>
+            {guides && isOpen ? (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute top-0 bottom-0 w-px bg-border"
+                style={{ insetInlineStart: "calc(var(--depth) * var(--file-tree-indent) + 1rem)" }}
+              />
+            ) : null}
             {hasOpened ? (
               <FileTreeDepthContext.Provider value={depth + 1}>{children}</FileTreeDepthContext.Provider>
             ) : null}
@@ -309,7 +363,16 @@ export function FileTreeFolder({
   )
 }
 
-export function FileTreeFile({ id, name, icon, suffix, className, onClick, ...props }: FileTreeRowProps) {
+export function FileTreeFile({
+  id,
+  name,
+  icon,
+  suffix,
+  disabled = false,
+  className,
+  onClick,
+  ...props
+}: FileTreeRowProps) {
   const { selected, sticky, select, rove } = useFileTree()
   const depth = useContext(FileTreeDepthContext)
 
@@ -320,15 +383,31 @@ export function FileTreeFile({ id, name, icon, suffix, className, onClick, ...pr
       data-id={id}
       aria-level={depth + 1}
       aria-selected={selected === id}
+      aria-disabled={disabled || undefined}
       data-selected={selected === id}
       tabIndex={-1}
-      onFocus={(event) => rove(event.currentTarget)}
+      onMouseDown={(event) => {
+        if (disabled) event.preventDefault()
+      }}
+      onFocus={(event) => {
+        if (disabled) {
+          event.currentTarget.tabIndex = -1
+          return
+        }
+        rove(event.currentTarget)
+      }}
       onClick={(event) => {
+        if (disabled) return
         select(id)
         onClick?.(event)
       }}
       style={{ "--depth": depth } as CSSProperties}
-      className={cn(rowClassName, sticky && "rounded-none", className)}
+      className={cn(
+        rowClassName,
+        sticky && "rounded-none",
+        disabled && "cursor-default text-muted-foreground",
+        className
+      )}
       {...props}
     >
       <span aria-hidden className="size-4 shrink-0" />
