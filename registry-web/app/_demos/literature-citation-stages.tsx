@@ -242,7 +242,7 @@ export const LITERATURE_CITATION_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/citation-mark.tsx",
-    description: "同一颗 [n]。点到具体段落时卡片给摘录，只有篇目时给题录。",
+    description: "有页码的段落写成 [n · P.页]，卡片给摘录。只有篇目时胶囊是 [n]，卡片给题录。",
     keywords: "citation mark badge reference hover 引用 角标 文献 题录 核验",
     usageSnippet: `import { Citation, CitationPassage } from "@/components/ui/citation-mark"
 import { numberingOf } from "@/lib/citation-marks"
