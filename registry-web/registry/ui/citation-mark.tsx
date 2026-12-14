@@ -64,6 +64,8 @@ export interface CitationProps {
   onOpen?: () => void
   /** 按下胶囊本身就执行动作。证据锚点会跳到原文；文献编号只从卡片里打开。 */
   onActivate?: () => void
+  /** 读屏名称。可见文字仍是 `[n]`，这里补上核验状态和位置。 */
+  ariaLabel?: string
   highlighted?: boolean
   /** 正文自己展开原文时，胶囊只负责切换，不再叠一张悬浮卡。 */
   disclosure?: { id: string; expanded: boolean }
@@ -161,6 +163,11 @@ function useCitationHover(active: boolean) {
       setOpenState(false)
     }, 200)
   }
+  const releaseBlock = () => {
+    blockOpen.current = false
+    if (releaseOpen.current) window.removeEventListener("pointermove", releaseOpen.current)
+    releaseOpen.current = null
+  }
   const dismiss = () => {
     clearHoverTimers()
     blockOpen.current = true
@@ -195,6 +202,7 @@ function useCitationHover(active: boolean) {
     reveal,
     conceal,
     dismiss,
+    releaseBlock,
     triggerRef,
     contentRef,
     blockOpen,
@@ -214,6 +222,7 @@ function Citation({
   hint,
   onOpen,
   onActivate,
+  ariaLabel,
   highlighted = false,
   disclosure,
   citationKey,
@@ -251,7 +260,7 @@ function Citation({
       ref={hover.triggerRef}
       type="button"
       {...shared}
-      aria-label={`文献引用 ${visible}：${title}`}
+      aria-label={ariaLabel ?? `文献引用 ${visible}：${title}`}
       aria-expanded={disclosure?.expanded}
       aria-controls={disclosure?.expanded ? disclosure.id : undefined}
       className={pillClass}
@@ -262,8 +271,10 @@ function Citation({
         disclosure
           ? undefined
           : (event) => {
-              if (nodeInside(event.relatedTarget, hover.contentRef.current)) return
-              hover.conceal(event.relatedTarget)
+              const next = event.relatedTarget
+              if (nodeInside(next, hover.contentRef.current) || next === hover.triggerRef.current) return
+              hover.releaseBlock()
+              hover.conceal(next)
             }
       }
       onKeyDown={(event) => {
@@ -596,6 +607,12 @@ function anchorPassage(citation: CitationAnchorItem): CitationPassageAnchor | un
   }
 }
 
+function badgeName(citation: CitationAnchorItem, passage: CitationPassageAnchor | undefined): string {
+  const place = passage === undefined ? undefined : passagePlace(passage)
+  const detail = [VERIFICATION_BADGE[citation.state], place].filter((part) => part !== undefined && part !== "").join("，")
+  return `文献引用 [${citation.index}]：${citation.paperTitle}（${detail}）`
+}
+
 /** 证据锚点上的 `[n]`。有页码、行号或摘录时走段落卡片。 */
 function CitationBadge({ citation, onOpenDetail, disclosure, className }: CitationBadgeProps) {
   const passage = anchorPassage(citation)
@@ -611,6 +628,7 @@ function CitationBadge({ citation, onOpenDetail, disclosure, className }: Citati
       passage={passage}
       copyText={copyText === "" ? undefined : copyText}
       verification={citation.state}
+      ariaLabel={badgeName(citation, passage)}
       disclosure={disclosure}
       className={className}
       onActivate={onOpenDetail ? () => onOpenDetail(citation) : undefined}
