@@ -229,6 +229,15 @@ function CitationBadge({
       aria-controls={disclosure?.expanded ? disclosure.id : undefined}
       onMouseEnter={disclosure ? undefined : showCard}
       onMouseLeave={disclosure ? undefined : hideCard}
+      onKeyDown={
+        disclosure
+          ? undefined
+          : (event) => {
+              if (event.key !== "Escape") return
+              event.preventDefault()
+              dismissCard()
+            }
+      }
       onClick={() => {
         dismissCard()
         onOpenDetail?.(citation)

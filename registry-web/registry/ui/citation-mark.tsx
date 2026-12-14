@@ -32,6 +32,8 @@ export interface CitationMarkProps {
   citationKey?: string
   /** 论文 id 或 DOI。查不到题录时用作提示。 */
   value?: string
+  /** 标记里写的年份。题录没有年份时，卡片和复制都用它。 */
+  year?: string
   state?: CitationSourceState | "loading"
   detail?: CitationDetail | null
   onOpen?: () => void
@@ -51,6 +53,7 @@ function markModel(
   value: string | undefined,
   detail: CitationDetail | null,
   invalid: boolean,
+  markerYear?: string,
 ): ReferenceHoverModel {
   if (invalid) {
     return {
@@ -66,7 +69,9 @@ function markModel(
   }
   const authors = authorLine(detail)
   const venue = detail.journal ?? detail.venue
-  const year = detail.year !== undefined && String(detail.year).trim() !== "" ? String(detail.year) : undefined
+  const fromDetail = detail.year !== undefined && String(detail.year).trim() !== "" ? String(detail.year) : undefined
+  const fromMarker = markerYear !== undefined && markerYear.trim() !== "" ? markerYear.trim() : undefined
+  const year = fromDetail ?? fromMarker
   const doi = detail.doi ?? (kind === "doi" ? value : "")
   return {
     kind: "paper",
@@ -84,6 +89,7 @@ function CitationMark({
   kind = "paper",
   citationKey,
   value,
+  year,
   state = "loading",
   detail = null,
   onOpen,
@@ -98,6 +104,9 @@ function CitationMark({
   const releaseOpen = React.useRef<((event: PointerEvent) => void) | null>(null)
   const triggerRef = React.useRef<HTMLButtonElement | null>(null)
   const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const interactive = state === "ready" || state === "invalid-source"
+  const interactiveRef = React.useRef(interactive)
+  interactiveRef.current = interactive
   const label = `[${index}]`
   const clearHoverTimers = () => {
     if (openTimer.current !== null) window.clearTimeout(openTimer.current)
@@ -118,6 +127,7 @@ function CitationMark({
     if (openTimer.current !== null) window.clearTimeout(openTimer.current)
     openTimer.current = window.setTimeout(() => {
       openTimer.current = null
+      if (!interactiveRef.current) return
       setOpen(true)
     }, 150)
   }
@@ -155,7 +165,14 @@ function CitationMark({
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
     if (releaseOpen.current) window.removeEventListener("pointermove", releaseOpen.current)
   }, [])
-  const interactive = state === "ready" || state === "invalid-source"
+  React.useEffect(() => {
+    if (interactive) return
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    openTimer.current = null
+    closeTimer.current = null
+    setOpen(false)
+  }, [interactive])
   const tone = state === "invalid-source" ? "warning" : state === "ready" ? "ready" : "muted"
   const markClass = cn(
     "mx-0.5",
@@ -163,8 +180,10 @@ function CitationMark({
     highlighted && "ring-2 ring-primary/50",
     className,
   )
-  const model = markModel(index, kind, value, detail, state === "invalid-source")
-  const citationText = detail ? formatReference({ key: citationKey ?? "", index, kind, value: value ?? "" }, detail) : ""
+  const model = markModel(index, kind, value, detail, state === "invalid-source", year)
+  const citationText = detail
+    ? formatReference({ key: citationKey ?? "", index, kind, value: value ?? "", year }, detail)
+    : ""
 
   if (!interactive) {
     const title = state === "unresolvable" && kind === "paper" ? UNRESOLVABLE_HINT : value
@@ -256,7 +275,6 @@ function CitationMark({
           }}
         >
           <ReferenceHoverPanel
-            className="w-full max-w-none"
             model={model}
             copied={copied}
             openLabel="打开"
@@ -319,6 +337,7 @@ function CitationPassage({
             kind={part.kind}
             citationKey={part.key}
             value={part.value}
+            year={part.year}
             state={state}
             detail={resolution?.detail ?? null}
             highlighted={highlightedKey === part.key}
