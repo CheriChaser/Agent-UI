@@ -304,7 +304,7 @@ export function FileTreeFolder({
         className={cn(
           rowClassName,
           sticky &&
-            "sticky top-[calc(var(--depth)*2rem)] z-[calc(20-var(--depth))] rounded-none border-b bg-background hover:bg-accent",
+            "sticky top-[calc(var(--depth)*2rem)] z-[calc(20-var(--depth))] rounded-none border-b bg-card hover:bg-accent",
           className
         )}
         {...props}
