@@ -46,7 +46,6 @@ import {
   ContextMenuTrigger,
 } from "@/registry/ui/context-menu"
 import { InputOtp } from "@/registry/ui/input-otp"
-import { TreeView, TreeViewItem } from "@/registry/ui/tree-view"
 import { AccountSwitcher } from "@/registry/ui/account-switcher"
 import { Masonry } from "@/registry/ui/masonry"
 import { Step, Stepper } from "@/registry/ui/stepper"
@@ -1064,27 +1063,6 @@ function InputOtpMicro() {
   )
 }
 
-function TreeViewMicro() {
-  return (
-    <TreeView
-      aria-label="工作区"
-      className="max-h-44 w-full max-w-[240px] overflow-y-auto"
-      defaultExpandedKeys={["src", "ui"]}
-    >
-      <TreeViewItem id="src" label="src">
-        <TreeViewItem id="app" label="app">
-          <TreeViewItem id="page" label="page.tsx" />
-        </TreeViewItem>
-        <TreeViewItem id="ui" label="ui">
-          <TreeViewItem id="chip" label="chip.tsx" />
-          <TreeViewItem id="tree" label="tree-view.tsx" />
-        </TreeViewItem>
-      </TreeViewItem>
-      <TreeViewItem id="readme" label="README.md" />
-    </TreeView>
-  )
-}
-
 const MASONRY_IMAGES = [
   "https://images.unsplash.com/photo-1510001618818-4b4e3d86bf0f",
   "https://images.unsplash.com/photo-1507513319174-e556268bb244",
@@ -1436,43 +1414,27 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     render: () => <InputOtpMicro />,
   },
   {
-    id: "single-tree-view",
-    title: "层级树",
-    registryName: "tree-view",
-    category: "nav-overlay",
-    sourceOrigin: "custom-fx",
-    sourcePath: "registry-web/registry/ui/tree-view.tsx",
-    description: "文件夹树，方向键展开并跳到子项，带连通的树枝引导线。",
-    keywords: "tree view folder file nav 树 文件夹 层级",
-    usageSnippet: `import { TreeView, TreeViewItem } from "@/components/ui/tree-view"
-
-<TreeView aria-label="工作区" defaultExpandedKeys={["src"]}>
-  <TreeViewItem id="src" label="src">
-    <TreeViewItem id="page" label="page.tsx" />
-  </TreeViewItem>
-</TreeView>`,
-    render: () => <TreeViewMicro />,
-  },
-  {
     id: "single-file-tree",
     title: "文件树",
     registryName: "file-tree",
     category: "nav-overlay",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/file-tree.tsx",
-    description: "右上角在改动清单和吸顶目录之间切换。改动可以暂存，目录可以右键。",
-    keywords: "file tree git changes sticky context 文件树 暂存 吸顶 右键",
+    description: "改动可以暂存，用量按体积排列，吸顶目录可以右键，导引线标出层级。",
+    keywords: "file tree git changes sticky usage guides context 文件树 暂存 用量 吸顶 导引 右键",
     usageSnippet: `import { FileTree, FileTreeFolder, FileTreeFile } from "@/components/ui/file-tree"
 
-<FileTree stickyFolders aria-label="工作区">
-  <FileTreeFolder id="papers" name="papers">
-    <FileTreeFile id="waverider" name="waverider.md" />
+<FileTree stickyFolders guides aria-label="工作区">
+  <FileTreeFolder id="notes" name="notes">
+    <FileTreeFile id="outline" name="outline.md" />
   </FileTreeFolder>
 </FileTree>`,
-    render: () => <FileTreeFrame mode="changes" />,
+    render: () => <FileTreeFrame mode="sticky" />,
     variants: [
       { id: "changes", label: "改动", render: () => <FileTreeFrame mode="changes" /> },
+      { id: "usage", label: "用量", render: () => <FileTreeFrame mode="usage" /> },
       { id: "sticky", label: "吸顶", render: () => <FileTreeFrame mode="sticky" /> },
+      { id: "guides", label: "导引", render: () => <FileTreeFrame mode="guides" /> },
     ],
   },
   {

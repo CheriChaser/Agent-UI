@@ -50,9 +50,9 @@ test("每个资产的 files[].path 都真实存在", () => {
 })
 
 test("展位总数、去重与 approval-panel 的双展位", () => {
-  assert.equal(snapshot.stats.placements.total, 191)
-  assert.equal(snapshot.stats.placements.uniqueAssets, 190)
-  assert.deepEqual(snapshot.stats.placements.bySurface, { batch: 72, page: 119 })
+  assert.equal(snapshot.stats.placements.total, 190)
+  assert.equal(snapshot.stats.placements.uniqueAssets, 189)
+  assert.deepEqual(snapshot.stats.placements.bySurface, { batch: 72, page: 118 })
 
   assert.equal(snapshot.duplicates.length, 1)
   assert.deepEqual(snapshot.duplicates[0], {
@@ -180,7 +180,7 @@ test("三个板块覆盖全部展位：单一组件 / 组合组件 / 设计底�
 
   const pageCards = cards.filter((p) => p.surface === "page")
   const batchCards = cards.filter((p) => p.surface === "batch")
-  assert.equal(pageCards.length, 94, "总览页的单一组件卡片应有 94 张")
+  assert.equal(pageCards.length, 93, "总览页的单一组件卡片应有 93 张")
   assert.equal(batchCards.length, 16, "批量画廊的单件卡应有 16 张，并入单一组件")
 
   const pageBooths = booths.filter((p) => p.surface === "page")
