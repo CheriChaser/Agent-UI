@@ -15,6 +15,7 @@ import {
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
 import {
+  Citation,
   CitationBadge,
   type CitationAnchorItem,
 } from "@/registry/ui/citation-mark"
@@ -220,13 +221,14 @@ function renderCitationText(
               )
             }
             return (
-              <span
+              <Citation
                 key={`${id}-${subIdx}`}
-                data-slot="citation-badge-pending"
-                className="mx-0.5 inline-flex h-5 items-center rounded-md border border-border/80 bg-muted px-1.5 font-mono text-xs text-muted-foreground"
-              >
-                [{id}]
-              </span>
+                index={0}
+                label={`[${id}]`}
+                title={id}
+                tone="muted"
+                sourceState="pending"
+              />
             )
           })}
         </React.Fragment>

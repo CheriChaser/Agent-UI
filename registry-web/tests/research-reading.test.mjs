@@ -129,12 +129,12 @@ const citations = { a: { id: 'a', index: 1, paperTitle: '手册', state: 'locate
 test('inline mode excludes math, fenced and inline code and link labels, with a distinct badge per occurrence', () => {
   const source = '首处[[cite:a,werden:anchor/b]]。\n\n同一引文[[cite:a]]。\n\n`[[cite:a]]` [注[[cite:b]]](https://example.org) $[[cite:a]]$\n\n```text\n[[cite:a]]\n```'
   const inline = render(MarkdownView, { source, citations, renderCitationDetail: () => assert.fail('closed by default') })
-  assert.equal(inline.match(/data-slot="citation-badge"/g)?.length, 3)
+  assert.equal(inline.match(/data-slot="citation"/g)?.length, 3)
   assert.equal(inline.match(/aria-expanded="false"/g)?.length, 3)
   assert.match(inline, /注\[\[cite:b\]\]<\/a>/)
   assert.doesNotMatch(inline, /markdown-citation-detail/)
   const legacy = render(MarkdownView, { source: '正文[[cite:a]]。', citations, onOpenCitation() {} })
-  assert.match(legacy, /data-slot="citation-badge"/)
+  assert.match(legacy, /data-slot="citation"/)
   assert.doesNotMatch(legacy, /markdown-reading-block|data-md-source-start/)
 })
 
