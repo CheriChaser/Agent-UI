@@ -60,6 +60,18 @@ function groupByDirectory(sessions: LibrarySession[]) {
   return [...groups.entries()]
 }
 
+function selectionPath(sources: LibrarySource[], sessionId: string | null) {
+  if (!sessionId) return []
+  for (const source of sources) {
+    if (source.status === "unreadable") continue
+    const session = source.sessions.find((item) => item.id === sessionId)
+    if (!session) continue
+    const directory = session.directory || "未标注目录"
+    return [`source:${source.id}`, `dir:${source.id}:${directory}`]
+  }
+  return []
+}
+
 function statusBadge(source: LibrarySource) {
   if (source.status === "experimental") {
     return <Badge variant="secondary">实验性解析</Badge>
@@ -129,12 +141,18 @@ export function TopicSessionLibrary({
   className,
 }: TopicSessionLibraryProps) {
   const [query, setQuery] = React.useState("")
-  const [picked, setPicked] = React.useState<string | null>(selectedSessionId)
+  const [expanded, setExpanded] = React.useState(() => selectionPath(sources, selectedSessionId))
   const needle = query.trim().toLowerCase()
+  const revealed = selectionPath(sources, selectedSessionId).join("\0")
 
   React.useEffect(() => {
-    setPicked(selectedSessionId)
-  }, [selectedSessionId])
+    if (!revealed) return
+    const ids = revealed.split("\0")
+    setExpanded((current) => {
+      const missing = ids.filter((id) => !current.includes(id))
+      return missing.length === 0 ? current : [...current, ...missing]
+    })
+  }, [revealed])
 
   const matches = React.useCallback(
     (session: LibrarySession) => {
@@ -152,14 +170,7 @@ export function TopicSessionLibrary({
   )
   const selected = sources
     .flatMap((source) => source.sessions)
-    .find((session) => session.id === picked)
-
-  const openWithSelection = readable.flatMap((source) => {
-    const session = source.sessions.find((item) => item.id === picked)
-    if (!session) return []
-    const directory = session.directory || "未标注目录"
-    return [`source:${source.id}`, `dir:${source.id}:${directory}`]
-  })
+    .find((session) => session.id === selectedSessionId)
 
   return (
     <div
@@ -218,14 +229,14 @@ export function TopicSessionLibrary({
           <FileTree
             aria-label="来源、目录与会话"
             guides
-            selected={picked}
-            defaultExpanded={openWithSelection}
+            selected={selectedSessionId}
+            expanded={expanded}
+            onExpandedChange={setExpanded}
             onSelectedChange={(id) => {
               const session = readable
                 .flatMap((source) => source.sessions)
                 .find((item) => item.id === id)
               if (!session || !session.readable) return
-              setPicked(session.id)
               onSelectSession?.(session.id)
             }}
             className="max-h-[52vh] overflow-y-auto pe-1 text-xs"

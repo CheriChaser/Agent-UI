@@ -485,10 +485,14 @@ function StickyTree() {
   }
 
   const targetRef = React.useRef<StickyNode | null>(null)
+  const pendingRow = React.useRef<HTMLElement | null>(null)
 
-  const readTarget = (event: React.SyntheticEvent) => {
+  const rowFrom = (event: React.SyntheticEvent) => {
     const node = event.target instanceof Element ? event.target : null
-    const row = node?.closest<HTMLElement>('[role="treeitem"]') ?? null
+    return node?.closest<HTMLElement>('[role="treeitem"]') ?? null
+  }
+
+  const commitTarget = (row: HTMLElement | null) => {
     const id = row?.dataset.id
     mark(row)
     const found = id ? flattenSticky(tree).find((item) => item.id === id) ?? null : null
@@ -505,13 +509,26 @@ function StickyTree() {
   return (
     <div className="flex w-full max-w-[280px] flex-col overflow-hidden rounded-xl border bg-card">
       <div className="border-b px-3 py-2 text-xs font-medium tracking-wide text-muted-foreground">工作区</div>
-      <ContextMenuTrigger onOpenChange={(open) => { if (!open) mark(null) }}>
+      <ContextMenuTrigger
+        onOpenChange={(open) => {
+          if (!open) {
+            mark(null)
+            return
+          }
+          commitTarget(pendingRow.current)
+        }}
+      >
         <ScrollArea
           className="h-36"
-          onContextMenu={readTarget}
+          onPointerDown={(event) => {
+            pendingRow.current = rowFrom(event)
+          }}
+          onContextMenu={(event) => {
+            pendingRow.current = rowFrom(event)
+          }}
           onKeyDown={(event) => {
             if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return
-            readTarget(event)
+            pendingRow.current = rowFrom(event)
           }}
         >
           <FileTree
@@ -614,7 +631,12 @@ function StickyTree() {
           >
             复制路径
           </ContextMenuItem>
-          <ContextMenuItem id="collapse" icon={FolderMinusIcon} className={cn(target && "hidden")}>
+          <ContextMenuItem
+            id="collapse"
+            icon={FolderMinusIcon}
+            className={cn(target && "hidden")}
+            isDisabled={Boolean(target)}
+          >
             全部收起
           </ContextMenuItem>
           <ContextMenuSeparator className={cn(!target && "hidden")} />
