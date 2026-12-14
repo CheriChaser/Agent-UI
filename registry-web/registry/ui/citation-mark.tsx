@@ -79,6 +79,12 @@ function nodeInside(node: EventTarget | null, root: HTMLElement | null): boolean
   return node instanceof Node && root !== null && (root === node || root.contains(node))
 }
 
+function citationPillLabel(index: number, passage?: CitationPassageAnchor, label?: string): string {
+  if (label !== undefined) return label
+  if (passage?.page !== undefined) return `[${index} · P.${passage.page}]`
+  return `[${index}]`
+}
+
 function passagePlace(passage: CitationPassageAnchor): string | undefined {
   const line =
     passage.line === undefined
@@ -210,7 +216,7 @@ function useCitationHover(active: boolean) {
   }
 }
 
-/** 一颗 `[n]`。有具体段落时悬浮卡给摘录，没有段落时给题录。 */
+/** 一颗引用。有页码时写成 `[n · P.页]`，摘录在卡片里；没有段落时写成 `[n]`，卡片给题录。 */
 function Citation({
   index,
   label,
@@ -233,7 +239,7 @@ function Citation({
 }: CitationProps) {
   const interactive = tone !== "muted"
   const hover = useCitationHover(interactive && disclosure === undefined)
-  const visible = label ?? `[${index}]`
+  const visible = citationPillLabel(index, passage, label)
   const model = citationModel({ index, label, title, tone, passage, ...modelProps })
   const pillClass = cn("mx-0.5", citationIndexClass(tone), highlighted && "ring-2 ring-primary/50", className)
   const passageFlag = passage ? "true" : "false"
@@ -610,10 +616,10 @@ function anchorPassage(citation: CitationAnchorItem): CitationPassageAnchor | un
 function badgeName(citation: CitationAnchorItem, passage: CitationPassageAnchor | undefined): string {
   const place = passage === undefined ? undefined : passagePlace(passage)
   const detail = [VERIFICATION_BADGE[citation.state], place].filter((part) => part !== undefined && part !== "").join("，")
-  return `文献引用 [${citation.index}]：${citation.paperTitle}（${detail}）`
+  return `文献引用 ${citationPillLabel(citation.index, passage)}：${citation.paperTitle}（${detail}）`
 }
 
-/** 证据锚点上的 `[n]`。有页码、行号或摘录时走段落卡片。 */
+/** 证据锚点。有页码时胶囊写成 `[n · P.页]`，摘录仍在卡片里。 */
 function CitationBadge({ citation, onOpenDetail, disclosure, className }: CitationBadgeProps) {
   const passage = anchorPassage(citation)
   const copyText = [citation.authorsYear, citation.paperTitle].filter(Boolean).join(". ")

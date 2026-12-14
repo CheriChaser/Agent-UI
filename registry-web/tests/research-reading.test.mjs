@@ -132,12 +132,12 @@ test('reading citations number by first appearance and keep place in the accessi
     wang: { id: 'wang', shortName: 'Wang 2019', address: 'werden:paper/b', state: 'unverified' },
   }
   const html = render(RichText, { text: '甲[[cite:heat]]乙[[cite:wang]]甲又[[cite:heat]]', cites, onOpen() {} })
-  assert.equal(html.match(/>\[1\]</g)?.length, 2)
+  assert.equal(html.match(/>\[1 · P\.4\]</g)?.length, 2)
   assert.equal(html.match(/>\[2\]</g)?.length, 1)
-  assert.match(html, /aria-label="文献引用 \[1\]：Zhang 2021（原文已定位，Zhang 2021 · 第 4 页 · 第 86 行）"/)
+  assert.match(html, /aria-label="文献引用 \[1 · P\.4\]：Zhang 2021（原文已定位，Zhang 2021 · 第 4 页 · 第 86 行）"/)
   assert.match(html, /aria-label="文献引用 \[2\]：Wang 2019（待核实原文）"/)
   const prose = render(ProseBlock, { paragraphs: ['甲[[cite:heat]]', '乙[[cite:wang]]'], cites, onOpen() {} })
-  assert.equal(prose.match(/>\[1\]</g)?.length, 1)
+  assert.equal(prose.match(/>\[1 · P\.4\]</g)?.length, 1)
   assert.equal(prose.match(/>\[2\]</g)?.length, 1)
 })
 
