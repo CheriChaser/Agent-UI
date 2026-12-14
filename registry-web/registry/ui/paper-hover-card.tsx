@@ -13,6 +13,7 @@ import {
 } from "@/registry/lib/paper-hover-placement"
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
+import { ReferenceHoverPanel, type ReferenceHoverModel } from "@/registry/ui/reference-hover-card"
 
 const SHOW_DELAY_MS = 180
 const HIDE_DELAY_MS = 120
@@ -54,22 +55,6 @@ function unavailableMessage(state: "unverified" | "unresolved"): string {
       return "这条引用暂时查不到题录：不在当前课题文献库里。"
     default: {
       const exhaustive: never = state
-      return exhaustive
-    }
-  }
-}
-
-function copyLabel(copy: CopyState): string {
-  switch (copy) {
-    case "idle":
-    case "failed":
-      return "复制引用"
-    case "busy":
-      return "复制中…"
-    case "done":
-      return "已复制"
-    default: {
-      const exhaustive: never = copy
       return exhaustive
     }
   }
@@ -284,6 +269,29 @@ function PaperHoverCard({
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [onDismiss])
 
+  const hoverModel = ((): ReferenceHoverModel => {
+    if (!known) {
+      return { kind: "paper", badge: "缺失", title: "无法显示论文卡片", body: unavailableMessage(state) }
+    }
+    if (detail === "loading") return { kind: "paper", badge: "读取", title: "正在读取题录…" }
+    if (detail === null) {
+      return {
+        kind: "paper",
+        badge: "失败",
+        title: "题录暂时读取不到",
+        body: "论文可能还在，只是这次没取到题录。",
+      }
+    }
+    return {
+      kind: "paper",
+      badge: "在库",
+      title: detail.title,
+      authors: detail.authors === "" ? undefined : detail.authors,
+      venue: detail.meta === "" ? undefined : detail.meta,
+      body: detail.abstract === "" ? undefined : detail.abstract,
+    }
+  })()
+
   const copyCitation = async () => {
     if (citationText === undefined || citationText === "" || copy === "busy") return
     setCopy("busy")
@@ -305,76 +313,12 @@ function PaperHoverCard({
         ? "failed"
         : "ready"
 
-  const body = (() => {
-    if (!known) {
-      const message = unavailableMessage(state)
-      return (
-        <>
-          <p className="text-xs font-semibold break-words">无法显示论文卡片</p>
-          <p className="text-xs leading-relaxed text-muted-foreground">{message}</p>
-        </>
-      )
-    }
-    if (detail === "loading") {
-      return (
-        <p className="text-xs text-muted-foreground" role="status">
-          正在读取题录…
-        </p>
-      )
-    }
-    if (detail === null) {
-      return (
-        <>
-          <p className="text-xs font-semibold">题录暂时读取不到</p>
-          <p className="text-xs leading-relaxed text-muted-foreground">论文可能还在，只是这次没取到题录。</p>
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            {onOpen ? (
-              <Button type="button" size="xs" onClick={onOpen}>
-                打开详情
-              </Button>
-            ) : null}
-            {onRetry ? (
-              <Button type="button" size="xs" variant="outline" onClick={onRetry}>
-                重新读取
-              </Button>
-            ) : null}
-          </div>
-        </>
-      )
-    }
-    return (
-      <>
-        <div className="flex items-start gap-2">
-          <p className="min-w-0 flex-1 text-xs font-semibold break-words">{detail.title}</p>
-          <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-xs text-primary">在库</span>
-        </div>
-        {detail.authors !== "" ? <p className="text-xs leading-relaxed text-muted-foreground">{detail.authors}</p> : null}
-        {detail.meta !== "" ? <p className="text-xs leading-relaxed text-muted-foreground">{detail.meta}</p> : null}
-        {detail.abstract !== "" ? (
-          <p className="mt-2 line-clamp-3 border-t border-border pt-2 text-xs leading-relaxed text-foreground">
-            {detail.abstract}
-          </p>
-        ) : null}
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          {onOpen ? (
-            <Button type="button" size="xs" onClick={onOpen}>
-              打开详情
-            </Button>
-          ) : null}
-          {citationText !== undefined && citationText !== "" ? (
-            <Button type="button" size="xs" variant="outline" disabled={copy === "busy"} onClick={() => { void copyCitation() }}>
-              {copyLabel(copy)}
-            </Button>
-          ) : null}
-          {copy === "failed" ? (
-            <span className="text-xs text-warning" role="status">
-              复制失败
-            </span>
-          ) : null}
-        </div>
-      </>
-    )
-  })()
+  const canCopy = citationText !== undefined && citationText !== ""
+  const retry = cardState === "failed" && onRetry ? (
+    <Button type="button" size="xs" variant="ghost" onClick={onRetry}>
+      重新读取
+    </Button>
+  ) : null
 
   return createPortal(
     <div
@@ -386,7 +330,7 @@ function PaperHoverCard({
       aria-label="论文卡片"
       aria-hidden={placement === null}
       className={cn(
-        "pointer-events-auto z-50 box-border w-full max-w-sm rounded-xl border border-border bg-popover p-3.5 text-popover-foreground shadow-lg",
+        "pointer-events-auto z-50 box-border w-full max-w-sm overflow-hidden rounded-xl border border-border bg-popover p-0 text-popover-foreground shadow-lg",
         className,
       )}
       style={{
@@ -413,15 +357,24 @@ function PaperHoverCard({
         anchor.element.focus()
       }}
     >
-      <span
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute size-2.5 rotate-45 border border-border bg-popover",
-          placement?.placement === "below" ? "-top-1.5 border-r-0 border-b-0" : "-bottom-1.5 border-t-0 border-l-0",
-        )}
-        style={{ left: placement?.arrowLeft ?? 16 }}
+      <ReferenceHoverPanel
+        className="w-full max-w-none"
+        model={hoverModel}
+        titleStatus={cardState === "loading"}
+        copied={copy === "done"}
+        notice={copy === "failed" ? "复制失败" : undefined}
+        openLabel="打开详情"
+        onOpen={
+          (cardState === "ready" || cardState === "failed") && onOpen
+            ? () => {
+                onDismiss?.()
+                onOpen()
+              }
+            : undefined
+        }
+        onCopy={cardState === "ready" && canCopy ? () => { void copyCitation() } : undefined}
+        footer={retry}
       />
-      {body}
     </div>,
     host,
   )

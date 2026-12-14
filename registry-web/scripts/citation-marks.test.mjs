@@ -61,6 +61,13 @@ test("题录格式与来源分类", () => {
     formatReference({ key: "paper:bare", index: 2, kind: "paper", value: "bare" }, { doi: "10.1/a" }),
     "DOI: 10.1/a",
   )
+  assert.equal(
+    formatReference(
+      { key: "paper:marked", index: 3, kind: "paper", value: "marked", year: "2017" },
+      { authors: ["Wang"], title: "Blunt" },
+    ),
+    "Wang. Blunt. 2017",
+  )
   assert.deepEqual(
     splitFormattedReference("Anderson, Li. Waverider. AIAA Journal, 2024. DOI: 10.1/a"),
     { body: "Anderson, Li. Waverider. AIAA Journal, 2024.", doi: "10.1/a" },

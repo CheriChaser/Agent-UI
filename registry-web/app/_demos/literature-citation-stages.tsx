@@ -241,7 +241,7 @@ export const LITERATURE_CITATION_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/citation-mark.tsx",
-    description: "正文里的 [[paper:]] 与 [@doi:] 按出现顺序编成 [n]。悬停看题录，来源失效单独标出。",
+    description: "正文里的 [[paper:]] 与 [@doi:] 编成 [n]。悬停展开和角标同一张卡：出处、题录、复制和打开。",
     keywords: "citation mark reference hover 引用 文献 题录 上标",
     usageSnippet: `import { CitationPassage } from "@/components/ui/citation-mark"
 import { numberingOf } from "@/lib/citation-marks"
@@ -270,7 +270,7 @@ import { numberingOf } from "@/lib/citation-marks"
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/paper-hover-card.tsx",
-    description: "悬停引用约 180ms 后展开题录、摘要，可打开详情或复制已格式化的引用。",
+    description: "悬停约 180ms 后展开和角标同一张卡：在库徽章、题录、摘要、复制和打开。",
     keywords: "paper hover card abstract 论文 悬浮 题录 摘要",
     usageSnippet: `import { PaperHoverCard, usePaperHoverDisclosure } from "@/components/ui/paper-hover-card"
 

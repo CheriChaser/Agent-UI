@@ -4,6 +4,7 @@ import * as React from "react"
 
 import { cn } from "@/registry/lib/utils"
 import {
+  formatReference,
   splitCitationMarks,
   type CitationDetail,
   type CitationKind,
@@ -11,8 +12,12 @@ import {
   type CitationResolution,
   type CitationSourceState,
 } from "@/registry/lib/citation-marks"
-import { Button } from "@/registry/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/registry/ui/popover"
+import {
+  citationIndexClass,
+  ReferenceHoverPanel,
+  type ReferenceHoverModel,
+} from "@/registry/ui/reference-hover-card"
 
 const UNRESOLVABLE_HINT = "这条引用暂时查不到题录"
 const INVALID_LABEL = "来源已失效"
@@ -27,6 +32,8 @@ export interface CitationMarkProps {
   citationKey?: string
   /** 论文 id 或 DOI。查不到题录时用作提示。 */
   value?: string
+  /** 标记里写的年份。题录没有年份时，卡片和复制都用它。 */
+  year?: string
   state?: CitationSourceState | "loading"
   detail?: CitationDetail | null
   onOpen?: () => void
@@ -40,57 +47,41 @@ function authorLine(detail: CitationDetail | null | undefined): string {
   return typeof detail.creators === "string" ? detail.creators : ""
 }
 
-function metaLine(detail: CitationDetail | null | undefined, yearFallback?: string): string {
-  if (!detail) return ""
-  const venue = detail.journal ?? detail.venue
-  const year = detail.year ?? yearFallback
-  return [venue, year].filter((value) => value !== undefined && String(value).trim() !== "").join(" · ")
-}
-
-function CitationCard({
-  index,
-  kind,
-  value,
-  detail,
-  onOpen,
-}: {
-  index: number
-  kind: CitationKind
-  value?: string
-  detail: CitationDetail | null
-  onOpen?: () => void
-}) {
+function markModel(
+  index: number,
+  kind: CitationKind,
+  value: string | undefined,
+  detail: CitationDetail | null,
+  invalid: boolean,
+  markerYear?: string,
+): ReferenceHoverModel {
+  if (invalid) {
+    return {
+      kind: "paper",
+      badge: "失效",
+      title: INVALID_LABEL,
+      body: `这篇论文已不在课题文献库中，引用编号 [${index}] 保留供对照。`,
+    }
+  }
   if (!detail) {
     const missing = kind === "paper" ? (value ?? "") : `DOI ${value ?? ""}`
-    return <p className="text-xs text-muted-foreground">查无此文：{missing}</p>
+    return { kind: "paper", badge: "查无", title: "查无此文", body: missing }
   }
   const authors = authorLine(detail)
-  const meta = metaLine(detail)
+  const venue = detail.journal ?? detail.venue
+  const fromDetail = detail.year !== undefined && String(detail.year).trim() !== "" ? String(detail.year) : undefined
+  const fromMarker = markerYear !== undefined && markerYear.trim() !== "" ? markerYear.trim() : undefined
+  const year = fromDetail ?? fromMarker
   const doi = detail.doi ?? (kind === "doi" ? value : "")
-  return (
-    <div data-slot="citation-card" className="flex flex-col gap-1 text-xs leading-relaxed">
-      <p className="font-semibold break-words text-popover-foreground">{detail.title || "（无标题）"}</p>
-      {authors !== "" ? <p className="text-muted-foreground">{authors}</p> : null}
-      {meta !== "" ? <p className="text-muted-foreground">{meta}</p> : null}
-      {doi !== undefined && doi !== "" ? <p className="break-all text-muted-foreground">DOI: {doi}</p> : null}
-      {kind === "paper" && onOpen ? (
-        <Button type="button" variant="outline" size="xs" className="mt-1 w-fit" onClick={onOpen}>
-          打开
-        </Button>
-      ) : null}
-    </div>
-  )
-}
-
-function InvalidSourceCard({ index }: { index: number }) {
-  return (
-    <div data-slot="citation-card" className="flex flex-col gap-1 text-xs leading-relaxed">
-      <p className="font-semibold text-warning">{INVALID_LABEL}</p>
-      <p className="text-muted-foreground">
-        这篇论文已不在课题文献库中，引用编号 [{index}] 保留供对照。
-      </p>
-    </div>
-  )
+  return {
+    kind: "paper",
+    badge: kind === "doi" ? "DOI" : "论文",
+    title: detail.title || "（无标题）",
+    authors: authors === "" ? undefined : authors,
+    venue: venue === undefined || venue.trim() === "" ? undefined : venue,
+    year,
+    note: doi !== undefined && doi !== "" ? `DOI ${doi}` : undefined,
+  }
 }
 
 function CitationMark({
@@ -98,6 +89,7 @@ function CitationMark({
   kind = "paper",
   citationKey,
   value,
+  year,
   state = "loading",
   detail = null,
   onOpen,
@@ -105,18 +97,62 @@ function CitationMark({
   className,
 }: CitationMarkProps) {
   const [open, setOpen] = React.useState(false)
+  const [copied, setCopied] = React.useState(false)
+  const openTimer = React.useRef<number | null>(null)
   const closeTimer = React.useRef<number | null>(null)
+  const blockOpen = React.useRef(false)
+  const releaseOpen = React.useRef<((event: PointerEvent) => void) | null>(null)
   const triggerRef = React.useRef<HTMLButtonElement | null>(null)
   const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const interactive = state === "ready" || state === "invalid-source"
+  const interactiveRef = React.useRef(interactive)
+  interactiveRef.current = interactive
   const label = `[${index}]`
-  const reveal = () => {
+  const clearHoverTimers = () => {
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
-    setOpen(true)
+    openTimer.current = null
+    closeTimer.current = null
+  }
+  const reveal = (mode: "pointer" | "keyboard" = "pointer") => {
+    if (blockOpen.current) return
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    closeTimer.current = null
+    if (mode === "keyboard" || open) {
+      if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+      openTimer.current = null
+      if (!open) setOpen(true)
+      return
+    }
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+    openTimer.current = window.setTimeout(() => {
+      openTimer.current = null
+      if (!interactiveRef.current) return
+      setOpen(true)
+    }, 150)
   }
   const conceal = (next?: EventTarget | null) => {
     if (nodeInside(next ?? null, contentRef.current) || nodeInside(next ?? null, triggerRef.current)) return
-    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
-    closeTimer.current = window.setTimeout(() => setOpen(false), 80)
+    clearHoverTimers()
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null
+      setOpen(false)
+    }, 200)
+  }
+  const dismiss = () => {
+    clearHoverTimers()
+    blockOpen.current = true
+    setOpen(false)
+    if (releaseOpen.current) window.removeEventListener("pointermove", releaseOpen.current)
+    const release = (event: PointerEvent) => {
+      const target = event.target
+      if (nodeInside(target, triggerRef.current) || nodeInside(target, contentRef.current)) return
+      blockOpen.current = false
+      window.removeEventListener("pointermove", release)
+      if (releaseOpen.current === release) releaseOpen.current = null
+    }
+    releaseOpen.current = release
+    window.addEventListener("pointermove", release)
   }
   const focusAction = () => {
     const action = contentRef.current?.querySelector("button")
@@ -125,20 +161,29 @@ function CitationMark({
     return true
   }
   React.useEffect(() => () => {
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    if (releaseOpen.current) window.removeEventListener("pointermove", releaseOpen.current)
   }, [])
-  const interactive = state === "ready" || state === "invalid-source"
+  React.useEffect(() => {
+    if (interactive) return
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    openTimer.current = null
+    closeTimer.current = null
+    setOpen(false)
+  }, [interactive])
+  const tone = state === "invalid-source" ? "warning" : state === "ready" ? "ready" : "muted"
   const markClass = cn(
-    "mx-0.5 inline-flex h-5 items-center rounded-md border-0 px-1 align-baseline text-xs font-medium tabular-nums outline-none",
-    state === "invalid-source"
-      ? "bg-warning/15 text-warning"
-      : state === "ready"
-        ? "bg-primary/15 text-primary"
-        : "bg-muted text-muted-foreground",
-    interactive && "cursor-pointer",
+    "mx-0.5",
+    citationIndexClass(tone),
     highlighted && "ring-2 ring-primary/50",
     className,
   )
+  const model = markModel(index, kind, value, detail, state === "invalid-source", year)
+  const citationText = detail
+    ? formatReference({ key: citationKey ?? "", index, kind, value: value ?? "", year }, detail)
+    : ""
 
   if (!interactive) {
     const title = state === "unresolvable" && kind === "paper" ? UNRESOLVABLE_HINT : value
@@ -156,7 +201,14 @@ function CitationMark({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (next && blockOpen.current) return
+        if (!next) clearHoverTimers()
+        setOpen(next)
+      }}
+    >
       <PopoverTrigger asChild>
         <button
           ref={triggerRef}
@@ -167,13 +219,21 @@ function CitationMark({
           tabIndex={0}
           aria-label={`引用 ${label}`}
           className={markClass}
-          onMouseEnter={reveal}
+          onMouseEnter={() => reveal()}
           onMouseLeave={(event) => conceal(event.relatedTarget)}
-          onFocus={reveal}
-          onBlur={(event) => conceal(event.relatedTarget)}
+          onFocus={() => reveal("keyboard")}
+          onBlur={(event) => {
+            if (nodeInside(event.relatedTarget, contentRef.current)) return
+            blockOpen.current = false
+            if (releaseOpen.current) {
+              window.removeEventListener("pointermove", releaseOpen.current)
+              releaseOpen.current = null
+            }
+            conceal(event.relatedTarget)
+          }}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
-              setOpen(false)
+              dismiss()
               return
             }
             if (event.key === "Tab" && !event.shiftKey && open && focusAction()) event.preventDefault()
@@ -188,19 +248,25 @@ function CitationMark({
         align="start"
         sideOffset={6}
         data-slot="citation-popover"
-        className="pointer-events-auto w-80 max-w-[min(20rem,calc(100vw-1.5rem))] p-3"
-        onMouseEnter={reveal}
+        className="pointer-events-auto w-auto overflow-hidden p-0"
+        onMouseEnter={() => reveal()}
         onMouseLeave={(event) => conceal(event.relatedTarget)}
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
         <div
           ref={contentRef}
+          data-slot="citation-card"
           onBlur={(event) => {
             if (nodeInside(event.relatedTarget, contentRef.current)) return
             if (event.relatedTarget === triggerRef.current) return
             conceal(event.relatedTarget)
           }}
           onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              dismiss()
+              triggerRef.current?.focus()
+              return
+            }
             if (event.key !== "Tab" || !event.shiftKey) return
             const action = contentRef.current?.querySelector("button")
             if (event.target !== action) return
@@ -208,11 +274,31 @@ function CitationMark({
             triggerRef.current?.focus()
           }}
         >
-          {state === "invalid-source" ? (
-            <InvalidSourceCard index={index} />
-          ) : (
-            <CitationCard index={index} kind={kind} value={value} detail={detail} onOpen={onOpen} />
-          )}
+          <ReferenceHoverPanel
+            model={model}
+            copied={copied}
+            openLabel="打开"
+            onOpen={
+              state === "ready" && kind === "paper" && onOpen
+                ? () => {
+                    dismiss()
+                    onOpen()
+                  }
+                : undefined
+            }
+            onCopy={
+              citationText === ""
+                ? undefined
+                : () => {
+                    const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard
+                    if (!clipboard) return
+                    void clipboard.writeText(citationText).then(() => {
+                      setCopied(true)
+                      window.setTimeout(() => setCopied(false), 1600)
+                    })
+                  }
+            }
+          />
         </div>
       </PopoverContent>
     </Popover>
@@ -251,6 +337,7 @@ function CitationPassage({
             kind={part.kind}
             citationKey={part.key}
             value={part.value}
+            year={part.year}
             state={state}
             detail={resolution?.detail ?? null}
             highlighted={highlightedKey === part.key}
