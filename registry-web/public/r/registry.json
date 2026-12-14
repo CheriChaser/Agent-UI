@@ -3128,6 +3128,7 @@
         "radix-ui"
       ],
       "registryDependencies": [
+        "use-motion-config",
         "utils"
       ],
       "files": [

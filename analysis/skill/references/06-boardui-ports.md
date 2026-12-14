@@ -39,7 +39,7 @@
 | `npx boardui@latest add breadcrumb` | `boardui` | `https://boardui.com/r/breadcrumb.json` |
 | `npx boardui@latest add tabs` | `boardui` | `https://boardui.com/r/tabs.json` |
 
-`tabs` 条目含两个文件：下划线页签与胶囊切换。库内已有 shadcn / Radix 的 `tabs`，保持不动；BoardUI 的两套视觉另册注册。
+`tabs` 条目含两个文件：下划线页签与胶囊切换。这两套仍单独注册。官方 `tabs` 另收 `@ss-components/tabs-01` 到 `tabs-29` 的外观，用 `TabsList` 的 `variant` 切换。
 
 > 注意：授权只用于**本地读取源码做移植研究**，本库分发的是改造后的自有实现，不含任何上游商业基础设施。
 
