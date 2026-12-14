@@ -1855,9 +1855,9 @@
       "title": "citation-mark",
       "dependencies": [],
       "registryDependencies": [
-        "button",
         "citation-marks",
         "popover",
+        "reference-hover-card",
         "utils"
       ],
       "files": [
@@ -2527,6 +2527,7 @@
       "registryDependencies": [
         "button",
         "paper-hover-placement",
+        "reference-hover-card",
         "use-layer-host",
         "use-motion-config",
         "utils"

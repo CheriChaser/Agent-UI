@@ -158,6 +158,40 @@ function CitationBadge({
 }: CitationBadgeProps) {
   const [open, setOpen] = React.useState(false)
   const [copied, setCopied] = React.useState(false)
+  const openTimer = React.useRef<number | null>(null)
+  const closeTimer = React.useRef<number | null>(null)
+  const clearHoverTimers = () => {
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    openTimer.current = null
+    closeTimer.current = null
+  }
+  const showCard = () => {
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    closeTimer.current = null
+    if (open) {
+      if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+      openTimer.current = null
+      return
+    }
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+    openTimer.current = window.setTimeout(() => {
+      openTimer.current = null
+      setOpen(true)
+    }, 150)
+  }
+  const hideCard = () => {
+    clearHoverTimers()
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null
+      setOpen(false)
+    }, 200)
+  }
+  const dismissCard = () => {
+    clearHoverTimers()
+    setOpen(false)
+  }
+  React.useEffect(() => () => clearHoverTimers(), [])
   const meta = STATE_META[citation.state]
   const lineLabel =
     citation.line !== undefined
@@ -193,10 +227,10 @@ function CitationBadge({
       aria-label={`文献引用 ${visible}：${citation.paperTitle}（${meta.label}）`}
       aria-expanded={disclosure?.expanded}
       aria-controls={disclosure?.expanded ? disclosure.id : undefined}
-      onMouseEnter={disclosure ? undefined : () => setOpen(true)}
-      onMouseLeave={disclosure ? undefined : () => setOpen(false)}
+      onMouseEnter={disclosure ? undefined : showCard}
+      onMouseLeave={disclosure ? undefined : hideCard}
       onClick={() => {
-        setOpen(false)
+        dismissCard()
         onOpenDetail?.(citation)
       }}
       className={cn(
@@ -210,7 +244,12 @@ function CitationBadge({
   )
   if (disclosure) return trigger
   return (
-    <Popover open={open}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) dismissCard()
+      }}
+    >
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
 
       <PopoverContent
@@ -219,8 +258,8 @@ function CitationBadge({
         sideOffset={6}
         collisionPadding={16}
         data-slot="citation-popover"
-        onMouseEnter={() => setOpen(true)}
-        onMouseLeave={() => setOpen(false)}
+        onMouseEnter={showCard}
+        onMouseLeave={hideCard}
         onOpenAutoFocus={(event) => event.preventDefault()}
         className="w-auto overflow-hidden p-0"
       >
@@ -239,7 +278,7 @@ function CitationBadge({
           onOpen={
             onOpenDetail
               ? () => {
-                  setOpen(false)
+                  dismissCard()
                   onOpenDetail(citation)
                 }
               : undefined
