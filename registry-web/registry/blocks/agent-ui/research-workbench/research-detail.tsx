@@ -24,7 +24,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/registry/lib/utils"
 import { MarkdownView } from "@/registry/ui/markdown-view"
-import type { CitationAnchorItem } from "@/registry/ui/citation-badge"
+import type { CitationAnchorItem } from "@/registry/ui/citation-mark"
 import { Button } from "@/registry/ui/button"
 import {
   ContextMenu,

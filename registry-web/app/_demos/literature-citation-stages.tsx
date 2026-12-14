@@ -9,6 +9,7 @@ import {
   type CitationResolution,
 } from "@/registry/lib/citation-marks"
 import { CitationPassage } from "@/registry/ui/citation-mark"
+import { CitationHoverFrame } from "./studio-ports.demo"
 import {
   PaperHoverCard,
   usePaperHoverDisclosure,
@@ -241,13 +242,19 @@ export const LITERATURE_CITATION_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/citation-mark.tsx",
-    description: "正文里的 [[paper:]] 与 [@doi:] 编成 [n]。悬停展开和角标同一张卡：出处、题录、复制和打开。",
-    keywords: "citation mark reference hover 引用 文献 题录 上标",
-    usageSnippet: `import { CitationPassage } from "@/components/ui/citation-mark"
+    description: "行内编号和证据角标是同一个组件。悬停看题录或原文摘录，可以复制和打开。",
+    keywords: "citation mark badge reference hover 引用 角标 文献 题录 核验",
+    usageSnippet: `import { CitationBadge, CitationPassage } from "@/components/ui/citation-mark"
 import { numberingOf } from "@/lib/citation-marks"
 
-<CitationPassage text={answer} numbering={numberingOf([answer])} resolutions={resolved} onOpen={openPaper} />`,
-    render: () => <CitationMarkStage />,
+<CitationPassage text={answer} numbering={numberingOf([answer])} resolutions={resolved} onOpen={openPaper} />
+<CitationBadge citation={anchor} onOpenDetail={openDetail} />`,
+    render: () => (
+      <div className="flex w-full flex-col gap-3">
+        <CitationMarkStage />
+        <CitationHoverFrame />
+      </div>
+    ),
   },
   {
     id: "single-reference-list",

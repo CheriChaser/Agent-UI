@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { CitationBadge, type CitationAnchorItem } from "@/registry/ui/citation-badge"
+import { CitationBadge, type CitationAnchorItem } from "@/registry/ui/citation-mark"
 import { cn } from "@/registry/lib/utils"
 import type { ResearchAnchorVerificationState, ResearchCite } from "./research-types"
 

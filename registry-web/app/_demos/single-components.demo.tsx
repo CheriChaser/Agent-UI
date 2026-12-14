@@ -81,7 +81,6 @@ import {
 import {
   AttachmentPreviewFrame,
   CarouselFrame,
-  CitationHoverFrame,
   FileTreeFrame,
   ScrollFrame,
 } from "@/app/_demos/studio-ports.demo"
@@ -1236,20 +1235,6 @@ function StarBorderFrame({
 export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
   ...LITERATURE_CITATION_ITEMS,
   ...RESEARCH_CANVAS_SINGLE_ITEMS,
-  {
-    id: "single-citation-badge",
-    title: "四态证据引文角标",
-    registryName: "citation-badge",
-    category: "agent",
-    sourceOrigin: "custom-fx",
-    sourcePath: "registry-web/registry/ui/citation-badge.tsx",
-    description: "角标、行内编号和论文卡共用一张悬浮卡：出处徽章、摘录或摘要、复制和打开。",
-    keywords: "citation badge provenance anchor quote 引文 角标 证据 出处 核验",
-    usageSnippet: `import { CitationBadge } from "@/components/ui/citation-badge"
-
-<CitationBadge citation={anchor} onOpenDetail={openDetail} />`,
-    render: () => <CitationHoverFrame />,
-  },
   {
     id: "single-deliverable-card",
     title: "回合末尾交付物卡",
