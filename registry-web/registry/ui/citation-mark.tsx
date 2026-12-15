@@ -33,46 +33,46 @@ export type CitationVerificationState =
 
 /** 具体段落。有这段时卡片展示摘录，没有时展示题录。 */
 export interface CitationPassageAnchor {
-  quote?: string
-  page?: number
-  line?: number
-  lineEnd?: number
+  quote?: string | undefined
+  page?: number | undefined
+  line?: number | undefined
+  lineEnd?: number | undefined
   /** 出现在卡片位置栏，例如「Zhang 2021」。 */
-  label?: string
+  label?: string | undefined
   /** 没有摘录时的说明。 */
-  fallback?: string
+  fallback?: string | undefined
 }
 
 export interface CitationProps {
   index: number
   /** 不传时胶囊写成 `[index]`。对不上编号时用来显示原始标记。 */
-  label?: string
+  label?: string | undefined
   title: string
-  authors?: string
-  year?: string
-  venue?: string
-  note?: string
-  badge?: string
+  authors?: string | undefined
+  year?: string | undefined
+  venue?: string | undefined
+  note?: string | undefined
+  badge?: string | undefined
   /** 没有段落时的摘要或说明。 */
-  summary?: string
-  tone?: CitationTone
-  passage?: CitationPassageAnchor
-  copyText?: string
-  openLabel?: string
+  summary?: string | undefined
+  tone?: CitationTone | undefined
+  passage?: CitationPassageAnchor | undefined
+  copyText?: string | undefined
+  openLabel?: string | undefined
   /** 灰色胶囊上的提示。 */
-  hint?: string
-  onOpen?: () => void
+  hint?: string | undefined
+  onOpen?: (() => void) | undefined
   /** 按下胶囊本身就执行动作。证据锚点会跳到原文；文献编号只从卡片里打开。 */
-  onActivate?: () => void
+  onActivate?: (() => void) | undefined
   /** 读屏名称。可见文字仍是 `[n]`，这里补上核验状态和位置。 */
-  ariaLabel?: string
-  highlighted?: boolean
+  ariaLabel?: string | undefined
+  highlighted?: boolean | undefined
   /** 正文自己展开原文时，胶囊只负责切换，不再叠一张悬浮卡。 */
-  disclosure?: { id: string; expanded: boolean }
-  citationKey?: string
-  sourceState?: string
-  verification?: CitationVerificationState
-  className?: string
+  disclosure?: { id: string; expanded: boolean } | undefined
+  citationKey?: string | undefined
+  sourceState?: string | undefined
+  verification?: CitationVerificationState | undefined
+  className?: string | undefined
 }
 
 function nodeInside(node: EventTarget | null, root: HTMLElement | null): boolean {
@@ -394,17 +394,17 @@ function sourceTone(state: CitationSourceState | "loading"): CitationTone {
 
 export interface CitationMarkProps {
   index: number
-  kind?: CitationKind
-  citationKey?: string
+  kind?: CitationKind | undefined
+  citationKey?: string | undefined
   /** 论文 id 或 DOI。查不到题录时用作提示。 */
-  value?: string
+  value?: string | undefined
   /** 标记里写的年份。题录没有年份时，卡片和复制都用它。 */
-  year?: string
-  state?: CitationSourceState | "loading"
-  detail?: CitationDetail | null
-  onOpen?: () => void
-  highlighted?: boolean
-  className?: string
+  year?: string | undefined
+  state?: CitationSourceState | "loading" | undefined
+  detail?: CitationDetail | null | undefined
+  onOpen?: (() => void) | undefined
+  highlighted?: boolean | undefined
+  className?: string | undefined
 }
 
 /** 文献标记上的 `[n]`。没有具体段落，卡片给题录。 */
@@ -471,10 +471,10 @@ function CitationMark({
 export interface CitationPassageProps {
   text: string
   numbering: ReadonlyMap<string, number>
-  resolutions?: ReadonlyMap<string, CitationResolution>
-  onOpen?: (ref: CitationRef) => void
-  highlightedKey?: string
-  className?: string
+  resolutions?: ReadonlyMap<string, CitationResolution> | undefined
+  onOpen?: ((ref: CitationRef) => void) | undefined
+  highlightedKey?: string | undefined
+  className?: string | undefined
 }
 
 /** 把一段正文里的引用标记换成行内编号。题录由调用方传入。 */
@@ -542,10 +542,10 @@ export interface CitationAnchorItem {
 
 export interface CitationBadgeProps {
   citation: CitationAnchorItem
-  onOpenDetail?: (citation: CitationAnchorItem) => void
+  onOpenDetail?: ((citation: CitationAnchorItem) => void) | undefined
   /** 由正文承载原文时仅作可展开按钮，不额外叠加悬浮卡。 */
-  disclosure?: { id: string; expanded: boolean }
-  className?: string
+  disclosure?: { id: string; expanded: boolean } | undefined
+  className?: string | undefined
 }
 
 const VERIFICATION_BADGE: Record<CitationVerificationState, string> = {

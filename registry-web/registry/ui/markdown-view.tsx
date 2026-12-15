@@ -78,6 +78,8 @@ type MarkdownViewProps = {
   /** 受控展开；由调用方按文档版本保存。null 关闭，未传时由阅读器管理。 */
   expandedCitation?: number | null
   onExpandedCitationChange?: (occurrence: number | null) => void
+  /** 外部定位指令：每次 `seq` 递增时，将第 `occurrence` 个角标滚入视口并短暂高亮。 */
+  scrollToOccurrence?: { occurrence: number; seq: number } | null
   /** 仅只读预览。跨标记、公式、代码、链接或无可信源码范围的选择返回 null。 */
   onTextSelection?: (range: MarkdownTextSelection | null) => void
   /** 点击 `werden:` 协议链接或内联地址芯片 */
@@ -201,23 +203,33 @@ function renderCitationText(
                 )
               }
               return (
-                <CitationBadge
+                <span
                   key={`${id}-${subIdx}`}
-                  citation={found}
-                  disclosure={{ id: detailId, expanded }}
-                  onOpenDetail={() => inline.toggle(occurrence)}
-                />
+                  data-cite-occurrence={occurrence}
+                  className="inline-flex rounded-sm transition-shadow duration-200 motion-reduce:transition-none data-[highlighted=true]:ring-2 data-[highlighted=true]:ring-ring data-[highlighted=true]:ring-offset-1"
+                >
+                  <CitationBadge
+                    citation={found}
+                    disclosure={{ id: detailId, expanded }}
+                    onOpenDetail={() => inline.toggle(occurrence)}
+                  />
+                </span>
               )
             }
             if (found) {
               return (
-                <CitationBadge
+                <span
                   key={`${id}-${subIdx}`}
-                  citation={found}
-                  {...(options.onOpenCitation
-                    ? { onOpenDetail: options.onOpenCitation }
-                    : {})}
-                />
+                  data-cite-occurrence={occurrence}
+                  className="inline-flex rounded-sm transition-shadow duration-200 motion-reduce:transition-none data-[highlighted=true]:ring-2 data-[highlighted=true]:ring-ring data-[highlighted=true]:ring-offset-1"
+                >
+                  <CitationBadge
+                    citation={found}
+                    {...(options.onOpenCitation
+                      ? { onOpenDetail: options.onOpenCitation }
+                      : {})}
+                  />
+                </span>
               )
             }
             return (
@@ -1159,11 +1171,13 @@ function MarkdownView({
   renderCitationDetail,
   expandedCitation,
   onExpandedCitationChange,
+  scrollToOccurrence,
   onTextSelection,
   onActivateLink,
   dropCap = false,
   className,
 }: MarkdownViewProps) {
+  const rootRef = React.useRef<HTMLDivElement | null>(null)
   const [internalMode, setInternalMode] = React.useState<MarkdownViewMode>(defaultMode)
   const [draft, setDraft] = React.useState(source)
   const [copied, setCopied] = React.useState(false)
@@ -1173,6 +1187,29 @@ function MarkdownView({
   React.useEffect(() => {
     setDraft(source)
   }, [source])
+
+  React.useEffect(() => {
+    if (!scrollToOccurrence || mode !== "preview") return
+    const root = rootRef.current
+    if (!root) return
+    const target = root.querySelector<HTMLElement>(
+      `[data-cite-occurrence="${scrollToOccurrence.occurrence}"]`
+    )
+    if (!target) return
+    const reduced =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" })
+    target.dataset.highlighted = "true"
+    const timer = window.setTimeout(() => {
+      delete target.dataset.highlighted
+    }, 1500)
+    return () => {
+      window.clearTimeout(timer)
+      delete target.dataset.highlighted
+    }
+  }, [scrollToOccurrence, mode, source])
 
   function commit(next: string) {
     setDraft(next)
@@ -1232,6 +1269,7 @@ function MarkdownView({
 
   return (
     <div
+      ref={rootRef}
       data-slot="markdown-view"
       data-mode={mode}
       className={cn(

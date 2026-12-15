@@ -3,9 +3,9 @@
   "generatedBy": "scripts/gallery-index.mjs --write",
   "stats": {
     "registry": {
-      "total": 340,
+      "total": 341,
       "byType": {
-        "registry:block": 167,
+        "registry:block": 168,
         "registry:hook": 6,
         "registry:lib": 21,
         "registry:theme": 9,
@@ -22,7 +22,7 @@
     },
     "coverage": {
       "previewed": 192,
-      "internal": 131,
+      "internal": 132,
       "leaf": 9,
       "theme": 8
     }
@@ -30,7 +30,7 @@
   "coverageByType": {
     "registry:block": {
       "previewed": 80,
-      "internal": 81,
+      "internal": 82,
       "leaf": 6,
       "theme": 0
     },
@@ -2833,6 +2833,22 @@
       ]
     },
     {
+      "name": "block-research-structured",
+      "type": "registry:block",
+      "title": "block-research-structured",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-structured.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "badge",
+        "button",
+        "collapsible",
+        "utils"
+      ]
+    },
+    {
       "name": "block-research-surface",
       "type": "registry:block",
       "title": "block-research-surface",
@@ -2843,6 +2859,7 @@
       "placements": [],
       "dependencies": [
         "badge",
+        "block-research-structured",
         "card",
         "progress",
         "utils"
@@ -4129,6 +4146,7 @@
         "direction",
         "kbd",
         "menu-styles",
+        "portal-container",
         "scroll-fade",
         "utils"
       ]

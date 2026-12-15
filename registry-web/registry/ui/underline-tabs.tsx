@@ -1,7 +1,9 @@
 "use client"
 
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -298,12 +300,50 @@ export function UnderlineTabPanel({ className, ref, ...props }: UnderlineTabPane
   )
 }
 
+interface UnderlineMenuBarContextValue {
+  size: "default" | "compact"
+  tone: "glow" | "foreground"
+  activeValue?: string
+  openValue: string
+  openOnHover: boolean
+  onHoverTrigger: (menuValue: string) => void
+  onLeaveRegion: (relatedTarget?: EventTarget | null) => void
+  onEnterContent: () => void
+}
+
+const UnderlineMenuBarContext = createContext<UnderlineMenuBarContextValue>({
+  size: "default",
+  tone: "glow",
+  openValue: "",
+  openOnHover: false,
+  onHoverTrigger: () => {},
+  onLeaveRegion: () => {},
+  onEnterContent: () => {},
+})
+
+const UnderlineMenuValueContext = createContext<string | undefined>(undefined)
+
 export interface UnderlineMenuBarProps extends ComponentProps<typeof MenubarPrimitive.Root> {
+  /** Compact size matches 36px / 12px dense header tabs (`StageTabs`). */
+  size?: "default" | "compact"
+  /** Omit bottom hairline when embedded inside a header that owns its own bottom border. */
+  borderless?: boolean
+  /** Active ink & sliding indicator color. `foreground` matches monochrome workbench tabs. */
+  tone?: "glow" | "foreground"
+  /** Keeps the active underline anchored on the current section even after the dropdown closes. */
+  activeValue?: string
+  /** Open and switch dropdown menus on pointer hover (desktop), with a gentle close grace delay. */
+  openOnHover?: boolean
   ref?: Ref<HTMLDivElement>
 }
 
 export function UnderlineMenuBar({
   className,
+  size = "default",
+  borderless = false,
+  tone = "glow",
+  activeValue,
+  openOnHover = false,
   ref,
   value,
   defaultValue,
@@ -315,34 +355,81 @@ export function UnderlineMenuBar({
   const wrapperRef = useRef<HTMLDivElement | null>(null)
   const barRef = useRef<HTMLSpanElement | null>(null)
   const shownRef = useRef(false)
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [openMenu, setOpenMenu] = useState(value ?? defaultValue ?? "")
   const isControlled = value !== undefined
   const currentMenu = isControlled ? value : openMenu
 
-  const changeMenu = (next: string) => {
-    if (next) {
-      // Arrowing to the next menu focuses its content, not the first item.
-      requestAnimationFrame(() => {
-        const trigger = wrapperRef.current?.querySelector<HTMLElement>(
-          '[data-slot="underline-menu-trigger"][data-state="open"]',
-        )
-        const contentId = trigger?.getAttribute("aria-controls")
-        const root = contentId
-          ? wrapperRef.current?.ownerDocument.getElementById(contentId)
-          : wrapperRef.current?.ownerDocument.querySelector<HTMLElement>(
-              '[data-slot="underline-menu-content"][data-state="open"]',
-            )
-        const active = root?.ownerDocument.activeElement
-        const itemInside =
-          active instanceof HTMLElement &&
-          active.getAttribute("role") === "menuitem" &&
-          root?.contains(active)
-        if (root && !itemInside) focusFirstMenuItem(root)
-      })
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
     }
-    if (!isControlled) setOpenMenu(next)
-    onValueChange?.(next)
-  }
+  }, [])
+
+  useEffect(() => () => clearCloseTimer(), [clearCloseTimer])
+
+  const changeMenu = useCallback(
+    (next: string, { focusFirst = true }: { focusFirst?: boolean } = {}) => {
+      clearCloseTimer()
+      if (next && focusFirst) {
+        // Arrowing to the next menu focuses its content, not the first item.
+        requestAnimationFrame(() => {
+          const trigger = wrapperRef.current?.querySelector<HTMLElement>(
+            '[data-slot="underline-menu-trigger"][data-state="open"]',
+          )
+          const contentId = trigger?.getAttribute("aria-controls")
+          const root = contentId
+            ? wrapperRef.current?.ownerDocument.getElementById(contentId)
+            : wrapperRef.current?.ownerDocument.querySelector<HTMLElement>(
+                '[data-slot="underline-menu-content"][data-state="open"]',
+              )
+          const active = root?.ownerDocument.activeElement
+          const itemInside =
+            active instanceof HTMLElement &&
+            active.getAttribute("role") === "menuitem" &&
+            root?.contains(active)
+          if (root && !itemInside) focusFirstMenuItem(root)
+        })
+      }
+      if (!isControlled) setOpenMenu(next)
+      onValueChange?.(next)
+    },
+    [clearCloseTimer, isControlled, onValueChange],
+  )
+
+  const onHoverTrigger = useCallback(
+    (menuValue: string) => {
+      if (!openOnHover) return
+      clearCloseTimer()
+      changeMenu(menuValue, { focusFirst: false })
+    },
+    [changeMenu, clearCloseTimer, openOnHover],
+  )
+
+  const onEnterContent = useCallback(() => {
+    if (!openOnHover) return
+    clearCloseTimer()
+  }, [clearCloseTimer, openOnHover])
+
+  const onLeaveRegion = useCallback(
+    (relatedTarget?: EventTarget | null) => {
+      if (!openOnHover) return
+      if (
+        relatedTarget instanceof Element &&
+        relatedTarget.closest("[data-slot='underline-menu-bar'], [data-slot='underline-menu-content']")
+      ) {
+        clearCloseTimer()
+        return
+      }
+      clearCloseTimer()
+      closeTimerRef.current = setTimeout(() => {
+        closeTimerRef.current = null
+        changeMenu("", { focusFirst: false })
+      }, 280)
+    },
+    [changeMenu, clearCloseTimer, openOnHover],
+  )
 
   const setWrapperRef = useCallback(
     (node: HTMLDivElement | null) => {
@@ -358,10 +445,10 @@ export function UnderlineMenuBar({
     if (!el || !bar) return
 
     const place = () => {
-      const open = el.querySelector<HTMLElement>(
-        '[data-slot="underline-menu-trigger"][data-state="open"]',
-      )
-      if (!open || open.offsetWidth === 0) {
+      const target =
+        el.querySelector<HTMLElement>('[data-slot="underline-menu-trigger"][data-state="open"]') ??
+        el.querySelector<HTMLElement>('[data-slot="underline-menu-trigger"][data-active="true"]')
+      if (!target || target.offsetWidth === 0) {
         bar.style.opacity = "0"
         shownRef.current = false
         return
@@ -369,8 +456,8 @@ export function UnderlineMenuBar({
       const instant = !shouldAnimate || !shownRef.current
       bar.style.transition = instant ? "none" : ""
       bar.style.opacity = "1"
-      bar.style.width = `${open.offsetWidth}px`
-      bar.style.transform = `translateX(${open.offsetLeft}px)`
+      bar.style.width = `${target.offsetWidth}px`
+      bar.style.transform = `translateX(${target.offsetLeft}px)`
       if (instant) void bar.offsetHeight
       bar.style.transition = shouldAnimate ? "" : "none"
       shownRef.current = true
@@ -387,54 +474,112 @@ export function UnderlineMenuBar({
       attributes: true,
       childList: true,
       subtree: true,
-      attributeFilter: ["data-state"],
+      attributeFilter: ["data-state", "data-active"],
     })
     return () => {
       mo.disconnect()
       ro.disconnect()
     }
-  }, [direction, shouldAnimate])
+  }, [activeValue, direction, shouldAnimate])
 
   return (
-    <div ref={setWrapperRef} className="relative w-full min-w-0">
-      <MenubarPrimitive.Root
-        ref={ref}
-        data-slot="underline-menu-bar"
-        dir={direction}
-        {...props}
-        value={currentMenu}
-        onValueChange={changeMenu}
-        className={cn(
-          "flex h-auto w-full items-center gap-1 rounded-none border-0 border-b border-border bg-transparent p-0 shadow-none",
-          className,
-        )}
-      />
-      <span
-        ref={barRef}
-        aria-hidden
-        data-slot="underline-menu-indicator"
-        className="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-glow opacity-0 transition-[transform,width] duration-200 ease-out motion-reduce:transition-none"
-      />
-    </div>
+    <UnderlineMenuBarContext.Provider
+      value={{
+        size,
+        tone,
+        activeValue,
+        openValue: currentMenu,
+        openOnHover,
+        onHoverTrigger,
+        onLeaveRegion,
+        onEnterContent,
+      }}
+    >
+      <div ref={setWrapperRef} className="relative w-full min-w-0">
+        <MenubarPrimitive.Root
+          ref={ref}
+          data-slot="underline-menu-bar"
+          dir={direction}
+          {...props}
+          value={currentMenu}
+          onValueChange={(next) => changeMenu(next)}
+          className={cn(
+            "flex h-auto w-full items-center rounded-none border-0 bg-transparent p-0 shadow-none",
+            size === "compact" ? "gap-4" : "gap-1",
+            !borderless && "border-b border-border",
+            className,
+          )}
+        />
+        <span
+          ref={barRef}
+          aria-hidden
+          data-slot="underline-menu-indicator"
+          className={cn(
+            "pointer-events-none absolute bottom-0 left-0 h-0.5 opacity-0 transition-[transform,width] duration-200 ease-out motion-reduce:transition-none",
+            tone === "foreground" ? "bg-foreground" : "bg-glow",
+          )}
+        />
+      </div>
+    </UnderlineMenuBarContext.Provider>
   )
 }
 
-export function UnderlineMenu(props: ComponentProps<typeof MenubarPrimitive.Menu>) {
-  return <MenubarPrimitive.Menu {...props} />
+export function UnderlineMenu({
+  value,
+  ...props
+}: ComponentProps<typeof MenubarPrimitive.Menu>) {
+  return (
+    <UnderlineMenuValueContext.Provider value={value}>
+      <MenubarPrimitive.Menu value={value} {...props} />
+    </UnderlineMenuValueContext.Provider>
+  )
 }
 
 export function UnderlineMenuTrigger({
   className,
+  onPointerDown,
+  onPointerEnter,
+  onPointerLeave,
   ...props
 }: ComponentProps<typeof MenubarPrimitive.Trigger>) {
+  const { size, tone, activeValue, openValue, openOnHover, onHoverTrigger, onLeaveRegion } =
+    useContext(UnderlineMenuBarContext)
+  const menuValue = useContext(UnderlineMenuValueContext)
+  const isActive = Boolean(activeValue && menuValue && activeValue === menuValue)
+  const isOpen = Boolean(menuValue && openValue === menuValue)
+
   return (
     <MenubarPrimitive.Trigger
       data-slot="underline-menu-trigger"
+      data-active={isActive ? "true" : undefined}
+      onPointerDown={(event) => {
+        onPointerDown?.(event)
+        if (openOnHover && isOpen && event.pointerType !== "touch") {
+          event.preventDefault()
+        }
+      }}
+      onPointerEnter={(event) => {
+        onPointerEnter?.(event)
+        if (openOnHover && event.pointerType !== "touch" && menuValue) {
+          onHoverTrigger(menuValue)
+        }
+      }}
+      onPointerLeave={(event) => {
+        onPointerLeave?.(event)
+        if (openOnHover && event.pointerType !== "touch") {
+          onLeaveRegion(event.relatedTarget)
+        }
+      }}
       className={cn(
-        "relative inline-flex cursor-pointer items-center px-2.5 py-2 text-sm whitespace-nowrap text-foreground outline-none",
+        "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap outline-none",
         "transition-colors duration-150 ease-out motion-reduce:transition-none",
         "focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring",
-        "data-[state=open]:font-medium data-[state=open]:text-glow",
+        size === "compact"
+          ? "h-9 px-0 text-xs font-medium"
+          : "px-2.5 py-2 text-sm",
+        tone === "foreground"
+          ? "text-muted-foreground hover:text-foreground data-[active=true]:text-foreground data-[state=open]:text-foreground"
+          : "text-foreground data-[state=open]:font-medium data-[state=open]:text-glow",
         "data-disabled:cursor-not-allowed data-disabled:opacity-50",
         className,
       )}
@@ -451,12 +596,17 @@ function focusFirstMenuItem(root: HTMLElement) {
 export function UnderlineMenuContent({
   className,
   container,
+  sideOffset,
   onKeyDown,
   onFocusOutside,
+  onPointerEnter,
+  onPointerMove,
+  onPointerLeave,
   ...props
 }: ComponentProps<typeof MenubarPrimitive.Content> & {
   container?: HTMLElement | null
 }) {
+  const { size, openOnHover, onEnterContent, onLeaveRegion } = useContext(UnderlineMenuBarContext)
   const fromContext = usePortalContainer()
   const target = container === undefined ? fromContext : container
   const portal = target === null ? {} : { container: target }
@@ -465,9 +615,23 @@ export function UnderlineMenuContent({
       <MenubarPrimitive.Content
         data-slot="underline-menu-content"
         align="start"
-        sideOffset={6}
+        sideOffset={sideOffset ?? (openOnHover ? 0 : size === "compact" ? 4 : 6)}
+        onPointerEnter={(event) => {
+          onPointerEnter?.(event)
+          if (openOnHover && event.pointerType !== "touch") onEnterContent()
+        }}
+        onPointerMove={(event) => {
+          onPointerMove?.(event)
+          if (openOnHover && event.pointerType !== "touch") onEnterContent()
+        }}
+        onPointerLeave={(event) => {
+          onPointerLeave?.(event)
+          if (openOnHover && event.pointerType !== "touch") {
+            onLeaveRegion(event.relatedTarget)
+          }
+        }}
         className={cn(
-          "z-50 min-w-48 origin-(--radix-menubar-content-transform-origin) overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md",
+          "pointer-events-auto z-50 min-w-44 origin-(--radix-menubar-content-transform-origin) overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md",
           "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
           "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
           "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
@@ -501,12 +665,15 @@ export function UnderlineMenuItem({
 }: ComponentProps<typeof MenubarPrimitive.Item> & {
   shortcut?: ReactNode
 }) {
+  const { size } = useContext(UnderlineMenuBarContext)
   return (
     <MenubarPrimitive.Item
       data-slot="underline-menu-item"
       className={cn(
-        "relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none",
-        "focus:bg-accent focus:text-accent-foreground",
+        "relative flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 outline-none select-none",
+        "transition-colors duration-100 motion-reduce:transition-none",
+        size === "compact" ? "text-xs" : "text-sm",
+        "hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
         "data-disabled:pointer-events-none data-disabled:opacity-50",
         className,
       )}

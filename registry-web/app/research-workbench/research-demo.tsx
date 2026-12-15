@@ -13,6 +13,7 @@ import {
 import { ComposerPanel } from "@/registry/blocks/agent-ui/composer-panel"
 import type { ToolCallDecision } from "@/registry/ui/tool-call-card"
 import { useMotionConfig } from "@/registry/hooks/use-motion-config"
+import { useThemeConfig } from "@/registry/hooks/use-theme-config"
 import { cn } from "@/registry/lib/utils"
 
 import {
@@ -182,14 +183,7 @@ const DEMO_DELIVERABLES: TurnDeliverableItem[] = [
     summary: "已对齐 3 篇文献的前缘半径无量纲基准，附结论↔原文对照表。",
     version: 2,
     verifiedCount: 2,
-    pages: "18",
-    size: "2.1 MB",
-    modified: "今天",
     degradedReason: "1 条引文仅题录摘要（待补全文 PDF）",
-    versions: [
-      { id: "survey-v2", label: "v2", note: "补了原文对照表", author: "文献情报", time: "今天" },
-      { id: "survey-v1", label: "v1", note: "初稿", author: "文献情报", time: "昨天" },
-    ],
     tabId: "tab-survey",
     address: "werden:survey/tab-survey",
   },
@@ -198,9 +192,6 @@ const DEMO_DELIVERABLES: TurnDeliverableItem[] = [
     kind: "paper",
     title: "Waverider leading-edge heating (Anderson et al., 2024)",
     summary: "MinerU 版面精排已完成 · 共 12 页 · 第 4 页含核心实验对照曲线",
-    pages: "12",
-    size: "4.6 MB",
-    modified: "今天",
     verifiedCount: 1,
     tabId: "tab-paper",
     address: DEMO_LINK_PAPER,
@@ -368,6 +359,7 @@ function tabForHref(href: string): ResearchDetailTab | undefined {
 
 export function ResearchWorkbenchDemo({ className }: { className?: string }) {
   const { shouldAnimate } = useMotionConfig()
+  const { skin, mode, density, setSkin, setMode, setDensity } = useThemeConfig()
   const [draft, setDraft] = React.useState("")
   const [status, setStatus] = React.useState<"idle" | "streaming">("idle")
   const [supervisorMessages, setSupervisorMessages] = React.useState(SUPERVISOR_MESSAGES)
@@ -632,6 +624,14 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
       agentHubCount={5}
       {...(className !== undefined ? { className } : {})}
       demo
+      colorMode={mode}
+      density={density}
+      skin={skin === "caffeine" || skin === "mono" ? skin : "studio"}
+      onColorModeChange={(next) => {
+        if (next === "light" || next === "dark") setMode(next)
+      }}
+      onDensityChange={setDensity}
+      onSkinChange={setSkin}
       userName={DEMO_USER_NAME}
       userRole={DEMO_USER_ROLE}
       agents={DEMO_AGENTS}

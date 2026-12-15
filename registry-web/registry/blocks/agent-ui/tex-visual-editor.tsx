@@ -68,6 +68,7 @@ type TexVisualEditorProps = {
   onChange?: (next: string) => void
   onChangeFile?: (file: string, next: string) => void
   onSave?: () => void
+  hideSource?: boolean
   className?: string
 }
 
@@ -78,6 +79,7 @@ function TexVisualEditor({
   onChange,
   onChangeFile,
   onSave,
+  hideSource = false,
   className,
 }: TexVisualEditorProps) {
   const sourceId = React.useId()
@@ -127,6 +129,7 @@ function TexVisualEditor({
             variant="entry"
           />
         </div>
+        {!hideSource ? (
         <aside className="flex h-40 w-full shrink-0 flex-col gap-2 overflow-auto border-t p-3 @3xl/tex:h-auto @3xl/tex:w-72 @3xl/tex:border-s @3xl/tex:border-t-0">
           <Label htmlFor={sourceId}>源码</Label>
           {fileNames.length > 1 ? (
@@ -156,6 +159,7 @@ function TexVisualEditor({
             onChange={(event) => commitFile(activeFile, event.target.value)}
           />
         </aside>
+        ) : null}
       </div>
     </div>
   )

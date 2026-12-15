@@ -79,6 +79,13 @@ export function RichText({
   return <>{nodes}</>
 }
 
+export interface StageTabOption<T extends string = string> {
+  readonly id: T
+  readonly label: string
+  readonly count?: number | string
+  readonly indicator?: "live" | "warn"
+}
+
 export function StageTabs<T extends string>({
   label,
   value,
@@ -88,7 +95,7 @@ export function StageTabs<T extends string>({
 }: {
   label: string
   value: T
-  options: readonly { id: T; label: string }[]
+  options: readonly StageTabOption<T>[]
   onChange: (id: T) => void
   /** 活动内容区的 id，支持复用一个动态切换的 RecordBody。 */
   panelId?: string
@@ -139,7 +146,8 @@ export function StageTabs<T extends string>({
       role="tablist"
       aria-label={label}
       data-slot="research-stage-tabs"
-      className="flex min-w-0 max-w-full items-center gap-4 overflow-x-auto overflow-y-hidden"
+      data-hide-scrollbar=""
+      className="flex min-w-0 max-w-full items-center gap-4 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {options.map((option, index) => {
         const selected = index === selectedIndex
@@ -156,13 +164,29 @@ export function StageTabs<T extends string>({
             onClick={() => onChange(option.id)}
             onKeyDown={(event) => navigate(event, index)}
             className={cn(
-              "inline-flex h-10 shrink-0 cursor-pointer items-center border-b-2 text-sm font-medium whitespace-nowrap outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring",
+              "inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border-b-2 text-xs font-medium whitespace-nowrap outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring",
               selected
                 ? "border-foreground text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
-            {option.label}
+            <span>{option.label}</span>
+            {option.indicator ? (
+              <span
+                aria-hidden
+                className={cn(
+                  "size-1.5 shrink-0 rounded-full",
+                  option.indicator === "live"
+                    ? "bg-primary animate-pulse motion-reduce:animate-none"
+                    : "bg-destructive"
+                )}
+              />
+            ) : null}
+            {option.count !== undefined ? (
+              <span className="font-mono text-xs font-normal text-muted-foreground tabular-nums">
+                {option.count}
+              </span>
+            ) : null}
           </button>
         )
       })}

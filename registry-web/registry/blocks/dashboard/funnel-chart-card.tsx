@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { type CSSProperties, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { cn } from "@/registry/lib/utils"
 import {
@@ -23,7 +23,8 @@ import {
  *
  * `stages` 是扁平的 `{ label, value, color? }` 列表 —— 加一项就多一列，
  * 颜色默认循环主题 chart token；`mono` 用单一墨色。悬浮某阶段时加深该列，
- * 顶部标题与数字切换为它的读数。
+ * 顶部标题与数字切换为它的读数；支持受控 `activeIndex` 与 `persistActive`，
+ * 便于与下方阶段明细面板（如科研构想漏斗）悬浮联动。
  */
 
 export type FunnelStage = {
@@ -62,6 +63,20 @@ export interface FunnelChartCardProps {
   /** 初始选中周期 id（默认第一个）。 */
   defaultRange?: string
   onRangeChange?: (id: string) => void
+  /** 受控激活阶段索引（与 `onActiveIndexChange` 配合实现悬浮/点击联动）。 */
+  activeIndex?: number | null
+  /** 悬浮或点击阶段时通知外部。 */
+  onActiveIndexChange?: (index: number | null) => void
+  /** 显式点击某阶段时的回调。 */
+  onSelectStage?: (index: number) => void
+  /** 为 true 时，鼠标移出漏斗后保持上次激活阶段不回落，便于向下操作关联列表。 */
+  persistActive?: boolean
+  /** 紧凑模式，适合 380–460px 窄右侧栏。 */
+  compact?: boolean
+  /** 无外框嵌入式（作为单外框复合卡的顶区使用，避免套娃边框）。 */
+  bare?: boolean
+  /** 顶部标题栏右侧自定义内容。 */
+  headerTrailing?: React.ReactNode
   format?: (n: number) => string
   className?: string
 }
@@ -74,7 +89,7 @@ const DEFAULT_STAGES: FunnelStage[] = [
 ]
 
 const stagesOf = (values: number[]): FunnelStage[] =>
-  DEFAULT_STAGES.map((stage, index) => ({ label: stage.label, value: values[index] }))
+  DEFAULT_STAGES.map((stage, index) => ({ label: stage.label, value: values[index] ?? 0 }))
 
 /** 既没给 stages 也没给 range 时的演示周期。 */
 const DEFAULT_RANGES: FunnelRange[] = [
@@ -102,11 +117,16 @@ const LAYERS: { pad: number; opacity: number }[] = [
   { pad: 12, opacity: 0.1 },
   { pad: 6, opacity: 0.22 },
 ]
+/** 紧凑模式下更克制的外扩，避免小高度裁切。 */
+const COMPACT_LAYERS: { pad: number; opacity: number }[] = [
+  { pad: 8, opacity: 0.11 },
+  { pad: 4, opacity: 0.22 },
+]
 /** 仅 sharp：每列背后的浅色底带，保证极窄阶段依然读得出列。 */
 const BACKING_H = 36
 const BACKING_OPACITY = 0.14
 /** 悬浮某一阶段时，其余列的不透明度。 */
-const DIM = 0.3
+const DIM = 0.32
 const DIM_CLASS = "transition-opacity duration-200 ease-out motion-reduce:transition-none"
 /** 比例药丸的尺寸推导参数。 */
 const PILL_H = 20
@@ -164,10 +184,24 @@ export function FunnelChartCard({
   ranges,
   defaultRange,
   onRangeChange,
+  activeIndex: controlledActiveIndex,
+  onActiveIndexChange,
+  onSelectStage,
+  persistActive = false,
+  compact = false,
+  bare = false,
+  headerTrailing,
   format = formatNumber,
   className,
 }: FunnelChartCardProps = {}) {
-  const [activeIndex, setActiveIndex] = React.useState<number | null>(null)
+  const [uncontrolledActive, setUncontrolledActive] = React.useState<number | null>(null)
+  const isControlled = controlledActiveIndex !== undefined
+  const activeIndex = isControlled ? controlledActiveIndex : uncontrolledActive
+  const setActiveIndex = (next: number | null) => {
+    if (!isControlled) setUncontrolledActive(next)
+    onActiveIndexChange?.(next)
+  }
+
   const { ref, width, height } = useElementSize<HTMLDivElement>()
 
   // 既未给 ranges、也未给 range/stages 时，才使用内置演示周期。
@@ -187,17 +221,22 @@ export function FunnelChartCard({
     mono ? MONO_TONE : resolveTone(index, stage.color, stage.activeColor),
   )
   const top = Math.max(1, stages[0]?.value ?? 1)
-  const hovering = activeIndex !== null && activeIndex < stages.length
-  const headerLabel = hovering ? stages[activeIndex].label : title
-  const headlineValue = hovering ? stages[activeIndex].value : (headline ?? top)
+  const activeStage = activeIndex !== null ? stages[activeIndex] : undefined
+  const hovering = activeStage !== undefined
+  const headerLabel = activeStage ? activeStage.label : title
+  const headlineValue = activeStage ? activeStage.value : (headline ?? top)
 
   const count = Math.max(1, stages.length)
   const layered = shape === "curved"
-  const bleed = layered ? LAYERS[0].pad : 0
+  const activeLayers = compact ? COMPACT_LAYERS : LAYERS
+  const bleed = layered ? (activeLayers[0]?.pad ?? 0) : 0
   const columnWidth = Math.max(0, (width - COL_GAP * (count - 1)) / count)
   const usable = Math.max(0, height - bleed * 2)
   const cy = height / 2
-  const heightOf = (value: number) => Math.max(2, (value / top) * usable)
+  // 极小占比时保留最低可见视觉厚度，避免 1/18 细成一条线看不清。
+  const minBand = compact ? 14 : 6
+  const heightOf = (value: number) =>
+    Math.max(value > 0 ? minBand : 2, (value / top) * usable)
   const columnX = (index: number) => {
     const x0 = index * (columnWidth + COL_GAP)
     return { x0, x1: x0 + columnWidth }
@@ -205,10 +244,21 @@ export function FunnelChartCard({
   /** 非当前列的其它列整体压暗，让悬浮阶段像被托出漏斗。 */
   const dimOf = (index: number) => (hovering && activeIndex !== index ? DIM : 1)
 
+  const handleLeave = () => {
+    if (!persistActive) setActiveIndex(null)
+  }
+
+  const handleStageClick = (index: number) => {
+    setActiveIndex(index)
+    onSelectStage?.(index)
+  }
+
   return (
     <ChartCard
       data-slot="block-funnel-chart-card"
-      className={cn("h-[329px] min-h-[329px]", className)}
+      density={compact ? "compact" : "default"}
+      surface={bare ? "bare" : compact ? "card" : "secondary"}
+      className={cn(compact ? undefined : "h-80 min-h-80", className)}
     >
       <ChartHeader
         label={headerLabel}
@@ -221,6 +271,8 @@ export function FunnelChartCard({
         ranges={rangeList}
         rangeId={selectedId}
         onRangeChange={selectRange}
+        trailing={headerTrailing}
+        compact={compact}
       />
 
       {stages.length === 0 ? (
@@ -229,7 +281,10 @@ export function FunnelChartCard({
         </div>
       ) : (
         <>
-          <div ref={ref} className="relative min-h-0 w-full flex-1">
+          <div
+            ref={ref}
+            className={cn("relative w-full", compact ? "h-24 shrink-0" : "min-h-0 flex-1")}
+          >
             {width > 0 && height > 0 && (
               <svg
                 width={width}
@@ -238,12 +293,13 @@ export function FunnelChartCard({
                 className="absolute inset-0 overflow-visible"
                 role="img"
                 aria-label={`${headerLabel}：${stages.length} 个阶段`}
-                onMouseLeave={() => setActiveIndex(null)}
+                onMouseLeave={handleLeave}
               >
                 {/* sharp：每列背后的浅色底带，位于最底层。 */}
                 {!layered &&
                   stages.map((stage, index) => {
                     const { x0, x1 } = columnX(index)
+                    const tone = tones[index] ?? MONO_TONE
                     return (
                       <rect
                         key={`backing-${stage.label}`}
@@ -251,28 +307,30 @@ export function FunnelChartCard({
                         y={cy - BACKING_H / 2}
                         width={x1 - x0}
                         height={BACKING_H}
-                        fill={tones[index].color}
+                        fill={tone.color}
                         fillOpacity={BACKING_OPACITY}
                         opacity={dimOf(index)}
-                        className={cn("cursor-default", DIM_CLASS)}
+                        className={cn("cursor-pointer", DIM_CLASS)}
                         onMouseEnter={() => setActiveIndex(index)}
+                        onClick={() => handleStageClick(index)}
                       />
                     )
                   })}
 
                 {/* 描边层先画，保证所有色带都覆盖在它上面。 */}
                 {layered &&
-                  LAYERS.map((layer) =>
+                  activeLayers.map((layer) =>
                     stages.map((stage, index) => {
                       const { x0, x1 } = columnX(index)
+                      const tone = tones[index] ?? MONO_TONE
+                      const nextStage = stages[index + 1]
                       const hL = heightOf(stage.value)
-                      const hR =
-                        index < count - 1 ? heightOf(stages[index + 1].value) : hL
+                      const hR = nextStage ? heightOf(nextStage.value) : hL
                       return (
                         <path
                           key={`layer-${layer.pad}-${stage.label}`}
                           d={bandPath(x0, x1, cy, hL + layer.pad * 2, hR + layer.pad * 2, shape)}
-                          fill={tones[index].color}
+                          fill={tone.color}
                           fillOpacity={layer.opacity}
                           opacity={dimOf(index)}
                           className={cn("pointer-events-none", DIM_CLASS)}
@@ -283,17 +341,20 @@ export function FunnelChartCard({
 
                 {stages.map((stage, index) => {
                   const { x0, x1 } = columnX(index)
+                  const tone = tones[index] ?? MONO_TONE
+                  const nextStage = stages[index + 1]
                   const hL = heightOf(stage.value)
-                  const hR = index < count - 1 ? heightOf(stages[index + 1].value) : hL
+                  const hR = nextStage ? heightOf(nextStage.value) : hL
                   const active = activeIndex === index
                   return (
                     <path
                       key={stage.label}
                       d={bandPath(x0, x1, cy, hL, hR, shape)}
-                      fill={active ? tones[index].activeColor : tones[index].color}
+                      fill={active ? tone.activeColor : tone.color}
                       opacity={dimOf(index)}
-                      className="cursor-default transition-[fill,opacity] duration-200 ease-out motion-reduce:transition-none"
+                      className="cursor-pointer transition-[fill,opacity] duration-200 ease-out motion-reduce:transition-none"
                       onMouseEnter={() => setActiveIndex(index)}
+                      onClick={() => handleStageClick(index)}
                     />
                   )
                 })}
@@ -309,8 +370,9 @@ export function FunnelChartCard({
                     <g
                       key={`pill-${stage.label}`}
                       onMouseEnter={() => setActiveIndex(index)}
+                      onClick={() => handleStageClick(index)}
                       opacity={dimOf(index)}
-                      className={cn("cursor-default", DIM_CLASS)}
+                      className={cn("cursor-pointer", DIM_CLASS)}
                     >
                       <rect
                         x={midX - width_ / 2}
@@ -325,7 +387,7 @@ export function FunnelChartCard({
                         y={cy}
                         dy={4}
                         textAnchor="middle"
-                        fontSize={12}
+                        fontSize={11}
                         fontWeight={500}
                         fill="var(--foreground)"
                         className="pointer-events-none tabular-nums"
@@ -339,39 +401,49 @@ export function FunnelChartCard({
             )}
           </div>
 
-          {/* 统计砖：色块 + 名称 / 数值，一列一块；在卡片内边距两侧各外扩一点。 */}
+          {/* 统计砖：色块 + 名称 / 数值，一列一块；支持悬浮与点击联动。 */}
           <div
-            className="-mx-2 -mb-1 grid grid-cols-2 gap-2 @sm/chart:[grid-template-columns:repeat(var(--funnel-tiles),minmax(0,1fr))]"
-            style={{ "--funnel-tiles": count } as CSSProperties}
+            className={cn(
+              "grid gap-1.5",
+              compact ? "" : "-mx-2 -mb-1 gap-2",
+            )}
+            style={{
+              gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))`,
+            }}
           >
             {stages.map((stage, index) => {
               const active = activeIndex === index
               const dimmed = hovering && !active
               return (
-                <div
+                <button
                   key={stage.label}
+                  type="button"
+                  aria-pressed={active}
                   className={cn(
-                    "flex min-w-0 flex-col items-start gap-px rounded-lg bg-muted/60 px-2.5 py-2 transition-opacity duration-200 ease-out motion-reduce:transition-none",
-                    dimmed && "opacity-50",
+                    "flex min-w-0 cursor-pointer flex-col items-start gap-0.5 rounded-lg px-2.5 py-2 text-left transition-[opacity,background-color] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+                    active ? "bg-muted" : "bg-muted/40 hover:bg-muted/70",
+                    dimmed && "opacity-55",
                   )}
                   onMouseEnter={() => setActiveIndex(index)}
-                  onMouseLeave={() => setActiveIndex(null)}
+                  onMouseLeave={handleLeave}
+                  onFocus={() => setActiveIndex(index)}
+                  onClick={() => handleStageClick(index)}
                 >
                   <div className="flex min-w-0 max-w-full items-center gap-1.5">
                     {!mono && (
                       <span
-                        className="size-3 shrink-0 rounded-sm transition-colors duration-150 ease-out motion-reduce:transition-none"
+                        className="size-2.5 shrink-0 rounded-xs transition-colors duration-150 ease-out motion-reduce:transition-none"
                         style={{
-                          backgroundColor: active ? tones[index].activeColor : tones[index].color,
+                          backgroundColor: active ? (tones[index] ?? MONO_TONE).activeColor : (tones[index] ?? MONO_TONE).color,
                         }}
                       />
                     )}
                     <span className="truncate text-xs text-muted-foreground">{stage.label}</span>
                   </div>
-                  <span className="text-sm font-medium whitespace-nowrap text-foreground tabular-nums">
+                  <span className="text-sm font-semibold whitespace-nowrap text-foreground tabular-nums">
                     {format(stage.value)}
                   </span>
-                </div>
+                </button>
               )
             })}
           </div>

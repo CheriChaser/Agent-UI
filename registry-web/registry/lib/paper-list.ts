@@ -19,6 +19,20 @@ export interface PaperTableItem {
   year: number | string
   citedBy?: number | null
   fullText: PaperFullText
+  /** Optional short semantic tag rendered beside metadata (e.g. role in a survey). */
+  tag?: string
+  /** Optional group label used by dossier/grouped views (e.g. "奠基文献", "代表研究"). */
+  group?: string
+  /** Optional explicit reading-depth text when format artifacts (PDF/MD/Wiki) are absent. */
+  fullTextLabel?: string
+  /** Optional visual tone override for reading-depth indicator dot. */
+  depthTone?: "ok" | "warn" | "muted"
+  /** Optional number of in-report citation occurrences. */
+  citationCount?: number
+  /** Optional citation location/snippet preview shown inside an expanded dossier drawer. */
+  citationExcerpt?: string
+  /** Optional inline diagnostic warning pinned directly on this paper. */
+  warning?: string
   jcr?: string
   cas?: string
   hasPdf?: boolean

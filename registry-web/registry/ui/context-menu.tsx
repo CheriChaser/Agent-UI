@@ -20,6 +20,7 @@ import {
 } from "@/registry/lib/menu-styles"
 import { useDirection } from "@/registry/ui/direction"
 import { Kbd } from "@/registry/ui/kbd"
+import { usePortalContainer } from "@/registry/ui/portal-container"
 import { ScrollFade, useScrollFade } from "@/registry/ui/scroll-fade"
 import { cn } from "@/registry/lib/utils"
 
@@ -37,7 +38,7 @@ const LONG_PRESS_MS = 500
 const LONG_PRESS_SLOP = 10
 
 const PANEL = [
-  "z-50 flex min-w-52 max-w-full flex-col overflow-hidden outline-none",
+  "pointer-events-auto z-50 flex min-w-52 max-w-full flex-col overflow-hidden outline-none",
   "rounded-lg border border-border bg-popover text-popover-foreground shadow-md",
   "origin-(--trigger-anchor-point) transition-[opacity,scale,filter] duration-150 ease-out motion-reduce:transition-none",
   "data-[entering]:opacity-0 data-[exiting]:opacity-0",
@@ -85,6 +86,7 @@ export function ContextMenuTrigger({
 }: ContextMenuTriggerProps) {
   const id = React.useId()
   const direction = useDirection()
+  const portalContainer = usePortalContainer()
   const anchorRef = React.useRef<HTMLDivElement>(null)
   const openRef = React.useRef(false)
   const press = React.useRef<{ x: number; y: number; timer: number } | null>(null)
@@ -210,9 +212,16 @@ export function ContextMenuTrigger({
               aria-hidden
               data-slot="context-menu-anchor"
               className="pointer-events-none fixed size-px"
-              style={{ left: point.x, top: point.y }}
+              style={{
+                position: "fixed",
+                width: 1,
+                height: 1,
+                pointerEvents: "none",
+                left: point.x,
+                top: point.y,
+              }}
             />,
-            document.body
+            portalContainer ?? document.body
           )
         : null}
     </TriggerContext.Provider>
@@ -249,6 +258,7 @@ export function ContextMenu<T extends object>({
 }: ContextMenuProps<T>) {
   const trigger = React.useContext(TriggerContext)
   const direction = useDirection()
+  const portalContainer = usePortalContainer()
   if (!trigger) throw new Error("ContextMenu 必须放在 ContextMenuTrigger 内。")
   const { id, isOpen, openCount, anchorRef, autoFocus, close } = trigger
 
@@ -263,6 +273,7 @@ export function ContextMenu<T extends object>({
         onOpenChange={(open) => {
           if (!open) close()
         }}
+        {...(portalContainer ? { UNSTABLE_portalContainer: portalContainer } : {})}
         isNonModal
         placement="bottom start"
         offset={2}
@@ -355,6 +366,7 @@ export function ContextMenuSubmenu({
 }: ContextMenuSubmenuProps) {
   const root = React.useContext(RootMenuContext)
   const direction = useDirection()
+  const portalContainer = usePortalContainer()
   return (
     <AriaSubmenuTrigger>
       <ContextMenuItem
@@ -366,6 +378,7 @@ export function ContextMenuSubmenu({
       </ContextMenuItem>
       <AriaPopover
         dir={direction}
+        {...(portalContainer ? { UNSTABLE_portalContainer: portalContainer } : {})}
         offset={9}
         crossOffset={-5}
         data-context-menu={root?.id}

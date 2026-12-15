@@ -20,7 +20,7 @@ export interface CitationRef {
   index: number
   kind: CitationKind
   value: string
-  year?: string
+  year?: string | undefined
 }
 
 export interface CitationDetail {

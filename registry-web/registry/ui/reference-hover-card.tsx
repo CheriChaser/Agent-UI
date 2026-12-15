@@ -14,15 +14,15 @@ export type ReferenceHoverKind = "paper" | "quote"
 export interface ReferenceHoverModel {
   kind: ReferenceHoverKind
   title: string
-  authors?: string
-  year?: string
-  venue?: string
+  authors?: string | undefined
+  year?: string | undefined
+  venue?: string | undefined
   /** 论文篇目用摘要，正文引用用原文摘录。 */
-  body?: string
-  badge?: string
-  location?: string
+  body?: string | undefined
+  badge?: string | undefined
+  location?: string | undefined
   /** 题录下面的第二行，例如解析引擎或 DOI。不和作者挤在同一行里。 */
-  note?: string
+  note?: string | undefined
 }
 
 /** 行内编号胶囊。ready 是主色，warning 是失效，muted 是还不能点。 */
@@ -47,14 +47,14 @@ export function ReferenceHoverPanel({
   className,
 }: {
   model: ReferenceHoverModel
-  onOpen?: () => void
-  onCopy?: () => void
-  copied?: boolean
-  openLabel?: string
-  notice?: string
+  onOpen?: (() => void) | undefined
+  onCopy?: (() => void) | undefined
+  copied?: boolean | undefined
+  openLabel?: string | undefined
+  notice?: string | undefined
   footer?: React.ReactNode
-  titleStatus?: boolean
-  className?: string
+  titleStatus?: boolean | undefined
+  className?: string | undefined
 }) {
   const meta = [model.venue, model.year].filter(Boolean).join(" · ")
   const hasFooter = Boolean(model.authors || model.note || notice || onCopy || onOpen || footer)
@@ -149,9 +149,9 @@ export function PaperHoverCard({
   onOpen,
 }: {
   model: ReferenceHoverModel
-  className?: string
+  className?: string | undefined
   children?: React.ReactNode
-  onOpen?: () => void
+  onOpen?: (() => void) | undefined
 }) {
   const [open, setOpen] = React.useState(false)
   const [copied, setCopied] = React.useState(false)

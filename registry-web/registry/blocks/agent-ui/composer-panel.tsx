@@ -21,6 +21,7 @@ import {
   ImageIcon,
   LightbulbIcon,
   ListTodoIcon,
+  Loader2Icon,
   MicIcon,
   PencilIcon,
   PlusIcon,
@@ -1281,6 +1282,19 @@ export function ComposerPermissionMenu({
  * `pending` 开启但洞察还在抽取或尚无内容；`unavailable` 插件停用或降级。
  */
 export type ComposerKnowledgeState = "on" | "off" | "pending" | "unavailable"
+export interface ComposerKnowledgeDistillProgress {
+  stage: "preparing" | "distilling" | "checking"
+  step: number
+  totalSteps: number
+  cardCount?: number
+  checkedCount?: number
+  checkTotal?: number
+  label: string
+}
+export interface ComposerKnowledgeNotice {
+  tone: "info" | "success" | "warning"
+  text: string
+}
 export interface ComposerKnowledgeData {
   state: ComposerKnowledgeState
   /** 下一轮实际生效的开关。 */
@@ -1295,12 +1309,44 @@ export interface ComposerKnowledgeData {
   /** 未就绪或降级原因，原样展示。 */
   reason?: string
   distilling?: boolean
+  /** 后台蒸馏的实时三阶段进度。 */
+  distillProgress?: ComposerKnowledgeDistillProgress | null
+  /** 点击蒸馏后的即时状态反馈（如“已开始后台蒸馏，可继续对话，完成后自动更新”）。 */
+  distillNotice?: ComposerKnowledgeNotice | null
+  /** 蒸馏按钮文案覆盖（如全量重蒸馏时显示“重新蒸馏”）。 */
+  distillLabel?: string
   onToggle?: (enabled: boolean) => void
   onResetDefault?: () => void
   onDistill?: () => void
   onOpenSettings?: () => void
 }
+export function composerKnowledgeDistillPercent(
+  progress?: ComposerKnowledgeDistillProgress | null
+): number {
+  if (!progress) return 18
+  switch (progress.stage) {
+    case "preparing":
+      return 20
+    case "distilling":
+      return 55
+    case "checking": {
+      const total = Math.max(1, progress.checkTotal ?? 1)
+      const done = Math.min(total, Math.max(0, progress.checkedCount ?? 0))
+      return Math.round(70 + (done / total) * 26)
+    }
+  }
+}
 export function composerKnowledgeLabel(data: ComposerKnowledgeData): string {
+  if (data.distilling && data.state !== "off" && data.state !== "unavailable") {
+    const p = data.distillProgress
+    if (p) {
+      if (p.stage === "checking" && p.checkTotal) {
+        return `领域知识 · 蒸馏中 (${p.step}/${p.totalSteps} · 核查 ${p.checkedCount ?? 0}/${p.checkTotal})`
+      }
+      return `领域知识 · 蒸馏中 (${p.step}/${p.totalSteps})`
+    }
+    return "领域知识 · 蒸馏中…"
+  }
   switch (data.state) {
     case "on":
       return `领域知识 · 开（${data.insightCount ?? 0} 洞察）`
@@ -1316,6 +1362,7 @@ export function composerKnowledgeLabel(data: ComposerKnowledgeData): string {
 }
 export function ComposerKnowledgeChip({ data }: { data: ComposerKnowledgeData }) {
   const count = (value: number | undefined) => value ?? "—"
+  const distillPercent = composerKnowledgeDistillPercent(data.distillProgress)
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -1324,13 +1371,19 @@ export function ComposerKnowledgeChip({ data }: { data: ComposerKnowledgeData })
           aria-label={composerKnowledgeLabel(data)}
           title={composerKnowledgeLabel(data)}
           data-knowledge-state={data.state}
+          data-knowledge-distilling={data.distilling ? "true" : undefined}
           className={cn(
             "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted/80 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
             data.state === "on" && "bg-primary/10 text-foreground",
+            data.distilling && data.state !== "off" && data.state !== "unavailable" && "bg-primary/10 text-foreground",
             data.state === "unavailable" && "bg-warning/15 text-warning"
           )}
         >
-          <LightbulbIcon className="size-3.5" />
+          {data.distilling ? (
+            <Loader2Icon className="size-3.5 animate-spin text-primary" />
+          ) : (
+            <LightbulbIcon className="size-3.5" />
+          )}
           <span className="@max-[520px]/composer:hidden">{composerKnowledgeLabel(data)}</span>
         </button>
       </PopoverTrigger>
@@ -1373,6 +1426,54 @@ export function ComposerKnowledgeChip({ data }: { data: ComposerKnowledgeData })
             {count(data.cardCount)} 篇贡献卡 · {count(data.insightCount)} 条洞察 ·{" "}
             {count(data.deadEndCount)} 条死胡同
           </p>
+          {data.distilling ? (
+            <div
+              role="status"
+              aria-live="polite"
+              data-slot="knowledge-distill-progress"
+              className="space-y-1.5 rounded-lg bg-muted/50 px-2.5 py-2"
+            >
+              <div className="flex items-center justify-between gap-2 text-foreground">
+                <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-medium">
+                  <Loader2Icon className="size-3 shrink-0 animate-spin text-primary" />
+                  <span className="truncate">
+                    {data.distillProgress?.label ?? "后台蒸馏进行中…"}
+                  </span>
+                </span>
+                {data.distillProgress ? (
+                  <span className="shrink-0 tabular-nums text-muted-foreground">
+                    {data.distillProgress.step}/{data.distillProgress.totalSteps}
+                  </span>
+                ) : null}
+              </div>
+              <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-300"
+                  style={{ width: `${distillPercent}%` }}
+                />
+              </div>
+              {data.distillNotice ? (
+                <p className="text-[11px] leading-snug text-muted-foreground">
+                  {data.distillNotice.text}
+                </p>
+              ) : null}
+            </div>
+          ) : data.distillNotice ? (
+            <p
+              role="status"
+              data-slot="knowledge-distill-notice"
+              className={cn(
+                "break-words",
+                data.distillNotice.tone === "warning"
+                  ? "text-warning"
+                  : data.distillNotice.tone === "success"
+                    ? "text-foreground"
+                    : "text-muted-foreground"
+              )}
+            >
+              {data.distillNotice.text}
+            </p>
+          ) : null}
           {data.reason ? (
             <p role="status" className="break-words text-warning">
               {data.reason}
@@ -1388,7 +1489,7 @@ export function ComposerKnowledgeChip({ data }: { data: ComposerKnowledgeData })
                   disabled={data.distilling}
                   onClick={data.onDistill}
                 >
-                  {data.distilling ? "蒸馏中…" : "立即蒸馏"}
+                  {data.distilling ? "后台蒸馏中…" : (data.distillLabel ?? "立即蒸馏")}
                 </Button>
               ) : null}
               {data.onOpenSettings ? (

@@ -33,6 +33,8 @@ export interface AgentTaskSource {
 }
 
 export interface AgentTaskStep {
+  /** Stable identity for streaming steps whose label changes across chunks. */
+  id?: string
   /** 步骤描述，如 "扫描工作区路由中间件" */
   label: string
   /** 等宽辅助查询词，如 "acquireTimeoutMillis" */
@@ -566,6 +568,7 @@ function TaskGroupSection({
       </div>
 
       <motion.div
+        initial={false}
         animate={{ height: open ? "auto" : 0, opacity: open ? 1 : 0 }}
         transition={{
           height: { duration: animate ? 0.28 : 0, ease: SOFT_EASE },
@@ -585,7 +588,7 @@ function TaskGroupSection({
                 Math.min(revealed - headIndex - 2, task.steps.length - 1)
               return (
                 <TaskStepItem
-                  key={`${step.label}-${stepIndex}`}
+                  key={step.id ?? `${step.label}-${stepIndex}`}
                   step={step}
                   active={animate && revealed === unit + 1 && revealed < total}
                   first={stepIndex === 0}

@@ -1957,6 +1957,7 @@
         "direction",
         "kbd",
         "menu-styles",
+        "portal-container",
         "scroll-fade",
         "utils"
       ],
@@ -5495,6 +5496,27 @@
       ]
     },
     {
+      "name": "block-research-structured",
+      "type": "registry:block",
+      "title": "block-research-structured",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "collapsible",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-structured.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-structured.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-research-surface",
       "type": "registry:block",
       "title": "block-research-surface",
@@ -5503,6 +5525,7 @@
       ],
       "registryDependencies": [
         "badge",
+        "block-research-structured",
         "card",
         "progress",
         "utils"

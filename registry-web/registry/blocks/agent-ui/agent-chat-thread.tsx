@@ -975,6 +975,7 @@ function ProcessGroup({
               }
             : {}),
           steps: rows.map((part) => ({
+            id: partKey(part, parts.indexOf(part)),
             label: liveLabel(part),
             running: partIsLive(part),
             content: renderPart(part),

@@ -885,12 +885,12 @@ export function ResearchDetail({
       data-layout={ownsHeader && detailReturn ? "temporary" : forceOverlay ? "overlay" : mode}
       data-flash={flash ? "on" : "off"}
       aria-label="详情栏"
-      style={isFull ? { paddingBottom: bottomInset } : { width: sideWidth ?? "50%" }}
+      style={isFull ? { paddingBottom: typeof bottomInset === "number" ? (bottomInset > 0 ? bottomInset + 24 : 0) : bottomInset } : { width: sideWidth ?? "50%" }}
       className={cn(
         "flex min-h-0 min-w-0 flex-col bg-background text-foreground",
         isFull
           ? "absolute inset-0 z-10"
-          : "relative max-w-full shrink-0 border-l border-border/60",
+          : "relative z-10 max-w-full shrink-0 border-l border-border/60",
         flash && "research-detail-flash",
         className
       )}

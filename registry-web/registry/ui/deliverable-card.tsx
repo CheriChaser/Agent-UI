@@ -153,10 +153,10 @@ function TurnDeliverableCard({
       title={item.title}
       facts={deliverableFacts(item, config.label)}
       versions={deliverableVersions(item, config.label)}
-      notice={item.degradedReason}
       side="top"
       align="start"
       className="flex w-full"
+      {...(item.degradedReason !== undefined ? { notice: item.degradedReason } : {})}
       {...(canOpen ? { onOpen: () => onOpen(item), openLabel: "打开" } : {})}
       {...(onDownload ? { onDownload: () => onDownload(item) } : {})}
     >
