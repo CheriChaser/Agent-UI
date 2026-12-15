@@ -160,9 +160,9 @@ export function AuthCard({
             <InputOtp
               value={code}
               onChange={setCode}
-              onComplete={onComplete}
+              {...(onComplete ? { onComplete } : {})}
               length={codeLength}
-              groupEvery={codeLength % 2 === 0 ? codeLength / 2 : undefined}
+              {...(codeLength % 2 === 0 ? { groupEvery: codeLength / 2 } : {})}
               aria-label="验证码"
             />
           </div>
@@ -179,7 +179,7 @@ export function AuthCard({
             label="邮箱"
             placeholder="you@company.com"
             autoComplete="email"
-            hint={signup ? "只用于联系你，不会对外分享。" : undefined}
+            {...(signup ? { hint: "只用于联系你，不会对外分享。" } : {})}
             required
           />
         )}
@@ -219,7 +219,7 @@ export function AuthCard({
                 记住我
               </Label>
             </div>
-            <TextAction href={forgotHref} onClick={onForgot}>
+            <TextAction href={forgotHref} {...(onForgot ? { onClick: onForgot } : {})}>
               忘记密码？
             </TextAction>
           </div>
@@ -255,7 +255,7 @@ export function AuthCard({
                 appearance="white"
                 iconOnly={layout !== "stacked"}
                 fullWidth={layout === "stacked"}
-                className={layout === "grid" ? "w-full" : undefined}
+                {...(layout === "grid" ? { className: "w-full" } : {})}
                 aria-label={`使用 ${SOCIAL_PROVIDERS[provider].label} 继续`}
                 onClick={() => onProvider?.(provider)}
               >
@@ -269,9 +269,12 @@ export function AuthCard({
       <p className="mt-6 text-center text-sm text-muted-foreground">
         {copy.switchLead}{" "}
         {verify ? (
-          <TextAction onClick={onResend}>{copy.switchAction}</TextAction>
+          <TextAction {...(onResend ? { onClick: onResend } : {})}>{copy.switchAction}</TextAction>
         ) : (
-          <TextAction href={onSwitch ? undefined : switchHref} onClick={onSwitch}>
+          <TextAction
+            {...(!onSwitch && switchHref ? { href: switchHref } : {})}
+            {...(onSwitch ? { onClick: onSwitch } : {})}
+          >
             {copy.switchAction}
           </TextAction>
         )}

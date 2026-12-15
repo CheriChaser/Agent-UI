@@ -70,7 +70,10 @@ export function resolveOnboardingMedia(
   const base = mediaBaseUrl ? mediaBaseUrl.replace(/\/+$/, "") : ""
   const mediaUrl = explicitMediaUrl ?? (base && code ? `${base}/${code}.gif` : undefined)
   const posterUrl = explicitPosterUrl ?? (base && code ? `${base}/${code}-poster.png` : undefined)
-  return { mediaUrl, posterUrl }
+  return {
+    ...(mediaUrl ? { mediaUrl } : {}),
+    ...(posterUrl ? { posterUrl } : {}),
+  }
 }
 
 export interface BackgroundSetupTask {

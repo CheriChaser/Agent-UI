@@ -245,7 +245,7 @@ function resolveCssColor(value: string | undefined, fallback: RgbTuple): RgbTupl
     colorProbeCtx.clearRect(0, 0, 1, 1)
     colorProbeCtx.fillStyle = trimmed
     colorProbeCtx.fillRect(0, 0, 1, 1)
-    const [r, g, b, a] = colorProbeCtx.getImageData(0, 0, 1, 1).data
+    const [r = 0, g = 0, b = 0, a = 0] = colorProbeCtx.getImageData(0, 0, 1, 1).data
     if (a === 0) return fallback
     return [r / 255, g / 255, b / 255]
   } catch {
@@ -479,27 +479,27 @@ export function SideRays({
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.useProgram(shader.program)
       gl.bindVertexArray(vao)
-      const u = shader.uniforms
-      gl.uniform2f(u.uResolution, canvas.width, canvas.height)
-      gl.uniform1f(u.uTime, time)
-      gl.uniform3f(u.uColorA, s.colorA[0], s.colorA[1], s.colorA[2])
-      gl.uniform3f(u.uColorB, s.colorB[0], s.colorB[1], s.colorB[2])
-      gl.uniform1f(u.uBlend, s.blend)
-      gl.uniform1f(u.uIntensity, s.intensity)
-      gl.uniform1f(u.uSpread, s.spread)
-      gl.uniform1f(u.uDensity, s.density)
-      gl.uniform1f(u.uSharpness, s.sharpness)
-      gl.uniform1f(u.uFalloff, s.falloff)
-      gl.uniform1f(u.uGlow, s.glow)
-      gl.uniform1f(u.uSaturation, s.saturation)
-      gl.uniform1f(u.uDust, s.dust)
-      gl.uniform1f(u.uOpacity, s.opacity)
-      gl.uniform1f(u.uReveal, 1 - Math.pow(1 - reveal, 3))
-      gl.uniform1f(u.uLight, s.light ? 1 : 0)
-      gl.uniform3f(u.uFrame, s.frame.flipX, s.frame.flipY, s.frame.side)
-      gl.uniform1f(u.uAim, s.tilt + aim.value)
-      gl.uniform3f(u.uFocus, focus.angle, Math.max(0.06, s.spread * 0.25), focus.strength * 1.4)
-      gl.uniform1f(u.uSway, reduced ? 0 : 1)
+      const loc = (name: string): WebGLUniformLocation | null => shader.uniforms[name] ?? null
+      gl.uniform2f(loc("uResolution"), canvas.width, canvas.height)
+      gl.uniform1f(loc("uTime"), time)
+      gl.uniform3f(loc("uColorA"), s.colorA[0], s.colorA[1], s.colorA[2])
+      gl.uniform3f(loc("uColorB"), s.colorB[0], s.colorB[1], s.colorB[2])
+      gl.uniform1f(loc("uBlend"), s.blend)
+      gl.uniform1f(loc("uIntensity"), s.intensity)
+      gl.uniform1f(loc("uSpread"), s.spread)
+      gl.uniform1f(loc("uDensity"), s.density)
+      gl.uniform1f(loc("uSharpness"), s.sharpness)
+      gl.uniform1f(loc("uFalloff"), s.falloff)
+      gl.uniform1f(loc("uGlow"), s.glow)
+      gl.uniform1f(loc("uSaturation"), s.saturation)
+      gl.uniform1f(loc("uDust"), s.dust)
+      gl.uniform1f(loc("uOpacity"), s.opacity)
+      gl.uniform1f(loc("uReveal"), 1 - Math.pow(1 - reveal, 3))
+      gl.uniform1f(loc("uLight"), s.light ? 1 : 0)
+      gl.uniform3f(loc("uFrame"), s.frame.flipX, s.frame.flipY, s.frame.side)
+      gl.uniform1f(loc("uAim"), s.tilt + aim.value)
+      gl.uniform3f(loc("uFocus"), focus.angle, Math.max(0.06, s.spread * 0.25), focus.strength * 1.4)
+      gl.uniform1f(loc("uSway"), reduced ? 0 : 1)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
 
       const settling =

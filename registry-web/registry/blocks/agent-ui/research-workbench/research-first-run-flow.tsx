@@ -542,10 +542,12 @@ export function ResearchFirstRunModal({
 
   async function handleStartInstitutionLogin() {
     setInstLoginRunning(true)
+    const schoolIdVal = selectedSchoolId || schoolQuery.trim()
+    const entryUrlVal = pathInputs.scansci?.trim() ?? ""
     const payload: InstitutionLoginPayload = {
       method: scansciGateway,
-      schoolId: selectedSchoolId || schoolQuery.trim() || undefined,
-      entryUrl: pathInputs.scansci?.trim() || undefined,
+      ...(schoolIdVal ? { schoolId: schoolIdVal } : {}),
+      ...(entryUrlVal ? { entryUrl: entryUrlVal } : {}),
     }
     try {
       if (onStartInstitutionLogin) {
@@ -553,7 +555,7 @@ export function ResearchFirstRunModal({
         setItemStatus((prev) => ({ ...prev, scansci: res.ok ? "ready" : "error" }))
         setProbeNotes((prev) => ({
           ...prev,
-          scansci: { label: res.detail, detail: res.fingerprint },
+          scansci: { label: res.detail, ...(res.fingerprint ? { detail: res.fingerprint } : {}) },
         }))
         if (res.ok) setEditingTools((prev) => ({ ...prev, scansci: false }))
       } else {
@@ -581,34 +583,36 @@ export function ResearchFirstRunModal({
     const pathVal = (pathInputs[item.id] ?? "").trim()
     const extraVal = (extraInputs[item.id] ?? "").trim()
     const secretVal = (secretInputs[item.id] ?? "").trim()
+    const schoolIdVal = selectedSchoolId || schoolQuery.trim()
     try {
       if (item.id === "scansci" && onProbeInstitution) {
         const res = await onProbeInstitution({
           method: scansciGateway,
-          schoolId: selectedSchoolId || schoolQuery.trim() || undefined,
-          entryUrl: pathVal || undefined,
+          ...(schoolIdVal ? { schoolId: schoolIdVal } : {}),
+          ...(pathVal ? { entryUrl: pathVal } : {}),
         })
         setItemStatus((prev) => ({ ...prev, scansci: res.ok ? "ready" : "error" }))
         setProbeNotes((prev) => ({
           ...prev,
-          scansci: { label: res.detail, detail: res.fingerprint },
+          scansci: { label: res.detail, ...(res.fingerprint ? { detail: res.fingerprint } : {}) },
         }))
         if (res.ok) setEditingTools((prev) => ({ ...prev, scansci: false }))
         return
       }
       if (onProbeTool) {
-        const res = await onProbeTool(item.id, {
-          path: pathVal || undefined,
-          extra: extraVal || undefined,
-          secret: secretVal || undefined,
-          gateway: item.id === "scansci" ? scansciGateway : undefined,
-          schoolId: item.id === "scansci" ? selectedSchoolId || schoolQuery.trim() || undefined : undefined,
-          collaborationMode: item.id === "external-agents" ? busSafetyMode : undefined,
-        })
+        const payload: ToolProbePayload = {
+          ...(pathVal ? { path: pathVal } : {}),
+          ...(extraVal ? { extra: extraVal } : {}),
+          ...(secretVal ? { secret: secretVal } : {}),
+          ...(item.id === "scansci" ? { gateway: scansciGateway } : {}),
+          ...(item.id === "scansci" && schoolIdVal ? { schoolId: schoolIdVal } : {}),
+          ...(item.id === "external-agents" ? { collaborationMode: busSafetyMode } : {}),
+        }
+        const res = await onProbeTool(item.id, payload)
         setItemStatus((prev) => ({ ...prev, [item.id]: res.ready ? "ready" : "error" }))
         setProbeNotes((prev) => ({
           ...prev,
-          [item.id]: { label: res.detail, detail: res.fingerprint },
+          [item.id]: { label: res.detail, ...(res.fingerprint ? { detail: res.fingerprint } : {}) },
         }))
         if (res.ready) setEditingTools((prev) => ({ ...prev, [item.id]: false }))
       } else {
@@ -616,7 +620,7 @@ export function ResearchFirstRunModal({
         setItemStatus((prev) => ({ ...prev, [item.id]: "ready" }))
         let note: { readonly label: string; readonly detail?: string } = {
           label: "已检测到本机环境并保存",
-          detail: pathVal || undefined,
+          ...(pathVal ? { detail: pathVal } : {}),
         }
         if (item.id === "vision") {
           const parts = [pathVal, secretVal ? maskSecretToken(secretVal) : ""].filter(Boolean)
@@ -2183,7 +2187,9 @@ export function ResearchFirstRunModal({
                                     setTopicDraft((prev) => ({
                                       ...prev,
                                       folders: prev.folders.filter((f) => f !== folder),
-                                      folderRefs: prev.folderRefs?.filter((r) => r.label !== folder),
+                                      ...(prev.folderRefs
+                                        ? { folderRefs: prev.folderRefs.filter((r) => r.label !== folder) }
+                                        : {}),
                                     }))
                                   }
                                 >
