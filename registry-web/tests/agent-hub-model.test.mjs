@@ -73,8 +73,8 @@ test("agentSeal maps built-in presets and derives clean single-glyph stamps for 
     ["werden-patent", "专"],
     ["werden-presentation", "演"],
     ["werden-math", "数"],
-    ["werden-math-explorer", "数"],
-    ["werden-math-referee", "数"],
+    ["werden-math-explorer", "探"],
+    ["werden-math-referee", "审"],
   ]
   for (const [id, seal] of builtins) {
     assert.equal(agentSeal({ id, name: "任意名称" }), seal)

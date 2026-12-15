@@ -502,8 +502,8 @@ export const DEFAULT_SETUP_ITEMS: readonly SetupItemSpec[] = [
     mediaCaption: "连接实验室远程 GPU 节点托管运行实验并实时回传日志与指标",
     mediaCode: "G13",
     kind: "tool",
-    pathLabel: "默认 SSH 别名或主机（可选）",
-    pathPlaceholder: "user@gpu-lab.example.edu",
+    pathLabel: "默认 SSH 主机别名（~/.ssh/config 中的 Host，可选）",
+    pathPlaceholder: "lab-gpu",
   },
   {
     id: "domain-tools",

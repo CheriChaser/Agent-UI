@@ -51,7 +51,7 @@ function ResearchAccountDialog({
   account,
   actions,
   onOpenChange,
-  onModeChange,
+  onModeChange: _onModeChange,
 }: ResearchAccountDialogProps) {
   const [authTab, setAuthTab] = React.useState<"login" | "register">("login")
   const [rechargeTab, setRechargeTab] = React.useState<RechargeTab>("redeem")
@@ -68,7 +68,7 @@ function ResearchAccountDialog({
     if (!open) return
     setError(null)
     setNotice(null)
-  }, [open, mode, authTab, rechargeTab])
+  }, [open, mode, rechargeTab])
 
   React.useEffect(() => {
     if (!open) return
@@ -114,8 +114,9 @@ function ResearchAccountDialog({
           password,
           ...(inviteCode.trim() ? { inviteCode: inviteCode.trim() } : {}),
         })
-        setNotice("注册并登录成功，当前初始余额 ¥0.00，可使用兑换码充值。")
-        onModeChange?.("recharge")
+        setPassword("")
+        setAuthTab("login")
+        setNotice("账号已创建，请用刚设置的密码登录。")
       } else {
         if (!actions?.onLogin) throw new Error("当前宿主未接入云账号登录接口")
         await actions.onLogin({ email: trimmedEmail, password })
@@ -347,6 +348,7 @@ function ResearchAccountDialog({
                     用户名
                     <Input
                       type="text"
+                      name="username"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       placeholder="科研昵称或姓名"

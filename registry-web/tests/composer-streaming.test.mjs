@@ -89,7 +89,8 @@ test('compact toolbar triggers retain names and container-responsive captions', 
   const html = render({ knowledge: { state: 'off' } })
   assert.match(html, /aria-label="访问模式，当前：[^"]+"/)
   assert.match(html, /aria-label="领域知识 · 关"/)
-  assert.ok((html.match(/@max-\[520px\]\/composer:hidden/g) ?? []).length >= 3)
+  // Permission and knowledge controls stay icon-only with accessible names; model selector retains responsive collapse
+  assert.ok((html.match(/@max-\[520px\]\/composer:hidden/g) ?? []).length >= 2)
 })
 
 test('tool card renders readable title before preserved path and query', async (t) => {

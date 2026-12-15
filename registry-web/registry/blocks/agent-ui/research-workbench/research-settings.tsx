@@ -1338,10 +1338,7 @@ function ResearchSettings({
       window.clearTimeout(timerRef.current)
       timerRef.current = null
     }
-    // Clear first so aria-live re-announces identical consecutive messages.
-    setFeedback(null)
-    timerRef.current = window.setTimeout(() => {
-      setFeedback({ text, tone })
+    const scheduleClear = () => {
       if (options.sticky) {
         timerRef.current = null
         return
@@ -1350,7 +1347,18 @@ function ResearchSettings({
         setFeedback(null)
         timerRef.current = null
       }, prefs.reducedMotion ? 700 : 1600)
-    }, 16)
+    }
+    if (feedback?.text === text) {
+      // Clear first so aria-live re-announces identical consecutive messages.
+      setFeedback(null)
+      timerRef.current = window.setTimeout(() => {
+        setFeedback({ text, tone })
+        scheduleClear()
+      }, 16)
+      return
+    }
+    setFeedback({ text, tone })
+    scheduleClear()
   }
 
   async function updatePref(patch: Partial<ResearchPreferences>) {

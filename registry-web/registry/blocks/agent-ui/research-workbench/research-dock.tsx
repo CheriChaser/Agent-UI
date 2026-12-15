@@ -56,7 +56,7 @@ function ResearchDock({
       data-slot="research-dock"
       data-state={open ? "open" : "closed"}
       className={cn(
-        "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-4 pb-3",
+        "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 bg-gradient-to-t from-background/92 via-background/45 to-transparent px-4 pt-6 pb-3",
         className
       )}
     >
