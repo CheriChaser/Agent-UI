@@ -2998,6 +2998,23 @@
       ]
     },
     {
+      "name": "stage-stepper",
+      "type": "registry:ui",
+      "title": "stage-stepper",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/stage-stepper.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "stepper",
       "type": "registry:ui",
       "title": "stepper",
@@ -3356,6 +3373,23 @@
       ]
     },
     {
+      "name": "fx-ascii-cloud-sea",
+      "type": "registry:ui",
+      "title": "fx-ascii-cloud-sea",
+      "dependencies": [],
+      "registryDependencies": [
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/backgrounds/ascii-cloud-sea.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/backgrounds/ascii-cloud-sea.tsx"
+        }
+      ]
+    },
+    {
       "name": "fx-dither",
       "type": "registry:ui",
       "title": "fx-dither",
@@ -3370,6 +3404,24 @@
           "path": "registry/motion/backgrounds/dither.tsx",
           "type": "registry:ui",
           "target": "components/motion/backgrounds/dither.tsx"
+        }
+      ]
+    },
+    {
+      "name": "fx-side-rays",
+      "type": "registry:ui",
+      "title": "fx-side-rays",
+      "dependencies": [],
+      "registryDependencies": [
+        "use-motion-config",
+        "use-token-rgb",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/backgrounds/side-rays.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/backgrounds/side-rays.tsx"
         }
       ]
     },
@@ -5032,6 +5084,53 @@
           "path": "registry/blocks/agent-ui/research-workbench/research-experiment-detail.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/research-workbench/research-experiment-detail.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-first-run-data",
+      "type": "registry:block",
+      "title": "block-research-first-run-data",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-first-run-data.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-first-run-data.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-research-first-run-flow",
+      "type": "registry:block",
+      "title": "block-research-first-run-flow",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "block-auth-card",
+        "block-research-account-dialog",
+        "block-research-first-run-data",
+        "block-research-onboarding",
+        "block-research-types",
+        "button",
+        "carousel",
+        "fx-side-rays",
+        "icon-button",
+        "input",
+        "progress",
+        "stage-stepper",
+        "textarea",
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-first-run-flow.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-first-run-flow.tsx"
         }
       ]
     },

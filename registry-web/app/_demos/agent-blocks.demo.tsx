@@ -812,6 +812,23 @@ import { ComposerPanel } from "@/components/blocks/agent-ui/composer-panel"
     render: () => <div className="h-[42rem] w-full"><FirstRunDemo /></div>,
   },
   {
+    id: "block-research-first-run-flow",
+    group: "L2 · 智能体复合块",
+    navTitle: "四阶段首启流",
+    title: "四阶段统一首启流 · SideRays 光束背景与固定视口模态框",
+    badge: "首启 v2",
+    sourceOrigin: "custom-block",
+    registryName: "block-research-first-run-flow",
+    sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/research-first-run-flow.tsx",
+    description:
+      "暗色 SideRays 体积光束背景上的聚焦玻璃模态壳：无框悬浮分段进度条与左侧竖向进度柱，串联七帧滚播缩略图、AuthCard 登录与原地校验保存配置、八题研究者画像以及新建第一个课题。",
+    keywords: "first-run onboarding side-rays stepper progress carousel 科研 首启 光束 引导",
+    usageSnippet: `import { ResearchFirstRunModal } from "@/components/blocks/agent-ui/research-workbench/research-first-run-flow"
+
+<ResearchFirstRunModal setup={setup} onCreateTopic={createTopic} />`,
+    render: () => <div className="h-[46rem] w-full"><FirstRunDemo /></div>,
+  },
+  {
     id: "block-research-workbench",
     group: "L2 · 智能体复合块",
     navTitle: "科研工作台模板",

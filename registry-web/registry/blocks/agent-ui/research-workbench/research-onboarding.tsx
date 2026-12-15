@@ -599,3 +599,358 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
     </section>
   )
 }
+
+export type ProfileRailStepId = (typeof PROFILE_CARDS)[number]["id"] | "review"
+
+export interface ResearchProfileRailContentProps {
+  readonly setup: ResearchFirstRun
+  readonly activeStep: ProfileRailStepId
+  readonly answers: ResearchProfileAnswers
+  readonly extras: ProfileExtras
+  readonly onAnswersChange: (next: ResearchProfileAnswers) => void
+  readonly onExtrasChange: (next: ProfileExtras) => void
+  readonly onSelectStep: (step: ProfileRailStepId) => void
+  readonly busy?: boolean
+}
+
+/**
+ * Rail-embedded M4 researcher profile content: strips duplicate outer steppers
+ * so the unified 4-stage shell's left vertical rail owns all navigation.
+ */
+export function ResearchProfileRailContent({
+  setup,
+  activeStep,
+  answers,
+  extras,
+  onAnswersChange,
+  onExtrasChange,
+  onSelectStep,
+  busy: externalBusy = false,
+}: ResearchProfileRailContentProps) {
+  const { model } = setup
+  const [assistantPick, setAssistantPick] = React.useState<SetupModelPick>()
+  const [followIndex, setFollowIndex] = React.useState<number | null>(null)
+  const [result, setResult] = React.useState<ProfileAssistResult>()
+  const [generating, setGenerating] = React.useState<ProfileAssistInput["kind"]>()
+  const [aiError, setAiError] = React.useState("")
+  const requestRef = React.useRef<AbortController | null>(null)
+
+  React.useEffect(() => () => { requestRef.current?.abort() }, [])
+
+  const card = PROFILE_CARDS.find((item) => item.id === activeStep)
+  const isReview = activeStep === "review"
+  const count = PROFILE_CARDS.filter((item) => profileItems(answers[item.id]).length).length
+  const answer = card ? answers[card.id] ?? emptyAnswer() : emptyAnswer()
+  const baseline = { key: model.current, effort: model.effort }
+  const aiModel = assistantPick ?? baseline
+  const freeText = answer.lines.join("\n").trim()
+  const showAssist = Boolean(setup.onAssist && (isReview ? count > 0 : card && freeText.length >= 4))
+  const canGenerate = model.state === "available" && model.options.some((item) => item.id === aiModel.key)
+  const answered = extras.followups?.filter((item) => item.answer.trim()) ?? []
+  const supplement = followIndex === null ? undefined : extras.followups?.[followIndex]
+  const busy = externalBusy || Boolean(generating)
+
+  function cancelAssist() {
+    requestRef.current?.abort()
+    requestRef.current = null
+    setGenerating(undefined)
+    setAiError("")
+    setResult(undefined)
+  }
+
+  React.useEffect(() => {
+    cancelAssist()
+    setFollowIndex(null)
+  }, [activeStep])
+
+  async function ask(input: ProfileAssistInput) {
+    if (!setup.onAssist || !canGenerate || requestRef.current || externalBusy) return
+    const controller = new AbortController()
+    requestRef.current = controller
+    setGenerating(input.kind)
+    setAiError("")
+    setResult(undefined)
+    try {
+      const response = await setup.onAssist(input, aiModel, controller.signal)
+      if (controller.signal.aborted || requestRef.current !== controller) return
+      if (response.kind !== input.kind) throw new Error("模型返回的内容不匹配，请重试。")
+      if (response.kind === "summary") {
+        onExtrasChange({ ...extras, summary: response.summary })
+      } else if (response.kind === "questions" && response.questions.length) {
+        const rows = response.questions.map((question) => ({
+          question,
+          answer: extras.followups?.find((old) => old.question === question)?.answer ?? "",
+        }))
+        onExtrasChange({ ...extras, followups: rows })
+        setFollowIndex(0)
+      } else {
+        setResult(response)
+      }
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        setAiError(cause instanceof Error ? cause.message : "画像助手暂不可用，仍可手动填写。")
+      }
+    } finally {
+      if (requestRef.current === controller) {
+        requestRef.current = null
+        setGenerating(undefined)
+      }
+    }
+  }
+
+  function changeAnswer(value: ResearchProfileAnswer) {
+    if (!card) return
+    cancelAssist()
+    onAnswersChange({ ...answers, [card.id]: value })
+    onExtrasChange(extras.followups ? { followups: extras.followups } : {})
+  }
+
+  function acceptAdditions(additions: Record<string, string[]>) {
+    const next = { ...answers }
+    for (const { id } of PROFILE_CARDS) {
+      const rows = additions[id]
+      if (!rows?.length) continue
+      const old = next[id] ?? emptyAnswer()
+      const lines = [...new Set([...old.lines, ...rows])].filter((line) => !old.selected.includes(line))
+      if (lines.length <= 12) next[id] = { ...old, lines }
+    }
+    onAnswersChange(next)
+    onExtrasChange({})
+    setResult(undefined)
+  }
+
+  const heading = supplement?.question ?? card?.question ?? "这样介绍你，合适吗？"
+  const description = supplement
+    ? "补充回答先保存在草稿里，整理并采纳后才会进入画像。"
+    : card?.hint ?? "确认后，这份画像会随科研对话发给所选模型；只有你填过的内容会被使用。"
+
+  return (
+    <div data-slot="research-profile-rail" className="flex min-w-0 flex-col gap-5">
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">{heading}</h2>
+          <p className="text-sm text-muted-foreground">{description}</p>
+        </div>
+        <ProfileProgress count={count} />
+      </div>
+
+      {supplement && followIndex !== null ? (
+        <div className="flex flex-col gap-3">
+          <Textarea
+            aria-label="补充回答"
+            placeholder="写下你的想法，也可以先跳过。"
+            rows={4}
+            maxLength={2000}
+            disabled={busy}
+            value={supplement.answer}
+            onChange={(event) => {
+              const text = event.target.value
+              onExtrasChange({
+                ...extras,
+                followups: extras.followups!.map((item, i) => (i === followIndex ? { ...item, answer: text } : item)),
+              })
+            }}
+          />
+          <div className="flex items-center justify-between gap-2">
+            <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setFollowIndex(null)}>
+              返回复核
+            </Button>
+            <div className="flex items-center gap-2">
+              {followIndex > 0 ? (
+                <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setFollowIndex(followIndex - 1)}>
+                  上一问
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                size="sm"
+                disabled={busy}
+                onClick={() => setFollowIndex(followIndex + 1 < extras.followups!.length ? followIndex + 1 : null)}
+              >
+                {followIndex + 1 === extras.followups!.length ? "完成补问" : supplement.answer.trim() ? "下一问" : "跳过这问"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : card ? (
+        <ProfileQuestion card={card} answer={answer} disabled={busy} onChange={changeAnswer} />
+      ) : (
+        <ul aria-label="画像内容" className="min-w-0 divide-y rounded-xl border bg-card px-4">
+          {PROFILE_CARDS.map((item) => {
+            const lines = profileItems(answers[item.id])
+            return (
+              <li key={item.id} className="flex min-w-0 items-start justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground">{item.label}</p>
+                  <p className="break-words whitespace-pre-line text-xs text-muted-foreground">
+                    {lines.join(" · ") || "未填写"}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  aria-label={`修改${item.label}`}
+                  disabled={busy}
+                  onClick={() => onSelectStep(item.id)}
+                >
+                  <PencilIcon aria-hidden />
+                  {lines.length ? "修改" : "补充"}
+                </Button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      {showAssist && !supplement ? (
+        <div data-slot="profile-assistant" className="grid min-w-0 grid-cols-1 gap-2 rounded-xl border bg-muted/30 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <SparklesIcon aria-hidden className="size-4 text-primary" />
+              画像助手
+            </span>
+            {model.state === "available" && model.renderPicker ? (
+              <div className="min-w-0 max-w-full" inert={busy}>
+                {model.renderPicker(aiModel, (next) => {
+                  cancelAssist()
+                  setAssistantPick(next)
+                })}
+              </div>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                {model.state === "loading" ? "读取模型中…" : "先在阶段 2 配通模型后可用"}
+              </span>
+            )}
+          </div>
+          {generating ? (
+            <div className="flex items-center justify-between gap-2 text-sm" role="status">
+              <span>
+                {generating === "polish"
+                  ? "正在润色…"
+                  : generating === "questions"
+                    ? "正在准备补问…"
+                    : generating === "organize"
+                      ? "正在整理草稿…"
+                      : "正在写画像速写…"}
+              </span>
+              <Button type="button" size="sm" variant="outline" onClick={cancelAssist}>
+                取消
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              {card ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!canGenerate || externalBusy}
+                  onClick={() => void ask({ kind: "polish", section: card.id, text: freeText })}
+                >
+                  帮我理成一条
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!canGenerate || externalBusy}
+                    onClick={() => void ask({ kind: "summary", answers })}
+                  >
+                    {extras.summary ? "重写速写" : "生成画像速写"}
+                  </Button>
+                  {extras.followups?.length ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={externalBusy}
+                      onClick={() => {
+                        cancelAssist()
+                        setFollowIndex(0)
+                      }}
+                    >
+                      继续补问（{answered.length}/{extras.followups.length}）
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!canGenerate || externalBusy}
+                      onClick={() => void ask({ kind: "questions", answers })}
+                    >
+                      让小准再问几个问题
+                    </Button>
+                  )}
+                  {answered.length > 0 ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!canGenerate || externalBusy}
+                      onClick={() => void ask({ kind: "organize", answers, followups: answered })}
+                    >
+                      整理补问为草稿
+                    </Button>
+                  ) : null}
+                </>
+              )}
+            </div>
+          )}
+          {aiError ? (
+            <p role="alert" className="text-xs text-destructive">
+              {aiError}
+            </p>
+          ) : null}
+          {result?.kind === "polish" ? (
+            <div className="grid min-w-0 gap-2 text-sm">
+              {result.bullets.map((line) => (
+                <div key={line} className="flex min-w-0 items-center justify-between gap-2">
+                  <p className="min-w-0 break-words">{line}</p>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    disabled={answer.lines.length >= 12 || profileItems(answer).includes(line)}
+                    onClick={() => changeAnswer({ ...answer, lines: [...answer.lines, line] })}
+                  >
+                    用这句
+                  </Button>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {result?.kind === "organize" && Object.keys(result.additions).length > 0 ? (
+            <div className="grid gap-2 rounded-lg bg-card p-3 text-sm">
+              <p className="font-medium">建议追加的内容</p>
+              {PROFILE_CARDS.map((item) =>
+                result.additions[item.id]?.map((line) => (
+                  <p key={`${item.id}:${line}`} className="break-words text-xs text-muted-foreground">
+                    {item.label}：{line}
+                  </p>
+                )),
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" size="sm" variant="outline" onClick={() => acceptAdditions(result.additions)}>
+                  加入待确认稿
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={cancelAssist}>
+                  不用
+                </Button>
+              </div>
+            </div>
+          ) : null}
+          {isReview && extras.summary ? (
+            <div className="space-y-1 rounded-lg bg-card p-3">
+              <p className="text-xs font-medium text-muted-foreground">画像速写 · 不替代原回答</p>
+              <p className="break-words whitespace-pre-line text-sm leading-6">{extras.summary}</p>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
+}

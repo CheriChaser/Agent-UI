@@ -49,6 +49,7 @@ import { InputOtp } from "@/registry/ui/input-otp"
 import { AccountSwitcher } from "@/registry/ui/account-switcher"
 import { Masonry } from "@/registry/ui/masonry"
 import { Step, Stepper } from "@/registry/ui/stepper"
+import { StageStepper } from "@/registry/ui/stage-stepper"
 import { Steps, type StepItem } from "@/registry/ui/steps"
 import { TokenInput, type TokenInputValue } from "@/registry/ui/token-input"
 import { ConnectAppDialog } from "@/registry/ui/connect-app-dialog"
@@ -57,6 +58,8 @@ import { MemoryIndex } from "@/registry/ui/memory-index"
 import { ThemePanel } from "@/registry/ui/theme-panel"
 import { UserMenu } from "@/registry/ui/user-menu"
 import { Dither } from "@/registry/motion/backgrounds/dither"
+import { AsciiCloudSea } from "@/registry/motion/backgrounds/ascii-cloud-sea"
+import { SideRays } from "@/registry/motion/backgrounds/side-rays"
 import { SpotlightCard } from "@/registry/motion/surfaces/spotlight-card"
 import { StarBorder } from "@/registry/motion/surfaces/star-border"
 import { AgentTaskList } from "@/registry/motion/text/agent-task-list"
@@ -1391,6 +1394,42 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     render: () => <StepperStage />,
   },
   {
+    id: "single-stage-stepper",
+    title: "圆角方标步骤条",
+    registryName: "stage-stepper",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/stage-stepper.tsx",
+    description: "圆角数字方标配水平连线与当前步双环描边（stepper-11 风格），用于四阶段引导顶栏。",
+    keywords: "stage-stepper stepper-11 progress stages 阶段 步骤条 向导",
+    usageSnippet: `import { StageStepper } from "@/components/ui/stage-stepper"
+
+<StageStepper
+  activeIndex={1}
+  completedIndices={new Set([0])}
+  steps={[
+    { id: "showcase", title: "认识工作台" },
+    { id: "setup", title: "账号与环境" },
+    { id: "profile", title: "研究者画像" },
+    { id: "topic", title: "新建课题" },
+  ]}
+/>`,
+    render: () => (
+      <div className="w-full px-1 py-4">
+        <StageStepper
+          activeIndex={1}
+          completedIndices={new Set([0])}
+          steps={[
+            { id: "showcase", title: "认识工作台" },
+            { id: "setup", title: "账号与环境" },
+            { id: "profile", title: "研究者画像" },
+            { id: "topic", title: "新建课题" },
+          ]}
+        />
+      </div>
+    ),
+  },
+  {
     id: "single-masonry",
     title: "图片瀑布流",
     registryName: "masonry",
@@ -2047,12 +2086,44 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "feedback-display",
     sourceOrigin: "official-v4",
     sourcePath: "registry-web/registry/ui/progress.tsx",
-    description: "确定百分比进度条与加载环组合（点击卡片可切换进度）。",
-    keywords: "progress bar uploading percent 进度 进度条 上传",
+    description: "水平与纵向多档进度条（含 progress-12 的 Default / Medium / Large / XL 与自上而下填充）。",
+    keywords: "progress bar vertical uploading percent 进度 进度条 纵向 上传",
     usageSnippet: `import { Progress } from "@/components/ui/progress"
 
-<Progress value={64} />`,
+<Progress orientation="vertical" fillDirection="top-to-bottom" size="large" value={64} />`,
     render: () => <ProgressMicro />,
+    variants: [
+      { id: "horizontal", label: "水平 · 默认", render: () => <ProgressMicro /> },
+      {
+        id: "vertical",
+        label: "纵向 · progress-12",
+        render: () => (
+          <div className="flex h-36 w-full items-end justify-around gap-3 py-1">
+            {(
+              [
+                { size: "default", value: 80, label: "Default" },
+                { size: "medium", value: 70, label: "Medium" },
+                { size: "large", value: 50, label: "Large" },
+                { size: "xl", value: 30, label: "XL" },
+              ] as const
+            ).map((col) => (
+              <div key={col.size} className="flex h-full flex-col items-center gap-1.5">
+                <span className="font-mono text-xs tabular-nums text-foreground">{col.value}%</span>
+                <div className="min-h-0 flex-1 py-0.5">
+                  <Progress
+                    orientation="vertical"
+                    fillDirection="top-to-bottom"
+                    size={col.size}
+                    value={col.value}
+                  />
+                </div>
+                <span className="text-xs text-muted-foreground">{col.label}</span>
+              </div>
+            ))}
+          </div>
+        ),
+      },
+    ],
   },
   {
     id: "single-radio-group",
@@ -2251,6 +2322,49 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
         render: () => <DitherFrame mode="bayer" effect="ripple" />,
       },
     ],
+  },
+  {
+    id: "single-fx-ascii-cloud-sea",
+    title: "ASCII 日落云海",
+    registryName: "fx-ascii-cloud-sea",
+    category: "motion",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/motion/backgrounds/ascii-cloud-sea.tsx",
+    description: "固定暗色黄昏日落 ASCII 云海画布（单主题），纯 OKLCH 色阶，减弱动效时渲染静态帧。",
+    keywords: "ascii cloud sea sunset canvas motion background 云海 字符 背景",
+    usageSnippet: `import { AsciiCloudSea } from "@/components/motion/backgrounds/ascii-cloud-sea"
+
+<div className="relative h-64 overflow-hidden rounded-xl">
+  <AsciiCloudSea />
+</div>`,
+    render: () => (
+      <div className="relative h-40 w-full overflow-hidden rounded-lg border">
+        <AsciiCloudSea />
+      </div>
+    ),
+  },
+  {
+    id: "single-fx-side-rays",
+    title: "侧射体积光束",
+    registryName: "fx-side-rays",
+    category: "motion",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/motion/backgrounds/side-rays.tsx",
+    description: "WebGL2 侧向丁达尔光束背景，源自 React Bits SideRays，支持指针轻倾与减弱动效回退。",
+    keywords: "side rays light sunbeam webgl2 background motion 光束 丁达尔 背景",
+    usageSnippet: `import { SideRays } from "@/components/motion/backgrounds/side-rays"
+
+<div className="relative h-64 overflow-hidden rounded-xl bg-background">
+  <SideRays origin="top-right" dust={0.22} />
+</div>`,
+    render: () => (
+      <div
+        data-theme="carbon"
+        className="dark relative h-40 w-full overflow-hidden rounded-lg border bg-background"
+      >
+        <SideRays origin="top-right" dust={0.22} />
+      </div>
+    ),
   },
   {
     id: "single-fx-star-border",
