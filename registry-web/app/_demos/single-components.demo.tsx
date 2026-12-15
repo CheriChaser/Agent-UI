@@ -74,7 +74,6 @@ import { QuestionPanel } from "@/registry/ui/question-panel"
 import { QueueDock } from "@/registry/ui/queue-dock"
 import { ThreadNotice } from "@/registry/ui/thread-notice"
 import { TurnTrigger } from "@/registry/ui/turn-trigger"
-import { TodoStrip } from "@/registry/ui/todo-strip"
 import { TurnRail } from "@/registry/ui/turn-rail"
 import {
   ToolCallCard,
@@ -1826,29 +1825,6 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
         items={[
           { id: "q1", text: "稍后补一份超时降级说明", status: "queued" },
           { id: "q2", text: "正在发送的补充", status: "sending" },
-        ]}
-      />
-    ),
-  },
-  {
-    id: "single-todo-strip",
-    title: "待办条",
-    registryName: "todo-strip",
-    category: "agent",
-    sourceOrigin: "custom-fx",
-    sourcePath: "registry-web/registry/ui/todo-strip.tsx",
-    description: "贴在输入舱上方的静态待办，完成项使用删除线。",
-    keywords: "todo strip plan 待办",
-    usageSnippet: `import { TodoStrip } from "@/components/ui/todo-strip"
-
-<TodoStrip items={[{ id: "t1", label: "补超时", status: "active" }]} />`,
-    render: () => (
-      <TodoStrip
-        className="w-full max-w-full"
-        items={[
-          { id: "t1", label: "收紧空闲连接回收", status: "done" },
-          { id: "t2", label: "补上获取超时", status: "active" },
-          { id: "t3", label: "补监控告警", status: "pending" },
         ]}
       />
     ),

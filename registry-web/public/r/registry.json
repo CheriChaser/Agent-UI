@@ -3205,23 +3205,6 @@
       ]
     },
     {
-      "name": "todo-strip",
-      "type": "registry:ui",
-      "title": "todo-strip",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/ui/todo-strip.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
       "name": "token-input",
       "type": "registry:ui",
       "title": "token-input",
