@@ -3,35 +3,42 @@
   "generatedBy": "scripts/gallery-index.mjs --write",
   "stats": {
     "registry": {
-      "total": 336,
+      "total": 345,
       "byType": {
-        "registry:block": 163,
+        "registry:block": 164,
+        "registry:file": 1,
         "registry:hook": 6,
-        "registry:lib": 21,
+        "registry:lib": 22,
         "registry:theme": 9,
-        "registry:ui": 137
+        "registry:ui": 143
       }
     },
     "placements": {
-      "total": 188,
-      "uniqueAssets": 187,
+      "total": 190,
+      "uniqueAssets": 188,
       "bySurface": {
-        "batch": 72,
-        "page": 116
+        "batch": 73,
+        "page": 117
       }
     },
     "coverage": {
-      "previewed": 187,
-      "internal": 132,
+      "previewed": 188,
+      "internal": 140,
       "leaf": 9,
       "theme": 8
     }
   },
   "coverageByType": {
     "registry:block": {
-      "previewed": 75,
+      "previewed": 76,
       "internal": 82,
       "leaf": 6,
+      "theme": 0
+    },
+    "registry:file": {
+      "previewed": 0,
+      "internal": 1,
+      "leaf": 0,
       "theme": 0
     },
     "registry:hook": {
@@ -42,7 +49,7 @@
     },
     "registry:lib": {
       "previewed": 0,
-      "internal": 21,
+      "internal": 22,
       "leaf": 0,
       "theme": 0
     },
@@ -54,7 +61,7 @@
     },
     "registry:ui": {
       "previewed": 111,
-      "internal": 23,
+      "internal": 29,
       "leaf": 3,
       "theme": 0
     }
@@ -216,6 +223,20 @@
       ]
     },
     {
+      "id": "assets",
+      "surface": "page",
+      "label": "图像资源",
+      "hint": "科研角色、LLM 与服务商、智能体客户端的统一图像资源目录",
+      "order": 40,
+      "kind": "booths",
+      "files": [
+        "visual-assets.demo.tsx"
+      ],
+      "placements": [
+        "block-visual-asset-board"
+      ]
+    },
+    {
       "id": "q1",
       "surface": "batch",
       "label": "配额卡组",
@@ -364,7 +385,7 @@
       "id": "r1",
       "surface": "batch",
       "label": "请求账本",
-      "hint": "账本表 / 单行 / 状态 chip / 详情卡 / 筛选条",
+      "hint": "账本表 / 单行 / 控件 / 状态 chip / 详情卡 / 筛选条",
       "order": 180,
       "kind": "booths",
       "files": [
@@ -468,6 +489,20 @@
         "agent-brand-chip",
         "agent-brand-row",
         "block-agent-brand-board"
+      ]
+    },
+    {
+      "id": "visual-assets",
+      "surface": "batch",
+      "label": "统一图像资源",
+      "hint": "角色头像 / LLM 与服务商 / 客户端 · 搜索 / 分类 / 网格 / 列表 / 亮暗详情",
+      "order": 240,
+      "kind": "booths",
+      "files": [
+        "batch-visual-assets.demo.tsx"
+      ],
+      "placements": [
+        "batch-visual-asset-board"
       ]
     }
   ],
@@ -1260,7 +1295,7 @@
         "domain-knowledge-tradeoffs",
         "fx-star-border",
         "kbd",
-        "model-providers",
+        "model-provider-mark",
         "plan-review-panel",
         "popover",
         "question-panel",
@@ -3530,6 +3565,26 @@
       ]
     },
     {
+      "name": "block-visual-asset-board",
+      "type": "registry:block",
+      "title": "block-visual-asset-board",
+      "description": "",
+      "path": "registry/blocks/assets/visual-asset-board.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-visual-asset-board",
+        "batch-visual-asset-board"
+      ],
+      "dependencies": [
+        "button",
+        "empty",
+        "logo-kit",
+        "skeleton",
+        "utils"
+      ]
+    },
+    {
       "name": "block-week-range-pill",
       "type": "registry:block",
       "title": "block-week-range-pill",
@@ -4632,6 +4687,28 @@
       ]
     },
     {
+      "name": "logo-kit",
+      "type": "registry:ui",
+      "title": "logo-kit",
+      "description": "",
+      "path": "registry/ui/logo-kit.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "agent-brand-marks",
+        "agent-brands",
+        "agent-mark",
+        "model-provider-mark",
+        "model-providers",
+        "research-agent-avatar",
+        "research-agent-avatars",
+        "visual-asset-card",
+        "visual-asset-preview",
+        "visual-assets"
+      ]
+    },
+    {
       "name": "markdown-source",
       "type": "registry:lib",
       "title": "markdown-source",
@@ -4779,6 +4856,20 @@
       ],
       "dependencies": [
         "skeleton",
+        "utils"
+      ]
+    },
+    {
+      "name": "model-provider-mark",
+      "type": "registry:ui",
+      "title": "model-provider-mark",
+      "description": "",
+      "path": "registry/ui/model-provider-mark.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "model-providers",
         "utils"
       ]
     },
@@ -5034,6 +5125,43 @@
         "citation-marks",
         "utils"
       ]
+    },
+    {
+      "name": "research-agent-avatar",
+      "type": "registry:ui",
+      "title": "research-agent-avatar",
+      "description": "",
+      "path": "registry/ui/research-agent-avatar.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "research-agent-avatar-assets",
+        "research-agent-avatars",
+        "utils"
+      ]
+    },
+    {
+      "name": "research-agent-avatar-assets",
+      "type": "registry:file",
+      "title": "Research agent avatar binary installer",
+      "description": "Installs the versioned ZIP, then verifies SHA-256, manifest and PNG headers. Run: node scripts/install-research-agent-avatar-assets.mjs",
+      "path": "registry/scripts/install-research-agent-avatar-assets.mjs",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": []
+    },
+    {
+      "name": "research-agent-avatars",
+      "type": "registry:lib",
+      "title": "research-agent-avatars",
+      "description": "",
+      "path": "registry/lib/research-agent-avatars.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": []
     },
     {
       "name": "resizable",
@@ -5896,6 +6024,54 @@
       "coverage": "internal",
       "placements": [],
       "dependencies": []
+    },
+    {
+      "name": "visual-asset-card",
+      "type": "registry:ui",
+      "title": "visual-asset-card",
+      "description": "",
+      "path": "registry/ui/visual-asset-card.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "utils",
+        "visual-asset-preview",
+        "visual-assets"
+      ]
+    },
+    {
+      "name": "visual-asset-preview",
+      "type": "registry:ui",
+      "title": "visual-asset-preview",
+      "description": "",
+      "path": "registry/ui/visual-asset-preview.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "agent-mark",
+        "model-provider-mark",
+        "research-agent-avatar",
+        "utils",
+        "visual-assets"
+      ]
+    },
+    {
+      "name": "visual-assets",
+      "type": "registry:ui",
+      "title": "visual-assets",
+      "description": "",
+      "path": "registry/ui/visual-assets.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "agent-brand-marks",
+        "agent-brands",
+        "model-providers",
+        "research-agent-avatars"
+      ]
     }
   ],
   "placements": [
@@ -6944,6 +7120,15 @@
       "line": 6
     },
     {
+      "id": "block-visual-asset-board",
+      "asset": "block-visual-asset-board",
+      "surface": "page",
+      "slice": "assets",
+      "kind": "booth",
+      "file": "visual-assets.demo.tsx",
+      "line": 37
+    },
+    {
       "id": "block-quota-card",
       "asset": "block-quota-card",
       "surface": "batch",
@@ -7590,6 +7775,15 @@
       "kind": "booth",
       "file": "batch-brand.demo.tsx",
       "line": 245
+    },
+    {
+      "id": "batch-visual-asset-board",
+      "asset": "block-visual-asset-board",
+      "surface": "batch",
+      "slice": "visual-assets",
+      "kind": "booth",
+      "file": "batch-visual-assets.demo.tsx",
+      "line": 11
     }
   ],
   "duplicates": [
@@ -7598,6 +7792,13 @@
       "placements": [
         "block-composer-takeovers",
         "single-approval-panel"
+      ]
+    },
+    {
+      "asset": "block-visual-asset-board",
+      "placements": [
+        "block-visual-asset-board",
+        "batch-visual-asset-board"
       ]
     }
   ],

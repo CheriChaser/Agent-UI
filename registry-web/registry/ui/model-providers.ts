@@ -12,8 +12,13 @@
  *
  * `color`, when present, is the published full-colour mark and keeps its
  * own fills. Brands that only publish a single-ink mark (Anthropic, OpenAI,
- * xAI, Ollama, Groq, Z.ai, Xiaomi, Nous) stay on `body` and paint with
+ * xAI, Ollama, Groq, Z.ai, Xiaomi, Kimi, Nous) stay on `body` and paint with
  * currentColor so they remain visible on both themes.
+ *
+ * A `color` mark must never contain `currentColor`: a colour logo whose ink
+ * follows the text colour is the very bug this file used to ship (Kimi's
+ * invented two-tone mark mixed `#1783FF` with `currentColor`, so half the logo
+ * changed with the theme). tests/agent-brand-marks.test.mjs enforces it.
  *
  * The logos remain trademarks of their owners.
  */
@@ -112,7 +117,6 @@ export const MODEL_PROVIDER_MARKS = {
     label: "Kimi",
     viewBox: "0 0 24 24",
     body: `<path d="M21.846 0a1.923 1.923 0 110 3.846H20.15a.226.226 0 01-.227-.226V1.923C19.923.861 20.784 0 21.846 0z"></path><path d="M11.065 11.199l7.257-7.2c.137-.136.06-.41-.116-.41H14.3a.164.164 0 00-.117.051l-7.82 7.756c-.122.12-.302.013-.302-.179V3.82c0-.127-.083-.23-.185-.23H3.186c-.103 0-.186.103-.186.23V19.77c0 .128.083.23.186.23h2.69c.103 0 .186-.102.186-.23v-3.25c0-.069.025-.135.069-.178l2.424-2.406a.158.158 0 01.205-.023l6.484 4.772a7.677 7.677 0 003.453 1.283c.108.012.2-.095.2-.23v-3.06c0-.117-.07-.212-.164-.227a5.028 5.028 0 01-2.027-.807l-5.613-4.064c-.117-.078-.132-.279-.028-.381z"></path>`,
-     color: `<path d="M21.846 0a1.923 1.923 0 110 3.846H20.15a.226.226 0 01-.227-.226V1.923C19.923.861 20.784 0 21.846 0z" fill="#1783FF"></path><path d="M11.065 11.199l7.257-7.2c.137-.136.06-.41-.116-.41H14.3a.164.164 0 00-.117.051l-7.82 7.756c-.122.12-.302.013-.302-.179V3.82c0-.127-.083-.23-.185-.23H3.186c-.103 0-.186.103-.186.23V19.77c0 .128.083.23.186.23h2.69c.103 0 .186-.102.186-.23v-3.25c0-.069.025-.135.069-.178l2.424-2.406a.158.158 0 01.205-.023l6.484 4.772a7.677 7.677 0 003.453 1.283c.108.012.2-.095.2-.23v-3.06c0-.117-.07-.212-.164-.227a5.028 5.028 0 01-2.027-.807l-5.613-4.064c-.117-.078-.132-.279-.028-.381z" fill="currentColor"></path>`,
   },
   moonshot: {
     label: "Moonshot",
@@ -417,7 +421,14 @@ export type ModelProviderId = keyof typeof MODEL_PROVIDER_MARKS
 export const MODEL_PROVIDER_ALIASES = {
   "deepseek-account": "deepseek",
   "deepseek-official": "deepseek",
+  claude: "anthropic",
+  chatgpt: "openai",
+  gpt: "openai",
   gemini: "google",
+  llama: "meta",
+  glm: "zhipu",
+  tongyi: "qwen",
+  ernie: "wenxin",
   xiaomimimo: "xiaomi",
   aws: "amazon",
   azureai: "azure",
@@ -427,14 +438,127 @@ export const MODEL_PROVIDER_ALIASES = {
   nousresearch: "nous",
 } satisfies Record<string, ModelProviderId>
 
-export function modelProviderMark(id: string): ModelProviderMark | undefined {
+export type ModelProviderCategory =
+  | "global-lab"
+  | "china-lab"
+  | "cloud-router"
+  | "local-oss"
+
+export const MODEL_PROVIDER_CATEGORY_LABEL: Record<
+  ModelProviderCategory,
+  string
+> = {
+  "global-lab": "国际模型厂商",
+  "china-lab": "国产模型厂商",
+  "cloud-router": "云平台与网关",
+  "local-oss": "开源与本地推理",
+}
+
+export const MODEL_PROVIDER_CATEGORY: Record<
+  ModelProviderId,
+  ModelProviderCategory
+> = {
+  anthropic: "global-lab",
+  openai: "global-lab",
+  google: "global-lab",
+  xai: "global-lab",
+  grok: "global-lab",
+  meta: "global-lab",
+  metaai: "global-lab",
+  mistral: "global-lab",
+  cohere: "global-lab",
+  perplexity: "global-lab",
+  voyage: "global-lab",
+  nous: "global-lab",
+  ai21: "global-lab",
+  reka: "global-lab",
+  liquid: "global-lab",
+  jina: "global-lab",
+  upstage: "global-lab",
+  amazon: "global-lab",
+  nova: "global-lab",
+  microsoft: "global-lab",
+  copilot: "global-lab",
+  githubcopilot: "global-lab",
+  nvidia: "global-lab",
+  deepseek: "china-lab",
+  qwen: "china-lab",
+  alibaba: "china-lab",
+  kimi: "china-lab",
+  moonshot: "china-lab",
+  zhipu: "china-lab",
+  chatglm: "china-lab",
+  zai: "china-lab",
+  minimax: "china-lab",
+  stepfun: "china-lab",
+  doubao: "china-lab",
+  wenxin: "china-lab",
+  baidu: "china-lab",
+  hunyuan: "china-lab",
+  tencent: "china-lab",
+  xiaomi: "china-lab",
+  longcat: "china-lab",
+  huawei: "china-lab",
+  baichuan: "china-lab",
+  yi: "china-lab",
+  zeroone: "china-lab",
+  internlm: "china-lab",
+  spark: "china-lab",
+  iflytek: "china-lab",
+  sensenova: "china-lab",
+  alibabacloud: "cloud-router",
+  bailian: "cloud-router",
+  volcengine: "cloud-router",
+  huaweicloud: "cloud-router",
+  bedrock: "cloud-router",
+  azure: "cloud-router",
+  vertex: "cloud-router",
+  openrouter: "cloud-router",
+  groq: "cloud-router",
+  together: "cloud-router",
+  fireworks: "cloud-router",
+  cerebras: "cloud-router",
+  siliconflow: "cloud-router",
+  infinigence: "cloud-router",
+  sambanova: "cloud-router",
+  huggingface: "local-oss",
+  ollama: "local-oss",
+  modelscope: "local-oss",
+}
+
+export function resolveModelProviderId(id: string): ModelProviderId | undefined {
   const normalized = id.trim().toLowerCase()
   if (!normalized) return undefined
   const alias =
     MODEL_PROVIDER_ALIASES[normalized as keyof typeof MODEL_PROVIDER_ALIASES]
   const key = alias ?? normalized
   if (Object.prototype.hasOwnProperty.call(MODEL_PROVIDER_MARKS, key)) {
-    return MODEL_PROVIDER_MARKS[key as ModelProviderId]
+    return key as ModelProviderId
   }
   return undefined
+}
+
+export function modelProviderMark(id: string): ModelProviderMark | undefined {
+  const key = resolveModelProviderId(id)
+  return key ? MODEL_PROVIDER_MARKS[key] : undefined
+}
+
+export function modelProviderCategory(
+  id: string
+): ModelProviderCategory | undefined {
+  const key = resolveModelProviderId(id)
+  return key ? MODEL_PROVIDER_CATEGORY[key] : undefined
+}
+
+/** 导出独立可用的纯净 SVG 字符串，供复制与下载。 */
+export function modelProviderSvg(
+  id: string,
+  tone: "auto" | "mono" = "auto"
+): string | undefined {
+  const mark = modelProviderMark(id)
+  if (!mark) return undefined
+  const useColor = tone === "auto" && mark.color != null
+  const inner = useColor ? mark.color : mark.body
+  const fillAttr = useColor ? "none" : "currentColor"
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${mark.viewBox}" fill="${fillAttr}" width="24" height="24">${inner}</svg>`
 }

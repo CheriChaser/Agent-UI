@@ -8,6 +8,7 @@ import {
   CompassIcon,
   CopyIcon,
   EyeIcon,
+  ImageIcon,
   LayersIcon,
   MonitorIcon,
   MoonIcon,
@@ -511,11 +512,9 @@ export function PreviewBooth({
 }
 
 /* ============================================================================
- * 5. 顶栏四入口导航外壳
- *    ① 按用途找（任务分组） ② 全部资产（306 项元数据）
- *    ③ 组合案例（全宽展位） ④ 设计底座（令牌与主题）
+ * 5. 顶栏四入口导航外壳：单一组件 / 组合组件 / 设计底座 / 图像资源
  * ============================================================================ */
-export type GalleryView = "singles" | "compounds" | "tokens"
+export type GalleryView = "singles" | "compounds" | "tokens" | "assets"
 
 /** 旧命名别名：页面已在 PR3 切换到 GalleryView，保留以免外部引用断裂 */
 export type CorridorView = GalleryView
@@ -525,6 +524,7 @@ export function GalleryShell({
   onViewChange,
   singleCount,
   compoundCount,
+  visualAssetCount,
   totalRegistryCount,
   searchQuery,
   onSearchChange,
@@ -535,6 +535,7 @@ export function GalleryShell({
   onViewChange: (view: GalleryView) => void
   singleCount: number
   compoundCount: number
+  visualAssetCount: number
   totalRegistryCount: number
   searchQuery: string
   onSearchChange: (q: string) => void
@@ -567,7 +568,7 @@ export function GalleryShell({
                 className="hidden data-[orientation=vertical]:h-5 sm:block"
               />
 
-              {/* 三个顶级板块：单一组件 → 组合组件 → 设计底座 */}
+              {/* 四个顶级板块：单一组件 → 组合组件 → 设计底座 → 图像资源 */}
               <nav
                 aria-label="组件画廊入口"
                 className="flex items-center rounded-xl border bg-muted/40 p-0.5"
@@ -604,6 +605,18 @@ export function GalleryShell({
                 >
                   <PaletteIcon className="size-3.5" />
                   <span>设计底座</span>
+                </Button>
+                <Button
+                  variant={activeView === "assets" ? "default" : "ghost"}
+                  size="xs"
+                  onClick={() => onViewChange("assets")}
+                  title="科研角色、LLM 服务商与智能体客户端的统一图像资源目录"
+                >
+                  <ImageIcon className="size-3.5" />
+                  <span>图像资源</span>
+                  <span className="font-mono text-xs opacity-80 tabular-nums">
+                    ({visualAssetCount})
+                  </span>
                 </Button>
               </nav>
             </div>

@@ -75,7 +75,7 @@ export default function BatchGalleryPage() {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="icon-xs" asChild aria-label="返回组件画廊">
-                <a href="../" title="返回组件画廊（单一组件 / 组合组件 / 设计底座）">
+                <a href="../" title="返回组件画廊（单一组件 / 组合组件 / 设计底座 / 图像资源）">
                   <ArrowLeftIcon />
                 </a>
               </Button>

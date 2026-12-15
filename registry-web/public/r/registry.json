@@ -980,6 +980,19 @@
       ]
     },
     {
+      "name": "research-agent-avatars",
+      "type": "registry:lib",
+      "title": "research-agent-avatars",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/research-agent-avatars.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "scroll-direction",
       "type": "registry:lib",
       "title": "scroll-direction",
@@ -1215,6 +1228,27 @@
       ]
     },
     {
+      "name": "research-agent-avatar-assets",
+      "type": "registry:file",
+      "title": "Research agent avatar binary installer",
+      "description": "Installs the versioned ZIP, then verifies SHA-256, manifest and PNG headers. Run: node scripts/install-research-agent-avatar-assets.mjs",
+      "dependencies": [
+        "fflate"
+      ],
+      "files": [
+        {
+          "path": "registry/scripts/install-research-agent-avatar-assets.mjs",
+          "type": "registry:file",
+          "target": "scripts/install-research-agent-avatar-assets.mjs"
+        },
+        {
+          "path": "registry/assets/research-agent-avatars/manifest.json",
+          "type": "registry:file",
+          "target": "scripts/research-agent-avatar-assets.json"
+        }
+      ]
+    },
+    {
       "name": "account-switcher",
       "type": "registry:ui",
       "title": "account-switcher",
@@ -1342,9 +1376,9 @@
       "title": "agent-mark",
       "dependencies": [],
       "registryDependencies": [
-        "agent-brand-marks",
-        "agent-brands",
-        "utils"
+        "http://localhost:3000/r/agent-brand-marks.json",
+        "http://localhost:3000/r/agent-brands.json",
+        "http://localhost:3000/r/utils.json"
       ],
       "files": [
         {
@@ -2332,6 +2366,30 @@
       ]
     },
     {
+      "name": "logo-kit",
+      "type": "registry:ui",
+      "title": "logo-kit",
+      "dependencies": [],
+      "registryDependencies": [
+        "http://localhost:3000/r/agent-brand-marks.json",
+        "http://localhost:3000/r/agent-brands.json",
+        "http://localhost:3000/r/agent-mark.json",
+        "http://localhost:3000/r/model-provider-mark.json",
+        "http://localhost:3000/r/model-providers.json",
+        "http://localhost:3000/r/research-agent-avatar.json",
+        "http://localhost:3000/r/research-agent-avatars.json",
+        "http://localhost:3000/r/visual-asset-card.json",
+        "http://localhost:3000/r/visual-asset-preview.json",
+        "http://localhost:3000/r/visual-assets.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/logo-kit.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "markdown-view",
       "type": "registry:ui",
       "title": "markdown-view",
@@ -2468,6 +2526,24 @@
       "files": [
         {
           "path": "registry/ui/metric-skeleton.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "model-provider-mark",
+      "type": "registry:ui",
+      "title": "model-provider-mark",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "http://localhost:3000/r/model-providers.json",
+        "http://localhost:3000/r/utils.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/model-provider-mark.tsx",
           "type": "registry:ui"
         }
       ]
@@ -2724,6 +2800,23 @@
       "files": [
         {
           "path": "registry/ui/reference-list.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "research-agent-avatar",
+      "type": "registry:ui",
+      "title": "research-agent-avatar",
+      "dependencies": [],
+      "registryDependencies": [
+        "http://localhost:3000/r/research-agent-avatar-assets.json",
+        "http://localhost:3000/r/research-agent-avatars.json",
+        "http://localhost:3000/r/utils.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/research-agent-avatar.tsx",
           "type": "registry:ui"
         }
       ]
@@ -3354,6 +3447,62 @@
       "files": [
         {
           "path": "registry/ui/user-menu.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "visual-asset-card",
+      "type": "registry:ui",
+      "title": "visual-asset-card",
+      "dependencies": [],
+      "registryDependencies": [
+        "http://localhost:3000/r/utils.json",
+        "http://localhost:3000/r/visual-asset-preview.json",
+        "http://localhost:3000/r/visual-assets.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/visual-asset-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "visual-asset-preview",
+      "type": "registry:ui",
+      "title": "visual-asset-preview",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "http://localhost:3000/r/agent-mark.json",
+        "http://localhost:3000/r/model-provider-mark.json",
+        "http://localhost:3000/r/research-agent-avatar.json",
+        "http://localhost:3000/r/utils.json",
+        "http://localhost:3000/r/visual-assets.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/visual-asset-preview.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "visual-assets",
+      "type": "registry:ui",
+      "title": "visual-assets",
+      "dependencies": [],
+      "registryDependencies": [
+        "http://localhost:3000/r/agent-brand-marks.json",
+        "http://localhost:3000/r/agent-brands.json",
+        "http://localhost:3000/r/model-providers.json",
+        "http://localhost:3000/r/research-agent-avatars.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/visual-assets.ts",
           "type": "registry:ui"
         }
       ]
@@ -4267,7 +4416,7 @@
         "domain-knowledge-tradeoffs",
         "fx-star-border",
         "kbd",
-        "model-providers",
+        "model-provider-mark",
         "plan-review-panel",
         "popover",
         "question-panel",
@@ -6189,6 +6338,28 @@
           "path": "registry/blocks/agent/worker-share-card.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent/worker-share-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-visual-asset-board",
+      "type": "registry:block",
+      "title": "block-visual-asset-board",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "http://localhost:3000/r/button.json",
+        "http://localhost:3000/r/empty.json",
+        "http://localhost:3000/r/logo-kit.json",
+        "http://localhost:3000/r/skeleton.json",
+        "http://localhost:3000/r/utils.json"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/assets/visual-asset-board.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/assets/visual-asset-board.tsx"
         }
       ]
     },

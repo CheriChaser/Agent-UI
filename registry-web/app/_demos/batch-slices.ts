@@ -13,6 +13,7 @@ import { BATCH_SESSION_AGENT_ENTRIES } from "./batch-session-agent.demo"
 import { BATCH_SESSION_TREE_ENTRIES } from "./batch-session-tree.demo"
 import { BATCH_U1_ENTRIES } from "./batch-u1.demo"
 import { BATCH_U2_ENTRIES } from "./batch-u2.demo"
+import { BATCH_VISUAL_ASSET_ENTRIES } from "./batch-visual-assets.demo"
 import type { ShowcaseEntry, SingleComponentItem } from "./types"
 
 /**
@@ -40,7 +41,7 @@ export const BLOCK_SLICES: BatchSlice[] = [
   { id: "s2", label: "会话详情", hint: "头部 / 指标格 / 轮次柱 / 上下文折线 / 调用表 / 历史正文", entries: BATCH_S2_ENTRIES },
   { id: "a1", label: "子 Agent 与活动", hint: "时间线 / 份额卡 / 事件流 / 速度排行 / 状态灯", entries: BATCH_A1_ENTRIES },
   { id: "a2", label: "Agent 配置", hint: "切换行 / 模型选择 / 账户卡 / 供应商额度 / 权限档位", entries: BATCH_A2_ENTRIES },
-  { id: "r1", label: "请求账本", hint: "账本表 / 单行 / 状态 chip / 详情卡 / 筛选条", entries: BATCH_R1_ENTRIES },
+  { id: "r1", label: "请求账本", hint: "账本表 / 单行 / 控件 / 状态 chip / 详情卡 / 筛选条", entries: BATCH_R1_ENTRIES },
   { id: "r2", label: "请求分析", hint: "延迟分布 / token 拆分 / 错误率 / MCP 排行 / 用途占比", entries: BATCH_R2_ENTRIES },
 ]
 
@@ -70,9 +71,20 @@ export const SESSION_MGMT_SLICES: BatchSlice[] = [
   },
 ]
 
+/** 统一资源板有独立顶级板块，在批量页只作交互验收，不再并入组合组件。 */
+export const VISUAL_ASSET_SLICES: BatchSlice[] = [
+  {
+    id: "visual-assets",
+    label: "统一图像资源",
+    hint: "角色头像 / LLM 与服务商 / 客户端 · 搜索 / 分类 / 网格 / 列表 / 亮暗详情",
+    entries: BATCH_VISUAL_ASSET_ENTRIES,
+  },
+]
+
 export const BATCH_SLICES: BatchSlice[] = [
   ...BLOCK_SLICES,
   ...SESSION_MGMT_SLICES,
   ...SINGLE_SLICES,
   ...BRAND_SLICES,
+  ...VISUAL_ASSET_SLICES,
 ]

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "model-provider-mark",
+  "title": "model-provider-mark",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "http://localhost:3000/r/model-providers.json",
+    "http://localhost:3000/r/utils.json"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/model-provider-mark.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\nimport { BotIcon } from \"lucide-react\"\n\nimport { cn } from \"@/registry/lib/utils\"\nimport { modelProviderMark } from \"@/registry/ui/model-providers\"\n\nexport interface ModelProviderMarkProps\n  extends Omit<React.ComponentProps<\"span\">, \"children\"> {\n  providerId: string\n  /** 自定义网关只有显示名时，也尝试按显示名解析已知厂商。 */\n  providerName?: string | undefined\n  size?: number\n  /** auto 保留官方彩色版；mono 显式使用单墨路径。 */\n  tone?: \"auto\" | \"mono\"\n  label?: string | undefined\n  decorative?: boolean\n}\n\n/**\n * LLM 与服务商公共标记。SVG 路径和官方配色只从 model-providers.ts 读取，\n * 不在这里维护第二份品牌数据；未知服务商退回中性首字或通用机器人图标。\n */\nexport function ModelProviderMark({\n  providerId,\n  providerName,\n  size = 16,\n  tone = \"auto\",\n  label,\n  decorative = false,\n  className,\n  style,\n  ...props\n}: ModelProviderMarkProps) {\n  const mark =\n    modelProviderMark(providerId) ??\n    (providerName ? modelProviderMark(providerName) : undefined)\n  const pixels = Number.isFinite(size) ? Math.max(12, Math.round(size)) : 16\n  const uid = React.useId().replace(/[^a-zA-Z0-9]/g, \"\")\n  const useColor = tone === \"auto\" && mark?.color != null\n  const markup = mark ? (useColor ? mark.color : mark.body) : null\n  const inlineHtml = React.useMemo(\n    () =>\n      markup\n        ? markup.replace(/mp-[a-zA-Z0-9]+-/g, `mp-${uid}-`)\n        : null,\n    [markup, uid]\n  )\n  const accessibleName = label ?? mark?.label ?? providerName ?? providerId\n\n  return (\n    <span\n      {...props}\n      data-slot=\"model-provider-mark\"\n      data-provider={providerId.trim().toLowerCase() || undefined}\n      data-tone={tone}\n      role={decorative ? undefined : \"img\"}\n      aria-label={decorative ? undefined : accessibleName}\n      aria-hidden={decorative ? true : undefined}\n      className={cn(\n        \"relative inline-flex shrink-0 items-center justify-center\",\n        className\n      )}\n      style={{ width: pixels, height: pixels, ...style }}\n    >\n      {mark && inlineHtml ? (\n        <svg\n          viewBox={mark.viewBox}\n          className=\"size-full shrink-0\"\n          fill={useColor ? \"none\" : \"currentColor\"}\n          aria-hidden=\"true\"\n          focusable=\"false\"\n          // Build-time marks from this repository, never caller-supplied SVG.\n          dangerouslySetInnerHTML={{ __html: inlineHtml }}\n        />\n      ) : (providerName ?? providerId).trim() ? (\n        <span\n          aria-hidden=\"true\"\n          className=\"inline-flex size-full items-center justify-center rounded-sm bg-foreground/10 font-mono text-[0.625em] leading-none font-semibold text-current\"\n        >\n          {(providerName ?? providerId).trim().charAt(0).toUpperCase()}\n        </span>\n      ) : (\n        <BotIcon className=\"size-full\" aria-hidden=\"true\" />\n      )}\n      {providerId.trim().toLowerCase() === \"deepseek-account\" ? (\n        <span\n          aria-hidden=\"true\"\n          className=\"absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full bg-primary ring-1 ring-background\"\n        />\n      ) : null}\n    </span>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

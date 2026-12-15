@@ -107,6 +107,7 @@ blocks/*  ──▶  motion/*  ──(可包裹/组合)──▶  ui/*  ──�
 ### 铁律 3：组件入库“四维准入标准”
 任何组件（尤其是外部引入的动效组件与自建 Block）入库前必须完成以下标准化改造：
 1. **Token 纯净化（零硬编码颜色）**：严禁写死 `#fff`、`#000`、`rgba(...)` 或固定色相 Tailwind 类（如 `bg-purple-600`）。基础 Token 只存纯色（OKLCH），半透明光效统一使用 `bg-primary/15` 或 `color-mix(in oklab, var(--primary) 15%, transparent)`，确保亮/暗主题一键无缝切换且满足 WCAG 对比度。
+   > **唯一例外：第三方商标图形。** `registry/lib/agent-brand-marks.ts` 与 `registry/ui/model-providers.ts` 里的厂商 LOGO 必须保留官方原色（写死十六进制），**禁止**改写成 `currentColor` / `var(--chart-*)` / `var(--background)`。品牌色跟着皮肤变，LOGO 就不再是那个品牌了——这条曾经被违反过，`tests/agent-brand-marks.test.mjs` 现在把它钉死。只有官方本身只有单色墨的标记才用 `currentColor`。
 2. **v4 结构与容器响应式对齐**：统一采用 React 19 原生 `ref` 属性与 `data-slot="..."` 标记；复合区块外层优先使用 `@container` 容器查询替代死板的全局视口断点，数字指标统一添加 `tabular-nums`。
 3. **性能与无障碍兜底**：所有 `motion/*` 组件必须支持 `prefers-reduced-motion`（如 `motion-reduce:hidden` 或静态回退）；涉及 WebGL / Canvas（`ogl` / `three`）的背景组件必须封装动态懒加载（`ssr: false`）与视口外暂停逻辑。
 4. **边界状态完备**：复合块必须处理超长文本截断（`truncate` / `line-clamp`）、空数据占位（`Empty`）与加载骨架态（`Skeleton`）。

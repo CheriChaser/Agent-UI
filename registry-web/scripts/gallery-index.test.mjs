@@ -43,21 +43,27 @@ test("每个资产的 files[].path 都真实存在", () => {
     )
     if (asset.type === "registry:theme") {
       assert.equal(asset.path, `registry/themes/${asset.name}.json`)
+    } else if (asset.type === "registry:file") {
+      assert.match(asset.path, /\.(mjs|json|png)$/)
     } else {
       assert.match(asset.path, /\.(tsx|ts)$/)
     }
   }
 })
 
-test("展位总数、去重与 approval-panel 的双展位", () => {
-  assert.equal(snapshot.stats.placements.total, 188)
-  assert.equal(snapshot.stats.placements.uniqueAssets, 187)
-  assert.deepEqual(snapshot.stats.placements.bySurface, { batch: 72, page: 116 })
+test("展位总数、去重与跨板块双展位", () => {
+  assert.equal(snapshot.stats.placements.total, 190)
+  assert.equal(snapshot.stats.placements.uniqueAssets, 188)
+  assert.deepEqual(snapshot.stats.placements.bySurface, { batch: 73, page: 117 })
 
-  assert.equal(snapshot.duplicates.length, 1)
+  assert.equal(snapshot.duplicates.length, 2)
   assert.deepEqual(snapshot.duplicates[0], {
     asset: "approval-panel",
     placements: ["block-composer-takeovers", "single-approval-panel"],
+  })
+  assert.deepEqual(snapshot.duplicates[1], {
+    asset: "block-visual-asset-board",
+    placements: ["block-visual-asset-board", "batch-visual-asset-board"],
   })
 
   const ids = snapshot.placements.map((placement) => placement.id)
@@ -114,10 +120,10 @@ test("覆盖分类：可预览 / 内部依赖 / 叶子 / 主题，且叶子名�
   }
 })
 
-test("slice 结构：3 个总览切片 + 14 个批量切片，demo 模块全部有归属", () => {
-  assert.equal(snapshot.slices.length, 17)
-  assert.equal(snapshot.slices.filter((slice) => slice.surface === "page").length, 3)
-  assert.equal(snapshot.slices.filter((slice) => slice.surface === "batch").length, 14)
+test("slice 结构：4 个总览切片 + 15 个批量切片，demo 模块全部有归属", () => {
+  assert.equal(snapshot.slices.length, 19)
+  assert.equal(snapshot.slices.filter((slice) => slice.surface === "page").length, 4)
+  assert.equal(snapshot.slices.filter((slice) => slice.surface === "batch").length, 15)
 
   const sliceIds = new Set(snapshot.slices.map((slice) => slice.id))
   for (const placement of snapshot.placements) {
@@ -167,11 +173,11 @@ test("落盘的 gallery-snapshot.json 与源码一致（漂移检测）", () => 
   )
 })
 
-test("三个板块覆盖全部展位：单一组件 / 组合组件 / 设计底座", () => {
+test("四个板块覆盖全部展位：单一组件 / 组合组件 / 设计底座 / 图像资源", () => {
   const cards = snapshot.placements.filter((p) => p.kind === "card")
   const booths = snapshot.placements.filter((p) => p.kind === "booth")
 
-  // 每一个展位都必须能落到三个板块之一，不允许有“无家可归”的组件
+  // 每一个展位都必须能落到四个板块之一，不允许有“无家可归”的组件
   assert.equal(
     cards.length + booths.length,
     snapshot.stats.placements.total,
@@ -185,7 +191,7 @@ test("三个板块覆盖全部展位：单一组件 / 组合组件 / 设计底�
 
   const pageBooths = booths.filter((p) => p.surface === "page")
   const batchBooths = booths.filter((p) => p.surface === "batch")
-  assert.equal(pageBooths.length, 21, "总览页 20 个复合块 + 1 个令牌底座（设置、右侧栏、首启均已整合进科研工作台）")
+  assert.equal(pageBooths.length, 22, "总览页 20 个复合块 + 1 个令牌底座 + 1 个图像资源板")
   assert.ok(pageBooths.some((entry) => entry.asset === "block-topic-create-wizard"))
   const workbenchBooth = pageBooths.filter((p) => p.asset === "block-research-workbench")
   assert.deepEqual(workbenchBooth.map((p) => p.slice), ["compounds"])
@@ -196,10 +202,12 @@ test("三个板块覆盖全部展位：单一组件 / 组合组件 / 设计底�
   const firstRunDeps = snapshot.assets.find((a) => a.name === "block-research-first-run-flow")?.dependencies ?? []
   assert.ok(firstRunDeps.includes("stage-stepper"))
   assert.ok(firstRunDeps.includes("fx-side-rays"))
-  assert.equal(batchBooths.length, 56, "批量画廊的复合块展位应有 56 个，并入组合组件")
+  assert.equal(batchBooths.length, 57, "批量画廊的复合块展位 56 个 + 图像资源验收板 1 个")
 
   const tokensBooth = pageBooths.filter((p) => p.slice === "tokens")
   assert.equal(tokensBooth.length, 1, "令牌底座展位应归入设计底座")
+  const assetsBooth = pageBooths.filter((p) => p.slice === "assets")
+  assert.equal(assetsBooth.length, 1, "图像资源展位应归入独立板块")
 
   // 内部源码不单独成列表：它们必须是某个资产的 registryDependencies，
   // 才能通过「组合组件」的依赖行被找到

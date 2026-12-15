@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "visual-asset-preview",
+  "title": "visual-asset-preview",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "http://localhost:3000/r/agent-mark.json",
+    "http://localhost:3000/r/model-provider-mark.json",
+    "http://localhost:3000/r/research-agent-avatar.json",
+    "http://localhost:3000/r/utils.json",
+    "http://localhost:3000/r/visual-assets.json"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/visual-asset-preview.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\nimport { ImageOffIcon } from \"lucide-react\"\n\nimport { cn } from \"@/registry/lib/utils\"\nimport { AgentMark } from \"@/registry/ui/agent-mark\"\nimport { ModelProviderMark } from \"@/registry/ui/model-provider-mark\"\nimport {\n  ResearchAgentAvatar,\n  type ResearchAgentAvatarShape,\n  type ResearchAgentAvatarStatus,\n} from \"@/registry/ui/research-agent-avatar\"\nimport {\n  getVisualAsset,\n  type VisualAsset,\n} from \"@/registry/ui/visual-assets\"\n\nexport interface VisualAssetPreviewProps\n  extends Omit<React.ComponentProps<\"span\">, \"children\"> {\n  asset: VisualAsset | string\n  size?: number\n  tone?: \"auto\" | \"mono\"\n  avatarShape?: ResearchAgentAvatarShape\n  avatarStatus?: ResearchAgentAvatarStatus\n  /** light/dark 使用局部 Studio 令牌，便于在任意全局皮肤下并排检查对比度。 */\n  surface?: \"none\" | \"light\" | \"dark\"\n  decorative?: boolean\n}\n\n/** 按资源类型分派到各自事实源的渲染器，不尝试把 SVG 与 PNG 强行统一为同一接口。 */\nexport function VisualAssetPreview({\n  asset,\n  size = 56,\n  tone = \"auto\",\n  avatarShape = \"circle\",\n  avatarStatus = \"none\",\n  surface = \"none\",\n  decorative = false,\n  className,\n  style,\n  ...props\n}: VisualAssetPreviewProps) {\n  const resolved = typeof asset === \"string\" ? getVisualAsset(asset) : asset\n  const pixels = Number.isFinite(size) ? Math.max(16, Math.round(size)) : 56\n\n  return (\n    <span\n      {...props}\n      data-slot=\"visual-asset-preview\"\n      data-asset={resolved?.id}\n      data-surface={surface}\n      data-theme={surface === \"none\" ? undefined : \"studio\"}\n      className={cn(\n        \"inline-flex shrink-0 items-center justify-center overflow-hidden\",\n        surface !== \"none\" && \"rounded-lg bg-background text-foreground\",\n        surface === \"dark\" && \"dark\",\n        className\n      )}\n      style={{ width: pixels, height: pixels, ...style }}\n    >\n      {resolved?.kind === \"avatar\" ? (\n        <ResearchAgentAvatar\n          agent={resolved.sourceId}\n          size={pixels}\n          shape={avatarShape}\n          status={avatarStatus}\n          tone={tone}\n          decorative={decorative}\n        />\n      ) : resolved?.kind === \"provider\" ? (\n        <ModelProviderMark\n          providerId={resolved.sourceId}\n          size={pixels}\n          tone={tone}\n          decorative={decorative}\n        />\n      ) : resolved?.kind === \"client\" ? (\n        <AgentMark\n          brand={resolved.sourceId}\n          size=\"xl\"\n          tone={tone}\n          decorative={decorative}\n          className=\"[&>svg]:size-full\"\n          style={{ width: pixels, height: pixels }}\n        />\n      ) : (\n        <span\n          role={decorative ? undefined : \"img\"}\n          aria-label={decorative ? undefined : \"未知图像资源\"}\n          aria-hidden={decorative ? true : undefined}\n          className=\"flex size-full items-center justify-center bg-muted text-muted-foreground\"\n        >\n          <ImageOffIcon className=\"size-1/2\" aria-hidden=\"true\" />\n        </span>\n      )}\n    </span>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

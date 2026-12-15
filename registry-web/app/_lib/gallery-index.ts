@@ -5,15 +5,16 @@ export type GalleryCoverage = "previewed" | "internal" | "leaf" | "theme"
 export type GalleryPlacementKind = "booth" | "card"
 
 /** registry.json 的 type 形如 `registry:ui`；画廊 UI 只关心后半段 */
-export type GalleryAssetType = "block" | "ui" | "lib" | "hook" | "theme"
+export type GalleryAssetType = "block" | "ui" | "lib" | "hook" | "theme" | "file"
 
-/** registry.json 目前只产出这五种 type；新增类型必须在这里显式登记 */
+/** registry.json 目前只产出这六种 type；新增类型必须在这里显式登记 */
 const REGISTRY_TYPE_TO_ASSET_TYPE: Record<string, GalleryAssetType> = {
   "registry:block": "block",
   "registry:ui": "ui",
   "registry:lib": "lib",
   "registry:hook": "hook",
   "registry:theme": "theme",
+  "registry:file": "file",
 }
 
 function assetTypeOf(type: string): GalleryAssetType {

@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { ArrowRightIcon, ExternalLinkIcon } from "lucide-react"
 
 import {
@@ -21,6 +22,7 @@ import {
   type SingleComponentItem,
 } from "@/app/_demos"
 import { BATCH_SLICES } from "@/app/_demos/batch-slices"
+import { VisualAssetGalleryDemo } from "@/app/_demos/visual-assets.demo"
 import {
   GALLERY_ASSETS,
   GALLERY_PLACEMENTS,
@@ -35,6 +37,7 @@ import {
   scrollToElement,
 } from "@/app/_lib/gallery-hash"
 import { Button } from "@/registry/ui/button"
+import { VISUAL_ASSETS } from "@/registry/ui/visual-assets"
 import {
   Empty,
   EmptyContent,
@@ -44,18 +47,11 @@ import {
 } from "@/registry/ui/empty"
 
 /* ============================================================================
- * 组件画廊：三个顶级板块
+ * 组件画廊：四个顶级板块
  *
- *  ① 单一组件 —— 原子组件卡片墙（总览页 85 张 + 批量画廊 16 张单件卡）
- *  ② 组合组件 —— 复合块与整块页面（总览 20 个展位 + 批量 56 个展位）
- *  ③ 设计底座 —— L0 令牌、中文混排与九套主题
- *
- * 后来并入的东西全部落在这三块里：
- *  - 批量画廊的 72 个展位按类型拆分，块级进「组合组件」的切片 chip，原子级进「单一组件」；
- *  - 119 项内部源码依赖不单独成列表，作为所属块目录下的「源码附件」出现在「组合组件」；
- *  - 9 套主题在设计底座里以元数据卡呈现。
- *
- * 计数全部来自 demo 数组与 GALLERY_ASSETS，页面不写死任何总数。
+ *  ① 单一组件  ② 组合组件  ③ 设计底座  ④ 图像资源
+ * 图像资源板有独立搜索与分类；它的批量页只用于交互验收，不重复并入组合组件。
+ * 计数全部来自 demo 数组、VISUAL_ASSETS 与 GALLERY_ASSETS，页面不写死总数。
  * ============================================================================ */
 
 const PAGE_PLACEMENT_BY_ASSET = new Map<string, GalleryPlacement>()
@@ -84,9 +80,9 @@ const ALL_SINGLES: SingleComponentItem[] = (() => {
   return merged
 })()
 
-/** 批量画廊里带展位的切片（56 个展位）：并入「组合组件」 */
+/** 批量画廊里带展位的切片：并入「组合组件」，图像资源有独立板块不重复计入。 */
 const BATCH_BOOTH_GROUPS = BATCH_SLICES.filter(
-  (slice) => (slice.entries?.length ?? 0) > 0
+  (slice) => slice.id !== "visual-assets" && (slice.entries?.length ?? 0) > 0
 )
 
 const PAGE_COMPOUNDS = COMPOUND_BLOCK_ENTRIES
@@ -267,6 +263,8 @@ export default function GalleryHomePage() {
     } else if (placement.slice === "singles") {
       setView("singles")
       setActiveCategory("all")
+    } else if (placement.slice === "assets") {
+      setView("assets")
     } else {
       setView("tokens")
     }
@@ -445,6 +443,7 @@ export default function GalleryHomePage() {
         onViewChange={changeView}
         singleCount={ALL_SINGLES.length}
         compoundCount={COMPOUND_COUNT}
+        visualAssetCount={VISUAL_ASSETS.length}
         totalRegistryCount={GALLERY_ASSETS.length}
         searchQuery={query}
         onSearchChange={setQuery}
@@ -641,6 +640,42 @@ export default function GalleryHomePage() {
                 ))}
               </div>
             </section>
+          </div>
+        )}
+
+        {/* ④ 图像资源 / 独立 Logo 组件库 ------------------------------------------------ */}
+        {view === "assets" && (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card px-4 py-3 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-foreground">
+                  独立 Logo 组件库（自研头像 + LLM 厂商 + 客户端）
+                </span>
+                <span className="text-muted-foreground">
+                  可单独访问纯净走廊页或通过 <code className="rounded bg-muted px-1 py-0.5 font-mono">logo-kit</code> 一键安装
+                </span>
+              </div>
+              <Link
+                href="/logos/"
+                className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              >
+                打开独立 Logo 走廊
+                <ArrowRightIcon className="size-3" />
+              </Link>
+            </div>
+            <PreviewBooth
+              id="block-visual-asset-board"
+              title="统一图像资源库"
+              registryName="block-visual-asset-board"
+              sourceOrigin="custom-block"
+              sourcePath="registry-web/registry/blocks/assets/visual-asset-board.tsx"
+              description="自研头像、LLM 与服务商、智能体客户端共用目录；支持二级分组、整墙亮暗底对照、JSX/SVG 一键复制与多尺寸原图下载。"
+              usageSnippet={`import { VisualAssetBoard } from "@/components/blocks/assets/visual-asset-board"
+
+<VisualAssetBoard />`}
+            >
+              <VisualAssetGalleryDemo query={query} searchable={false} />
+            </PreviewBooth>
           </div>
         )}
       </GalleryShell>

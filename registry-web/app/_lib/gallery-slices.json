@@ -35,6 +35,15 @@
       "kind": "booths"
     },
     {
+      "id": "assets",
+      "surface": "page",
+      "label": "图像资源",
+      "hint": "科研角色、LLM 与服务商、智能体客户端的统一图像资源目录",
+      "order": 40,
+      "files": ["visual-assets.demo.tsx"],
+      "kind": "booths"
+    },
+    {
       "id": "q1",
       "surface": "batch",
       "label": "配额卡组",
@@ -110,7 +119,7 @@
       "id": "r1",
       "surface": "batch",
       "label": "请求账本",
-      "hint": "账本表 / 单行 / 状态 chip / 详情卡 / 筛选条",
+      "hint": "账本表 / 单行 / 控件 / 状态 chip / 详情卡 / 筛选条",
       "order": 180,
       "files": ["batch-r1.demo.tsx"],
       "kind": "booths"
@@ -162,6 +171,15 @@
       "order": 230,
       "files": ["batch-brand.demo.tsx"],
       "kind": "mixed"
+    },
+    {
+      "id": "visual-assets",
+      "surface": "batch",
+      "label": "统一图像资源",
+      "hint": "角色头像 / LLM 与服务商 / 客户端 · 搜索 / 分类 / 网格 / 列表 / 亮暗详情",
+      "order": 240,
+      "files": ["batch-visual-assets.demo.tsx"],
+      "kind": "booths"
     }
   ]
 }

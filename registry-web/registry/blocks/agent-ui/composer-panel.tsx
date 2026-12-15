@@ -50,7 +50,7 @@ import {
   type QuestionItem,
 } from "@/registry/ui/question-panel"
 import { QueueDock, type QueueDockItem } from "@/registry/ui/queue-dock"
-import { modelProviderMark } from "@/registry/ui/model-providers"
+import { ModelProviderMark } from "@/registry/ui/model-provider-mark"
 import {
   Popover,
   PopoverContent,
@@ -527,45 +527,14 @@ function ProviderGlyph({
   providerId: string
   providerName?: string
 }) {
-  const mark =
-    modelProviderMark(providerId) ??
-    (providerName ? modelProviderMark(providerName) : undefined)
-  if (!mark) {
-    const label = (providerName ?? providerId).trim()
-    const initial = label.charAt(0).toUpperCase()
-    if (!initial) return <BotIcon strokeWidth={1.5} className="size-3.5 shrink-0" aria-hidden />
-    return (
-      <span
-        aria-hidden
-        className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-sm bg-foreground/10 font-mono text-[10px] leading-none font-semibold text-current"
-      >
-        {initial}
-      </span>
-    )
-  }
-  const markup = mark.color ?? mark.body
-  const icon = (
-    <svg
-      viewBox={mark.viewBox}
-      className="size-3.5 shrink-0"
-      fill={mark.color == null ? "currentColor" : "none"}
-      aria-hidden
-      // Build-time mark from this repo, never caller- or user-supplied.
-      dangerouslySetInnerHTML={{ __html: markup }}
+  return (
+    <ModelProviderMark
+      providerId={providerId}
+      providerName={providerName}
+      size={14}
+      decorative
     />
   )
-  if (providerId.trim().toLowerCase() === "deepseek-account") {
-    return (
-      <span className="relative inline-flex size-3.5 shrink-0 items-center justify-center">
-        {icon}
-        <span
-          aria-hidden
-          className="absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full bg-primary ring-1 ring-background"
-        />
-      </span>
-    )
-  }
-  return icon
 }
 
 function PermissionGlyph({ mode, className }: { mode: ComposerPermissionMode; className?: string }) {

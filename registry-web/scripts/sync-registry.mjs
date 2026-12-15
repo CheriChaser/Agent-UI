@@ -3,6 +3,9 @@ import path from "node:path"
 
 const root = path.resolve(import.meta.dirname, "..")
 const registryDir = path.join(root, "registry")
+const registryBase = (
+  process.env.NEXT_PUBLIC_REGISTRY_BASE?.trim() || "http://localhost:3000"
+).replace(/\/+$/, "")
 
 function walk(dir) {
   if (!fs.existsSync(dir)) return []
@@ -139,7 +142,54 @@ for (const file of walk(path.join(registryDir, "hooks")).filter((f) =>
   })
 }
 
-// 4. Official & Purified UI Primitives (registry/ui/*.tsx)
+// 4. Visual asset installer：shadcn 会按 UTF-8 写 registry:file，不能直接装 PNG。
+// 分发 ZIP 下载器与校验清单；安装主组件后需显式执行脚本，脚本再以二进制写图。
+const avatarInstaller = path.join(
+  registryDir,
+  "scripts",
+  "install-research-agent-avatar-assets.mjs"
+)
+const avatarManifest = path.join(
+  registryDir,
+  "assets",
+  "research-agent-avatars",
+  "manifest.json"
+)
+if (fs.existsSync(avatarInstaller) && fs.existsSync(avatarManifest)) {
+  items.push({
+    name: "research-agent-avatar-assets",
+    type: "registry:file",
+    title: "Research agent avatar binary installer",
+    description:
+      "Installs the versioned ZIP, then verifies SHA-256, manifest and PNG headers. Run: node scripts/install-research-agent-avatar-assets.mjs",
+    dependencies: ["fflate"],
+    files: [
+      {
+        path: path.relative(root, avatarInstaller).replace(/\\/g, "/"),
+        type: "registry:file",
+        target: "scripts/install-research-agent-avatar-assets.mjs",
+      },
+      {
+        path: path.relative(root, avatarManifest).replace(/\\/g, "/"),
+        type: "registry:file",
+        target: "scripts/research-agent-avatar-assets.json",
+      },
+    ],
+  })
+}
+
+const SELF_HOSTED_LOGO_ITEMS = new Set([
+  "research-agent-avatar",
+  "model-provider-mark",
+  "agent-mark",
+  "visual-assets",
+  "visual-asset-preview",
+  "visual-asset-card",
+  "logo-kit",
+  "block-visual-asset-board",
+])
+
+// 5. Official & Purified UI Primitives (registry/ui/*.tsx)
 for (const file of walk(path.join(registryDir, "ui")).filter((f) =>
   /\.(ts|tsx)$/.test(f)
 )) {
@@ -149,12 +199,24 @@ for (const file of walk(path.join(registryDir, "ui")).filter((f) =>
     fs.readFileSync(file, "utf8"),
     file
   )
+  if (name === "research-agent-avatar") {
+    registryDependencies.push("research-agent-avatar-assets")
+  }
+  const resolvedDeps = [...new Set(registryDependencies)]
+    .filter((d) => d !== name)
+    .sort()
+    .map((dependency) =>
+      // 裸名称会被 CLI 错送到 ui.shadcn.com；Logo 子库的私有依赖统一使用同一站点的完整 URL。
+      SELF_HOSTED_LOGO_ITEMS.has(name)
+        ? `${registryBase}/r/${dependency}.json`
+        : dependency
+    )
   items.push({
     name,
     type: "registry:ui",
     title: name,
     dependencies,
-    registryDependencies: registryDependencies.filter((d) => d !== name),
+    registryDependencies: resolvedDeps,
     files: [{ path: relPath, type: "registry:ui" }],
   })
 }
@@ -209,6 +271,13 @@ for (const file of walk(path.join(registryDir, "blocks")).filter((f) =>
     file
   )
   const extraMeta = readOptionalMeta(file)
+  const resolvedBlockDeps = registryDependencies
+    .filter((d) => d !== name)
+    .map((dependency) =>
+      SELF_HOSTED_LOGO_ITEMS.has(name)
+        ? `${registryBase}/r/${dependency}.json`
+        : dependency
+    )
   items.push({
     name,
     type: "registry:block",
@@ -216,7 +285,7 @@ for (const file of walk(path.join(registryDir, "blocks")).filter((f) =>
     ...(extraMeta.description ? { description: extraMeta.description } : {}),
     ...(extraMeta.css ? { css: extraMeta.css } : {}),
     dependencies,
-    registryDependencies: registryDependencies.filter((d) => d !== name),
+    registryDependencies: resolvedBlockDeps,
     files: [
       {
         path: relPath,

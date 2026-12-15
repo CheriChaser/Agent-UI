@@ -1,0 +1,146 @@
+"use client"
+
+import * as React from "react"
+
+import {
+  getResearchAgentAvatar,
+  researchAgentAvatarSrcSet,
+  researchAgentAvatarUrl,
+  RESEARCH_AGENT_AVATAR_ASSET_BASE,
+  type ResearchAgentAvatarId,
+} from "@/registry/lib/research-agent-avatars"
+import { cn } from "@/registry/lib/utils"
+
+export type ResearchAgentAvatarShape = "circle" | "rounded" | "none"
+export type ResearchAgentAvatarStatus =
+  | "none"
+  | "online"
+  | "offline"
+  | "busy"
+  | "error"
+
+export interface ResearchAgentAvatarProps
+  extends Omit<React.ComponentProps<"span">, "children"> {
+  agent: ResearchAgentAvatarId | string
+  name?: string | undefined
+  size?: number
+  shape?: ResearchAgentAvatarShape
+  status?: ResearchAgentAvatarStatus
+  tone?: "auto" | "mono"
+  assetBaseUrl?: string
+  loading?: "eager" | "lazy"
+  decorative?: boolean
+}
+
+const STATUS_LABEL: Record<
+  Exclude<ResearchAgentAvatarStatus, "none">,
+  string
+> = {
+  online: "在线",
+  offline: "离线",
+  busy: "忙碌",
+  error: "异常",
+}
+
+const STATUS_CLASS: Record<
+  Exclude<ResearchAgentAvatarStatus, "none">,
+  string
+> = {
+  online: "bg-success",
+  offline: "bg-muted-foreground/60",
+  busy: "bg-warning",
+  error: "bg-destructive",
+}
+
+/**
+ * 固定尺寸、多档 srcSet 的科研角色头像；图片缺失或加载失败时明确退回中性首字。
+ * CLI 安装后执行 `node scripts/install-research-agent-avatar-assets.mjs` 写入 PNG。
+ */
+export function ResearchAgentAvatar({
+  agent,
+  name,
+  size = 64,
+  shape = "circle",
+  status = "none",
+  tone = "auto",
+  assetBaseUrl = RESEARCH_AGENT_AVATAR_ASSET_BASE,
+  loading = "lazy",
+  decorative = false,
+  className,
+  style,
+  ...props
+}: ResearchAgentAvatarProps) {
+  const resolved = getResearchAgentAvatar(agent)
+  const displayName = name ?? resolved?.name ?? agent.trim() ?? "未知角色"
+  const pixels = Number.isFinite(size) ? Math.max(16, Math.round(size)) : 64
+  const src = resolved
+    ? researchAgentAvatarUrl(resolved.id, 128, assetBaseUrl)
+    : ""
+  const [failedSrc, setFailedSrc] = React.useState<string | null>(null)
+  const showFallback = !resolved || failedSrc === src
+  const accessibleName =
+    status === "none" ? displayName : `${displayName}，${STATUS_LABEL[status]}`
+
+  return (
+    <span
+      {...props}
+      data-slot="research-agent-avatar"
+      data-agent={resolved?.id ?? agent}
+      data-shape={shape}
+      data-status={status}
+      data-load-state={showFallback ? "fallback" : "image"}
+      role={decorative ? undefined : "img"}
+      aria-label={decorative ? undefined : accessibleName}
+      aria-hidden={decorative ? true : undefined}
+      className={cn(
+        "relative inline-flex shrink-0 align-middle",
+        tone === "mono" && "grayscale",
+        className
+      )}
+      style={{ width: pixels, height: pixels, ...style }}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex size-full items-center justify-center overflow-hidden",
+          shape === "circle" && "rounded-full",
+          shape === "rounded" && "rounded-[28%]",
+          shape === "none" && "rounded-none",
+          showFallback && "bg-muted text-muted-foreground"
+        )}
+      >
+        {showFallback ? (
+          <span
+            className="font-medium leading-none"
+            style={{ fontSize: Math.max(10, Math.round(pixels * 0.32)) }}
+          >
+            {displayName.trim().charAt(0).toUpperCase() || "?"}
+          </span>
+        ) : (
+          <img
+            src={src}
+            srcSet={researchAgentAvatarSrcSet(resolved.id, assetBaseUrl)}
+            sizes={`${pixels}px`}
+            width={pixels}
+            height={pixels}
+            alt=""
+            loading={loading}
+            decoding="async"
+            draggable="false"
+            className="size-full object-contain"
+            onError={() => setFailedSrc(src)}
+          />
+        )}
+      </span>
+      {status !== "none" ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "absolute right-0 bottom-0 size-[22%] rounded-full border-2 border-background",
+            STATUS_CLASS[status]
+          )}
+        />
+      ) : null}
+    </span>
+  )
+}

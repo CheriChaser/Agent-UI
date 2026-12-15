@@ -80,7 +80,7 @@ test('host content replaces the stage, not navigation or exit, and the original 
   }
 })
 
-test('themed brand marks retain local gradient references, path geometry and bitmap fallbacks', () => {
+test('brand marks keep official colours: no theme variables, gradients still local', () => {
   assert.equal(Object.keys(AGENT_BRAND_MARKS).length, 36)
   for (const [id, mark] of Object.entries(AGENT_BRAND_MARKS)) {
     if (['teleagent', 'zcode'].includes(id)) {
@@ -88,10 +88,11 @@ test('themed brand marks retain local gradient references, path geometry and bit
       continue
     }
     assert.match(mark, /<svg.*viewBox=.*<path/)
-    assert.doesNotMatch(mark, /#[0-9a-f]{3,8}\b|\brgba?\s*\(/i)
+    assert.doesNotMatch(mark, /var\(--/)
     for (const [, ref] of mark.matchAll(/url\(#([^)]+)\)/g)) assert.ok(mark.includes(`id="${ref}"`), id)
   }
-  assert.match(AGENT_BRAND_MARKS.codex, /fill="var\(--background\)"/)
+  // 彩色标保留官方十六进制原色；完整的颜色策略见 tests/agent-brand-marks.test.mjs
+  assert.match(AGENT_BRAND_MARKS.codex, /fill="#fff"/)
   assert.equal(agentBrandTone(4), 'var(--chart-4)')
   assert.equal(agentBrandTone(NaN), 'var(--chart-1)')
 })

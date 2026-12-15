@@ -2,7 +2,7 @@
 
 import * as React from "react"
 
-import { AGENT_BRAND_MARKS } from "@/registry/lib/agent-brand-marks"
+import { AGENT_BRAND_MARKS, AGENT_BRAND_MARK_META } from "@/registry/lib/agent-brand-marks"
 import {
   agentBrandTone,
   getAgentBrand,
@@ -50,6 +50,10 @@ const SHAPE_PATHS: Record<AgentBrandShape, string> = {
 /**
  * 智能体标记：默认渲染随库分发、带归属说明的官方标记（见 docs/brand-icons-notice.md），
  * 只对未收录的 id 退回自绘几何单字，这样统计页里既有真实品牌识别，也没有凭空发明新品牌。
+ *
+ * 颜色规则：官方彩色版标记自带十六进制原色，**不跟随主题**——换皮肤、切亮暗都不会改色；
+ * 官方只有单色墨的标记用 currentColor 跟随所在文字的颜色（这也是它在深色底上仍然可见的原因）。
+ * 需要整条工具栏统一转灰时用 tone="mono"，那是显式的降级，不是默认行为。
  */
 export function AgentMark({
   brand,
@@ -65,6 +69,7 @@ export function AgentMark({
 }: AgentMarkProps) {
   const resolved = getAgentBrand(brand)
   const bundled = AGENT_BRAND_MARKS[resolved.id]
+  const meta = AGENT_BRAND_MARK_META[resolved.id]
   const px = SIZE_PX[size]
 
   // 位图（含 PNG data URI）走 <img>；矢量标记内联，才能跟着尺寸无损缩放
@@ -88,12 +93,13 @@ export function AgentMark({
       data-brand={resolved.id}
       data-shape={outline}
       data-bundled={Boolean(bundled) || undefined}
+      data-ink={bundled ? (meta?.ink ?? "color") : undefined}
+      data-tile={meta?.tile ? "true" : undefined}
       role={decorative ? undefined : "img"}
       aria-label={decorative ? undefined : accessibleName}
       aria-hidden={decorative ? true : undefined}
       className={cn(
         "inline-flex shrink-0 items-center justify-center",
-        bundled && "text-foreground",
         tone === "mono" && "grayscale opacity-80",
         className
       )}
@@ -109,12 +115,19 @@ export function AgentMark({
           src={imageSrc}
           alt=""
           aria-hidden="true"
-          className="size-full object-contain p-0.5"
+          className={cn(
+            "object-contain p-0.5",
+            meta?.tile ? "size-[82%]" : "size-full"
+          )}
         />
       ) : inlineHtml ? (
         <span
           aria-hidden="true"
-          className="block size-full p-0.5 [&>svg]:size-full"
+          className={cn(
+            "flex size-full items-center justify-center p-0.5 [&>svg]:block",
+            // 铺满型徽标（圆角方块、实心块）画到盒子边缘会显得比线性标大一圈，按 82% 绘制
+            meta?.tile ? "[&>svg]:size-[82%]" : "[&>svg]:size-full"
+          )}
           // 生成脚本已去掉 script/style/on*/外部 href，并给渐变与裁剪 id 加了品牌前缀
           dangerouslySetInnerHTML={{ __html: inlineHtml }}
         />
