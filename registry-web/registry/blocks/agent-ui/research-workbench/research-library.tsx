@@ -1433,7 +1433,7 @@ export function ResearchLibrary({
               )
             ) : (
             <>
-            {!providedLibrary ? (
+            {!providedLibrary || autoOrganize ? (
               <LibraryAutoOrganizeBar
                 papers={papers}
                 {...(autoOrganize ? { status: autoOrganize } : {})}

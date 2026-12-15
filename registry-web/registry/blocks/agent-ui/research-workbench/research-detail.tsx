@@ -749,7 +749,7 @@ export function ResearchDetail({
     const activeEl = tabListRef.current?.querySelector<HTMLElement>(
       '[data-slot="research-detail-tab"][data-state="active"]'
     )
-    activeEl?.scrollIntoView({ inline: "nearest", block: "nearest" })
+    activeEl?.scrollIntoView?.({ inline: "nearest", block: "nearest" })
   }, [open, activeTab?.id, tabs.length])
 
   if (!open) return null

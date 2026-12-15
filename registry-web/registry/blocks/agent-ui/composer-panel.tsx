@@ -2108,7 +2108,7 @@ export function ComposerModelPicker({
           >
             {triggerText}
           </span>
-          {isCatalogMode && catalogEffortLabel ? (
+          {isCatalogMode && catalogEffortLabel && effectiveReasoningEffort !== undefined ? (
             <span
               data-slot="composer-model-effort-caption"
               className="shrink-0 font-normal text-muted-foreground @max-[520px]/composer:hidden"
@@ -2141,7 +2141,7 @@ export function ComposerModelPicker({
           }
         }}
         className={cn(
-          "flex max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl p-2",
+          "pointer-events-auto flex max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl p-2",
           hasSourceGroups
             ? "h-88 w-96 flex-col gap-2"
             : "h-72 w-[360px] gap-2"
@@ -2331,48 +2331,50 @@ export function ComposerModelPicker({
                       <div className="flex flex-col gap-1">
                         {group.entries.map(({ provider, model, label }) => {
                   const checked = model.id === currentModelId
-                  const hasModelReasoning =
-                    Boolean(model.reasoning) &&
-                    (model.reasoning?.efforts.length ?? 0) > 0
                   return (
                     <div
                       key={`${provider.id}:${model.id}`}
+                      data-slot="composer-model-row"
+                      data-model-id={model.id}
+                      data-checked={checked ? "true" : undefined}
                       className={cn(
-                        "flex items-center justify-between gap-1.5 rounded-xl px-2 py-1.5 transition-colors",
+                        "group relative flex items-center justify-between gap-1.5 rounded-xl px-2 py-1.5 transition-colors",
                         checked ? "bg-accent" : "hover:bg-muted/60"
                       )}
                     >
+                      {/* 整行命中区：点击行内任意位置都选中该模型，不再只认文字。 */}
                       <button
                         type="button"
+                        data-slot="composer-model-select"
                         title={label === model.name ? undefined : model.name}
+                        aria-label={`选择模型：${model.name}`}
+                        aria-pressed={checked}
                         onClick={() => {
                           setEffortOpen(false)
                           setInternalModel(model.id)
                           onModelChange?.(model.id)
-                          if (isCatalogMode && !hasModelReasoning) {
-                            setOpen(false)
-                          }
+                          setOpen(false)
                         }}
-                        className="flex min-w-0 flex-1 cursor-pointer flex-col text-left outline-none"
-                      >
-                        <span className="flex items-center gap-1.5">
-                          <span className="truncate text-xs font-medium text-foreground">
-                            {label}
-                          </span>
-                          {model.tag && !checked && (
-                            <Badge
-                              variant="outline"
-                              className="px-1.5 py-0 text-xs font-normal text-muted-foreground"
-                            >
-                              {model.tag}
-                            </Badge>
-                          )}
+                        className="absolute inset-0 z-0 cursor-pointer rounded-xl outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 active:bg-accent/70"
+                      />
+                      <span className="pointer-events-none relative flex min-w-0 flex-1 items-center gap-1.5">
+                        <span className="truncate text-xs font-medium text-foreground">
+                          {label}
                         </span>
-                      </button>
+                        {model.tag && !checked && (
+                          <Badge
+                            variant="outline"
+                            className="px-1.5 py-0 text-xs font-normal text-muted-foreground"
+                          >
+                            {model.tag}
+                          </Badge>
+                        )}
+                      </span>
 
                       {/* 选中模型行专属：真实目录模式展示适配器公布的推理等级或勾选标；画廊演示模式展示 6 档滑块 */}
                       {checked ? (
-                        isCatalogMode ? (
+                        <span className="relative z-10 flex shrink-0 items-center gap-1">
+                          {isCatalogMode ? (
                           catalogEffortChoices.length > 0 ? (
                             <Popover
                               open={effortOpen}
@@ -2381,7 +2383,7 @@ export function ComposerModelPicker({
                               <PopoverTrigger asChild>
                                 <button
                                   type="button"
-                                  aria-label={`推理等级：${catalogEffortLabel ?? "Default"}`}
+                                  aria-label={`推理等级：${catalogEffortLabel ?? "跟随模型"}`}
                                   className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-full border bg-background px-2 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
                                 >
                                   <span>{catalogEffortLabel}</span>
@@ -2397,7 +2399,7 @@ export function ComposerModelPicker({
                                 side="bottom"
                                 align="end"
                                 sideOffset={8}
-                                className="w-52 rounded-2xl p-1.5"
+                                className="pointer-events-auto w-52 rounded-2xl p-1.5"
                               >
                                 <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
                                   推理等级
@@ -2480,7 +2482,7 @@ export function ComposerModelPicker({
                               side="bottom"
                               align="end"
                               sideOffset={8}
-                              className="w-64 rounded-2xl p-3"
+                              className="pointer-events-auto w-64 rounded-2xl p-3"
                             >
                               <div className="flex flex-col gap-2.5">
                                 <div className="flex items-center justify-between text-xs">
@@ -2542,7 +2544,8 @@ export function ComposerModelPicker({
                               </div>
                             </PopoverContent>
                           </Popover>
-                        )
+                        )}
+                        </span>
                       ) : null}
                     </div>
                   )

@@ -1477,7 +1477,7 @@ export function ResearchWorkbench({
   const topbarNode = (
     <ResearchTopbar
       demo={demo}
-      showBrand={!split}
+      showBrand
       sidebarCollapsed={sidebarCollapsed}
       showSidebarToggle={!inWindowsCaption}
       showWindowControls={showWindowControls ?? (!split && !inWindowsCaption)}
