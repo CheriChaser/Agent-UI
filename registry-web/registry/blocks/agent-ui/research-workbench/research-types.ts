@@ -651,10 +651,93 @@ export interface ResearchTableNotes {
   abbreviations?: ResearchTableAbbreviation[]
 }
 
+export type ResearchFigurePurposeL1 =
+  | "background_problem"
+  | "method_system"
+  | "data_setup"
+  | "results_comparison"
+  | "validation_analysis"
+  | "limitations_failure"
+
+export interface ResearchFigurePurposeTag {
+  l1: ResearchFigurePurposeL1
+  l2: string
+}
+
+export type ResearchFigurePurposeStatus = "confirmed" | "pending"
+
+export interface ResearchCustomPurposeTagRecord {
+  tagId: string
+  l1: ResearchFigurePurposeL1
+  l2: string
+  createdAt: number
+}
+
+export type ResearchPublicationKind =
+  | "journal"
+  | "conference"
+  | "workshop"
+  | "preprint"
+  | "unknown"
+
+export type ResearchPublishedPrecision = "month" | "year" | "unknown"
+
+export type ResearchMigrationStatus = "v3_ready" | "legacy_pending"
+
+export type ResearchFigureAnalysisState =
+  | "idle"
+  | "queued"
+  | "running"
+  | "done"
+  | "done_no_addition"
+  | "failed"
+  | "unconfigured"
+
+export interface ResearchFigureAnalysisSourceRef {
+  kind: "caption" | "sentence" | "table_notes" | "table_cell" | "ocr"
+  page?: number | null
+  sentenceId?: string
+  label?: string
+  quote?: string
+}
+
+export interface ResearchFigureAnalysisCandidate {
+  candidateId: string
+  generatedAt: number
+  model?: string
+  summaryTitleZh?: string
+  purposePrimary?: ResearchFigurePurposeTag
+  purposeSecondary?: ResearchFigurePurposeTag[]
+  purposeReasonZh?: string
+  deepExplanation?: ResearchDeepExplanation
+  sources?: ResearchFigureAnalysisSourceRef[]
+  adoptedSegments?: string[]
+}
+
+export interface ResearchPaperFigureDialogueTurn {
+  turnId: string
+  role: "user" | "assistant"
+  content: string
+  materialId?: string
+  figureLabel?: string
+  model?: string
+  speculative?: boolean
+  createdAt: number
+}
+
+export interface ResearchLegacyUpgradeStatus {
+  legacyPaperCount: number
+  legacyFigureCount: number
+  legacyExperimentCount: number
+  pendingPaperIds: string[]
+}
+
 export interface ResearchDeepExplanation {
   summaryZh: string
   keyTakeaways?: string[]
   metricDirections?: ResearchMetricDirection[]
+  degraded?: boolean
+  reason?: string
 }
 
 export interface ResearchQaInsight {
@@ -670,25 +753,59 @@ export interface ResearchGlossaryTerm {
   aliases?: string[]
   zhShortTitle: string
   zhExplanation: string
-  sourceType: "baidu_baike" | "paper_context" | "table_notes"
+  englishFullName?: string
+  formula?: string
+  sourceLabel?: string
+  sourceUrl?: string
+  sourceType:
+    | "baidu_baike"
+    | "paper_context"
+    | "table_notes"
+    | "ai_global"
+    | "public_reference"
+    | "user_manual"
   baiduUrl: string
   sourcePaperTitle?: string
 }
 
 export interface ResearchMaterial {
   id: string
+  paperId?: string
   title: string
   kind: "figure" | "table" | "method"
   /** 英文原图注/表注或原文摘要。 */
   caption: string
   /** 中文图注/表注翻译（详情与卡片默认优先展示中文）。 */
   captionZh?: string
-  /** 中文一句话概括标签。 */
+  /** 中文一句话概括标签（旧字段，与 summaryTitleZh 兼容同步）。 */
   summaryTagZh?: string
+  /** V3 图表中文总概括（红框标题与瀑布流卡片标题）。 */
+  summaryTitleZh?: string
+  summaryLocked?: boolean
   paperType?: ResearchPaperType
   figureTaxonomy?: ResearchFigureTaxonomy
   venue?: string
+  venueAbbr?: string
+  venueFull?: string
+  publicationKind?: ResearchPublicationKind
+  publishedYm?: string
+  publishedPrecision?: ResearchPublishedPrecision
+  volumeYm?: string
+  preprintYm?: string
   year?: number
+  effectiveDomains?: string[]
+  domainOverrides?: string[]
+  domainsLocked?: boolean
+  purposePrimary?: ResearchFigurePurposeTag
+  purposeSecondary?: ResearchFigurePurposeTag[]
+  purposeStatus?: ResearchFigurePurposeStatus
+  purposeLocked?: boolean
+  analysisLocked?: boolean
+  analysisCandidate?: ResearchFigureAnalysisCandidate | undefined
+  analysisState?: ResearchFigureAnalysisState
+  analysisModel?: string
+  analysisSources?: ResearchFigureAnalysisSourceRef[]
+  migrationStatus?: ResearchMigrationStatus
   starred?: boolean
   manualTags?: string[]
   topicId: string
@@ -742,7 +859,7 @@ export interface ResearchTextMaterialEntry {
   entryId: string
   paperId: string
   paperTitle?: string
-  year?: number
+  year?: number | undefined
   parseId: string
   sentenceId: string
   documentChecksum: string
@@ -935,8 +1052,19 @@ export interface ResearchPaper {
   title: string
   authors: string
   venue: string
-  year: number
+  venueAbbr?: string
+  venueFull?: string
+  publicationKind?: ResearchPublicationKind
+  publishedYm?: string
+  publishedPrecision?: ResearchPublishedPrecision
+  volumeYm?: string
+  preprintYm?: string
+  domains?: string[]
+  domainsLocked?: boolean
+  migrationStatus?: ResearchMigrationStatus
+  year?: number | undefined
   stage: ResearchPaperStage
+  hasPdf?: boolean
   topicIds: string[]
   paperType?: ResearchPaperType
 }
@@ -1555,16 +1683,55 @@ export interface ResearchLibraryProps {
   onPin?: (materialId: string) => void
   onImport?: () => void
   onUpdateMaterial?: (materialId: string, patch: Partial<ResearchMaterial> & { topicId?: string }) => void
+  onUpdateFigureV3?: (materialId: string, patch: Partial<ResearchMaterial>) => Promise<ResearchMaterial | void> | void
+  onAdoptCandidate?: (
+    materialId: string,
+    selection: {
+      adoptAll?: boolean
+      adoptSummary?: boolean
+      adoptParagraphIndices?: number[]
+      adoptTakeaways?: boolean
+      adoptTitle?: boolean
+      adoptPurpose?: boolean
+      dismissCandidate?: boolean
+    }
+  ) => Promise<ResearchMaterial | void> | void
   onReEnrichMaterial?: (materialId: string) => Promise<ResearchMaterial | void> | void
   onResolveGlossaryTerm?: (
     term: string,
     materialId?: string
   ) => Promise<ResearchGlossaryTerm | undefined> | ResearchGlossaryTerm | undefined
+  onDefineGlossaryTerm?: (
+    term: string,
+    materialId?: string
+  ) => Promise<
+    | { term: ResearchGlossaryTerm | null; degraded?: boolean; reason?: string; message?: string }
+    | ResearchGlossaryTerm
+    | undefined
+  >
   onAskMaterialQuestion?: (
     materialId: string,
     question: string,
     history?: readonly { role: "user" | "assistant"; content: string }[]
   ) => Promise<string> | string
+  onLoadPaperDialogue?: (paperId: string) => Promise<readonly ResearchPaperFigureDialogueTurn[]>
+  onSendPaperDialogue?: (
+    paperId: string,
+    payload: {
+      materialId: string
+      figureLabel: string
+      question: string
+      history: readonly ResearchPaperFigureDialogueTurn[]
+    }
+  ) => Promise<{
+    answer: string
+    model?: string
+    activeModel?: string
+    fallbackUsed?: boolean
+    speculative?: boolean
+    degraded?: boolean
+    reason?: string
+  }>
   onDistillMaterialQa?: (
     materialId: string,
     payload: { requestKey: string; questionSummary: string; distilledZh: string }
@@ -1579,8 +1746,20 @@ export interface ResearchLibraryProps {
   onCreateExperiment?: (input: ResearchExperimentCreateInput) => Promise<ResearchExperimentEntry>
   onUpdateExperimentTags?: (entryId: string, tags: readonly string[]) => Promise<ResearchExperimentEntry>
   onCompareExperiments?: (input: ResearchExperimentCompareInput) => Promise<readonly ResearchExperimentCompareRow[]>
+  experimentV2Compare?: import("./experiment-v2-model").ExperimentV2CompareResult
+  experimentV2Recipes?: readonly import("./experiment-v2-model").ExperimentV2MethodRecipe[]
+  onCompareExperimentsV2?: (
+    query: import("./experiment-v2-model").ExperimentV2CompareQuery
+  ) => Promise<import("./experiment-v2-model").ExperimentV2CompareResult>
   autoOrganize?: ResearchAutoOrganizeStatus
   onTriggerAutoOrganize?: (paperId?: string) => Promise<ResearchAutoOrganizeStatus | void> | void
+  customPurposeTags?: ResearchCustomPurposeTagRecord[]
+  onAddCustomPurposeTag?: (
+    l1: ResearchFigurePurposeL1,
+    l2: string
+  ) => Promise<ResearchCustomPurposeTagRecord | void> | ResearchCustomPurposeTagRecord | void
+  upgradeStatus?: ResearchLegacyUpgradeStatus
+  onUpgradeLegacyPapers?: (paperIds?: readonly string[]) => Promise<void> | void
   onOpenWritingPanel?: () => void
   className?: string
 }
@@ -1774,24 +1953,36 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions, ResearchT
   onPinMaterial?: (materialId: string) => void
   onImportPaper?: () => void
   onUpdateMaterial?: (materialId: string, patch: Partial<ResearchMaterial> & { topicId?: string }) => void
+  onUpdateFigureV3?: ResearchLibraryProps["onUpdateFigureV3"]
+  onAdoptCandidate?: ResearchLibraryProps["onAdoptCandidate"]
   onReEnrichMaterial?: (materialId: string) => Promise<ResearchMaterial | void> | void
   onResolveGlossaryTerm?: (
     term: string,
     materialId?: string
   ) => Promise<ResearchGlossaryTerm | undefined> | ResearchGlossaryTerm | undefined
+  onDefineGlossaryTerm?: ResearchLibraryProps["onDefineGlossaryTerm"]
   onAskMaterialQuestion?: (
     materialId: string,
     question: string,
     history?: readonly { role: "user" | "assistant"; content: string }[]
   ) => Promise<string> | string
+  onLoadPaperDialogue?: ResearchLibraryProps["onLoadPaperDialogue"]
+  onSendPaperDialogue?: ResearchLibraryProps["onSendPaperDialogue"]
   onDistillMaterialQa?: (
     materialId: string,
     payload: { requestKey: string; questionSummary: string; distilledZh: string }
   ) => Promise<void> | void
+  customPurposeTags?: ResearchCustomPurposeTagRecord[]
+  onAddCustomPurposeTag?: ResearchLibraryProps["onAddCustomPurposeTag"]
+  upgradeStatus?: ResearchLegacyUpgradeStatus
+  onUpgradeLegacyPapers?: ResearchLibraryProps["onUpgradeLegacyPapers"]
   onAttachToPpt?: (materialId: string, manualTags: string[]) => void
   papers?: ResearchPaper[]
   experiments?: ResearchExperimentEntry[]
   experimentLandscape?: ResearchExperimentLandscape
+  experimentV2Compare?: ResearchLibraryProps["experimentV2Compare"]
+  experimentV2Recipes?: ResearchLibraryProps["experimentV2Recipes"]
+  onCompareExperimentsV2?: ResearchLibraryProps["onCompareExperimentsV2"]
   textMaterials?: ResearchTextMaterialEntry[]
   autoOrganize?: ResearchAutoOrganizeStatus
   onTriggerAutoOrganize?: (paperId?: string) => Promise<ResearchAutoOrganizeStatus | void> | void

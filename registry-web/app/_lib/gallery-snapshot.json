@@ -3,9 +3,9 @@
   "generatedBy": "scripts/gallery-index.mjs --write",
   "stats": {
     "registry": {
-      "total": 345,
+      "total": 347,
       "byType": {
-        "registry:block": 164,
+        "registry:block": 166,
         "registry:file": 1,
         "registry:hook": 6,
         "registry:lib": 22,
@@ -23,7 +23,7 @@
     },
     "coverage": {
       "previewed": 188,
-      "internal": 140,
+      "internal": 142,
       "leaf": 9,
       "theme": 8
     }
@@ -31,7 +31,7 @@
   "coverageByType": {
     "registry:block": {
       "previewed": 76,
-      "internal": 82,
+      "internal": 84,
       "leaf": 6,
       "theme": 0
     },
@@ -1571,6 +1571,20 @@
       ]
     },
     {
+      "name": "block-experiment-library-helpers",
+      "type": "registry:block",
+      "title": "block-experiment-library-helpers",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/experiment-library-helpers.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "block-experiment-v2-model",
+        "block-research-types"
+      ]
+    },
+    {
       "name": "block-experiment-library-panel",
       "type": "registry:block",
       "title": "block-experiment-library-panel",
@@ -1580,9 +1594,25 @@
       "coverage": "internal",
       "placements": [],
       "dependencies": [
+        "block-experiment-library-helpers",
+        "block-experiment-v2-model",
         "block-research-types",
         "button",
+        "empty",
         "utils"
+      ]
+    },
+    {
+      "name": "block-experiment-v2-model",
+      "type": "registry:block",
+      "title": "block-experiment-v2-model",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/experiment-v2-model.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "block-research-types"
       ]
     },
     {
@@ -1643,6 +1673,7 @@
         "block-figure-ocr-overlay",
         "block-research-types",
         "button",
+        "markdown-view",
         "utils"
       ]
     },
@@ -1658,7 +1689,6 @@
       "dependencies": [
         "block-figure-library-helpers",
         "block-research-types",
-        "button",
         "utils"
       ]
     },
@@ -1802,7 +1832,8 @@
       "coverage": "internal",
       "placements": [],
       "dependencies": [
-        "block-library-contract"
+        "block-library-contract",
+        "block-research-types"
       ]
     },
     {
@@ -2560,6 +2591,7 @@
         "block-ingest-queue",
         "block-library-auto-organize-bar",
         "block-library-contract",
+        "block-library-filters",
         "block-paper-pdf-stage",
         "block-paper-reader-panel",
         "block-research-types",

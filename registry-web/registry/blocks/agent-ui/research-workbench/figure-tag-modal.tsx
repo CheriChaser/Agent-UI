@@ -85,9 +85,9 @@ export function TagAssignModal({
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div className="flex w-full max-w-md flex-col gap-3 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-lg">
+      <div className="flex w-full max-w-md flex-col gap-4 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-lg">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
               {isFavorite ? (
                 <BookmarkIcon className="size-4" aria-hidden />
@@ -99,8 +99,8 @@ export function TagAssignModal({
               <h4 className="truncate text-sm font-semibold">
                 {isFavorite ? "收藏给当前课题" : "添加到 PPT 待用队列"}
               </h4>
-              <p className="truncate text-xs text-muted-foreground">
-                {material.summaryTagZh ?? material.title}
+              <p className="line-clamp-2 text-xs text-muted-foreground">
+                {material.summaryTitleZh ?? material.summaryTagZh ?? material.title}
               </p>
             </div>
           </div>
@@ -109,7 +109,7 @@ export function TagAssignModal({
             aria-label="关闭打标弹窗"
             data-slot="figure-tag-modal-close"
             onClick={onClose}
-            className="cursor-pointer rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <XIcon className="size-4" aria-hidden />
           </button>
@@ -122,7 +122,7 @@ export function TagAssignModal({
           </div>
         ) : null}
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2.5">
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
             <TagIcon className="size-3.5" aria-hidden />
             选择或补充自定义标签（同步至自定义扫图）

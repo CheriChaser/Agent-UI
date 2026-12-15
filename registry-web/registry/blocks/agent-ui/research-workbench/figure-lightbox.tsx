@@ -1,32 +1,55 @@
 "use client"
 
 import * as React from "react"
-import { BookmarkIcon, ChevronLeftIcon, ChevronRightIcon, PresentationIcon, RefreshCwIcon, SparklesIcon, TagIcon, XIcon } from "lucide-react"
+import {
+  CheckIcon,
+  PencilIcon,
+  RefreshCwIcon,
+  SparklesIcon,
+} from "lucide-react"
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
-import { TagAssignModal } from "./figure-tag-modal"
 import {
-  baiduBaikeUrl,
   buildCompareAiPrompt,
-  buildFallbackGlossaryTerm,
-  FIGURE_TAXONOMY_OPTIONS,
+  buildStructuredExplanation,
+  findMatchingGlossaryTerm,
+  findTableNotesGlossaryTerm,
+  getExplanationSectionHeadings,
+  getSelectionAnchorRect,
   inferMaterialTaxonomy,
-  paperTypeLabel,
+  splitCaptionParagraphs,
+  splitExplanationParagraphs,
 } from "./figure-library-helpers"
 import {
-  GlossaryAndQaSection,
-  GlossaryCardPopover,
+  FigureMetaHeader,
+  FigureQaSection,
   GlossaryRichText,
   OcrImageStage,
   StructuredTranslationSection,
   TableNotesSection,
+  WordAnchoredTermPopover,
+  type WordPopoverState,
 } from "./figure-lightbox-sections"
+import { TagAssignModal } from "./figure-tag-modal"
 import type {
-  ResearchFigureTaxonomy,
+  ResearchCustomPurposeTagRecord,
+  ResearchFigurePurposeL1,
+  ResearchFigurePurposeTag,
   ResearchGlossaryTerm,
   ResearchMaterial,
+  ResearchPaperFigureDialogueTurn,
   ResearchQaInsight,
 } from "./research-types"
+
+export interface FigureCandidateAdoptSelection {
+  readonly adoptAll?: boolean
+  readonly adoptSummary?: boolean
+  readonly adoptParagraphIndices?: number[]
+  readonly adoptTakeaways?: boolean
+  readonly adoptTitle?: boolean
+  readonly adoptPurpose?: boolean
+  readonly dismissCandidate?: boolean
+}
 
 export function ResearchFigureLightbox({
   material,
@@ -34,14 +57,24 @@ export function ResearchFigureLightbox({
   glossaryTerms,
   activeTopicTitle,
   activeTopicId,
+  customPurposeTags = [],
+  paperDialogueTurns,
+  dialogueActiveModel,
+  dialogueFallbackUsed = false,
   renderPreview,
   onSelectMaterial,
   onClose,
   onOpenOrigin,
   onUpdateMaterial,
+  onUpdateFigureV3,
+  onAdoptCandidate,
   onReEnrichMaterial,
   onResolveGlossaryTerm,
+  onDefineGlossaryTerm,
   onAskMaterialQuestion,
+  onSendPaperDialogue,
+  onCreateCustomPurposeTag,
+  onOpenModelSettings,
   onDistillMaterialQa,
   onAttachToPpt,
   onImitate,
@@ -51,35 +84,89 @@ export function ResearchFigureLightbox({
   glossaryTerms: readonly ResearchGlossaryTerm[]
   activeTopicTitle?: string
   activeTopicId?: string
+  customPurposeTags?: readonly ResearchCustomPurposeTagRecord[]
+  paperDialogueTurns?: readonly ResearchPaperFigureDialogueTurn[]
+  dialogueActiveModel?: string
+  dialogueFallbackUsed?: boolean
   renderPreview: (item: ResearchMaterial) => React.ReactNode
   onSelectMaterial: (item: ResearchMaterial) => void
   onClose: () => void
   onOpenOrigin: (materialId: string) => void
   onUpdateMaterial?: (materialId: string, patch: Partial<ResearchMaterial> & { topicId?: string }) => void
+  onUpdateFigureV3?: (materialId: string, patch: Partial<ResearchMaterial>) => Promise<ResearchMaterial | void> | void
+  onAdoptCandidate?: (materialId: string, selection: FigureCandidateAdoptSelection) => Promise<ResearchMaterial | void> | void
   onReEnrichMaterial?: (materialId: string) => Promise<ResearchMaterial | void> | void
   onResolveGlossaryTerm?: (
     term: string,
     materialId?: string
   ) => Promise<ResearchGlossaryTerm | undefined> | ResearchGlossaryTerm | undefined
-  onAskMaterialQuestion?: (materialId: string, question: string) => Promise<string> | string
+  onDefineGlossaryTerm?: (
+    term: string,
+    materialId?: string
+  ) => Promise<{ term: ResearchGlossaryTerm | null; degraded?: boolean; reason?: string; message?: string } | ResearchGlossaryTerm | undefined>
+  onAskMaterialQuestion?: (
+    materialId: string,
+    question: string,
+    history?: readonly { role: "user" | "assistant"; content: string }[]
+  ) => Promise<string> | string
+  onSendPaperDialogue?: (
+    paperId: string,
+    payload: {
+      materialId: string
+      figureLabel: string
+      question: string
+      history: readonly ResearchPaperFigureDialogueTurn[]
+    }
+  ) => Promise<{
+    answer: string
+    model?: string
+    activeModel?: string
+    fallbackUsed?: boolean
+    speculative?: boolean
+    degraded?: boolean
+    reason?: string
+  }>
+  onCreateCustomPurposeTag?: (
+    l1: ResearchFigurePurposeL1,
+    l2: string
+  ) => Promise<ResearchCustomPurposeTagRecord | void> | ResearchCustomPurposeTagRecord | void
+  onOpenModelSettings?: () => void
   onDistillMaterialQa?: (
     materialId: string,
     payload: { requestKey: string; questionSummary: string; distilledZh: string }
   ) => Promise<void> | void
-  onAttachToPpt?: (materialId: string, manualTags: string[]) => void
   onImitate?: (materialId: string) => void
+  onAttachToPpt?: (materialId: string, manualTags: string[]) => void
 }) {
   const [captionLang, setCaptionLang] = React.useState<"zh" | "en">("zh")
-  const [activeTerm, setActiveTerm] = React.useState<ResearchGlossaryTerm | null>(null)
+  const [showTermUnderlines, setShowTermUnderlines] = React.useState(true)
+  const [wordPopover, setWordPopover] = React.useState<WordPopoverState | null>(null)
   const [extraTerms, setExtraTerms] = React.useState<ResearchGlossaryTerm[]>([])
-  const [tagDraft, setTagDraft] = React.useState("")
-  const [selectedText, setSelectedText] = React.useState("")
-  const [qaMessages, setQaMessages] = React.useState<{ role: "user" | "assistant"; content: string }[]>([])
+  const [localCustomPurposes, setLocalCustomPurposes] = React.useState<ResearchCustomPurposeTagRecord[]>([])
+  const [localDialogues, setLocalDialogues] = React.useState<Record<string, ResearchPaperFigureDialogueTurn[]>>({})
+  const [liveModelMeta, setLiveModelMeta] = React.useState<{ model?: string; fallbackUsed?: boolean }>({})
+  const [qaPending, setQaPending] = React.useState(false)
   const [reEnriching, setReEnriching] = React.useState(false)
+  const [reEnrichError, setReEnrichError] = React.useState("")
   const [tagModalMode, setTagModalMode] = React.useState<"favorite" | "ppt" | null>(null)
+  const [editingCaption, setEditingCaption] = React.useState(false)
+  const [captionDraft, setCaptionDraft] = React.useState("")
+  const [editingExplanation, setEditingExplanation] = React.useState(false)
+  const [summaryDraft, setSummaryDraft] = React.useState("")
+  const [takeawaysDraft, setTakeawaysDraft] = React.useState("")
+  const lightboxRef = React.useRef<HTMLDivElement | null>(null)
+  const paperKey = material.paperId?.trim() || material.id
+  const activePaperKeyRef = React.useRef(paperKey)
+  activePaperKeyRef.current = paperKey
 
+  const activeMaterialIdRef = React.useRef(material.id)
+  activeMaterialIdRef.current = material.id
   const distilledKeysRef = React.useRef<Set<string>>(new Set())
-  const pendingQaRef = React.useRef<{ materialId: string; turns: { question: string; answer: string }[]; existing: readonly ResearchQaInsight[] }>({
+  const pendingQaRef = React.useRef<{
+    materialId: string
+    turns: { question: string; answer: string }[]
+    existing: readonly ResearchQaInsight[]
+  }>({
     materialId: material.id,
     turns: [],
     existing: material.qaInsights ?? [],
@@ -125,11 +212,59 @@ export function ResearchFigureLightbox({
       existing: material.qaInsights ?? [],
     }
     setCaptionLang("zh")
-    setActiveTerm(null)
-    setSelectedText("")
-    setQaMessages([])
+    setWordPopover(null)
+    setQaPending(false)
+    setReEnrichError("")
     setTagModalMode(null)
+    setEditingCaption(false)
+    setEditingExplanation(false)
   }, [material.id, flushPendingDistill])
+
+  const idx = allMaterials.findIndex((m) => m.id === material.id)
+  const prevItem = idx > 0 ? allMaterials[idx - 1] : undefined
+  const nextItem = idx >= 0 && idx < allMaterials.length - 1 ? allMaterials[idx + 1] : undefined
+
+  React.useEffect(() => {
+    if (typeof document === "undefined") return
+    const isEditable = (target: EventTarget | null) =>
+      target instanceof HTMLElement &&
+      (target.isContentEditable || Boolean(target.closest("input, textarea, select")))
+    const handlePointerDown = (e: PointerEvent) => {
+      if (!wordPopover) return
+      const target = e.target
+      if (target instanceof Element && target.closest('[data-slot="figure-word-popover"]')) return
+      setWordPopover(null)
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (wordPopover) {
+          setWordPopover(null)
+        } else {
+          flushPendingDistill()
+          onClose()
+        }
+        return
+      }
+      if (isEditable(e.target)) return
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        if (prevItem) {
+          e.preventDefault()
+          onSelectMaterial(prevItem)
+        }
+      } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        if (nextItem) {
+          e.preventDefault()
+          onSelectMaterial(nextItem)
+        }
+      }
+    }
+    document.addEventListener("pointerdown", handlePointerDown)
+    document.addEventListener("keydown", handleKeyDown)
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown)
+      document.removeEventListener("keydown", handleKeyDown)
+    }
+  }, [wordPopover, prevItem, nextItem, onSelectMaterial, onClose, flushPendingDistill])
 
   React.useEffect(() => {
     pendingQaRef.current.existing = material.qaInsights ?? []
@@ -148,56 +283,339 @@ export function ResearchFigureLightbox({
   const hasZh = Boolean(material.captionZh?.trim())
   const hasEn = Boolean(material.caption.trim())
   const effectiveLang = captionLang === "zh" && !hasZh && hasEn ? "en" : captionLang
-  const idx = allMaterials.findIndex((m) => m.id === material.id)
-  const prevItem = idx > 0 ? allMaterials[idx - 1] : undefined
-  const nextItem = idx >= 0 && idx < allMaterials.length - 1 ? allMaterials[idx + 1] : undefined
   const tags = material.manualTags ?? []
   const taxonomy = inferMaterialTaxonomy(material)
+  const explanationHeadings = getExplanationSectionHeadings(material.kind, taxonomy)
+  const mergedCustomPurposes = React.useMemo(
+    () => [...customPurposeTags, ...localCustomPurposes],
+    [customPurposeTags, localCustomPurposes]
+  )
+  const activeDialogueTurns: readonly ResearchPaperFigureDialogueTurn[] =
+    paperDialogueTurns !== undefined ? paperDialogueTurns : (localDialogues[paperKey] ?? [])
+  const qaMessages = React.useMemo(
+    () => activeDialogueTurns.map((t) => ({ role: t.role, content: t.content })),
+    [activeDialogueTurns]
+  )
+  const rawSummaryText = material.deepExplanation?.summaryZh?.trim() || ""
+  const structuredExplanation = React.useMemo(
+    () => buildStructuredExplanation(rawSummaryText),
+    [rawSummaryText]
+  )
+  const activeCaptionText =
+    effectiveLang === "zh" ? (material.captionZh ?? material.caption) : material.caption
+  const captionParagraphs = React.useMemo(
+    () => splitCaptionParagraphs(activeCaptionText),
+    [activeCaptionText]
+  )
   const metrics = material.deepExplanation?.metricDirections ?? []
   const qaInsights = material.qaInsights ?? []
 
-  const handleLookupTerm = async (rawTerm: string, openBaidu = true) => {
-    const clean = rawTerm.trim()
-    if (!clean) return
-    const existing = mergedTerms.find(
-      (t) => t.canonicalTerm.toLowerCase() === clean.toLowerCase() || t.termKey === clean.toLowerCase()
-    )
-    if (existing) {
-      setActiveTerm(existing)
-      return
-    }
-    if (openBaidu && typeof window !== "undefined" && typeof window.open === "function") {
-      try {
-        window.open(baiduBaikeUrl(clean), "_blank", "noopener,noreferrer")
-      } catch (_popupBlocked) {
-        void _popupBlocked
+  const computePopoverCoords = React.useCallback((anchorRect: DOMRect) => {
+    const hostRect = lightboxRef.current?.getBoundingClientRect()
+    if (!hostRect || hostRect.width < 40) {
+      return {
+        left: Math.max(12, Math.round(anchorRect.left || 24)),
+        top: Math.max(16, Math.round((anchorRect.bottom || 24) + 8)),
+        placeAbove: false,
       }
     }
-    const resolved = (await onResolveGlossaryTerm?.(clean, material.id)) ?? buildFallbackGlossaryTerm(clean, material)
-    setExtraTerms((prev) => [resolved, ...prev.filter((x) => x.termKey !== resolved.termKey)])
-    setActiveTerm(resolved)
+    const rawLeft = anchorRect.left - hostRect.left
+    const left = Math.max(12, Math.min(Math.round(hostRect.width - 332), Math.round(rawLeft)))
+    const spaceBelow = hostRect.bottom - anchorRect.bottom
+    const spaceAbove = anchorRect.top - hostRect.top
+    const placeAbove = spaceBelow < 180 && spaceAbove > 180
+    const top = placeAbove
+      ? Math.max(16, Math.round(spaceAbove - 8))
+      : Math.min(Math.round(hostRect.height - 24), Math.round(anchorRect.bottom - hostRect.top + 8))
+    return { left, top, placeAbove }
+  }, [])
+
+  const openTermAtRect = React.useCallback(
+    (term: ResearchGlossaryTerm, anchorRect: DOMRect) => {
+      const coords = computePopoverCoords(anchorRect)
+      setWordPopover({
+        rawText: term.canonicalTerm,
+        term,
+        loading: false,
+        ...coords,
+      })
+    },
+    [computePopoverCoords]
+  )
+
+  const openSelectionAtRect = React.useCallback(
+    (rawText: string, anchorRect: DOMRect) => {
+      const clean = rawText.trim()
+      if (!clean) return
+      const coords = computePopoverCoords(anchorRect)
+      const matched = findMatchingGlossaryTerm(clean, mergedTerms)
+      setWordPopover({
+        rawText: clean,
+        term: matched ?? null,
+        loading: false,
+        ...coords,
+      })
+    },
+    [computePopoverCoords, mergedTerms]
+  )
+
+  const applyFigurePatch = (patch: Partial<ResearchMaterial>) => {
+    if (onUpdateFigureV3) void Promise.resolve(onUpdateFigureV3(material.id, patch)).catch(() => undefined)
+    onUpdateMaterial?.(material.id, patch)
+  }
+
+  const handleAiExplainTerm = async (rawTerm: string) => {
+    const clean = rawTerm.trim()
+    if (!clean) return
+    const targetMaterialId = material.id
+    const matched = findMatchingGlossaryTerm(clean, mergedTerms)
+    if (matched) {
+      setWordPopover((prev) => (prev ? { ...prev, term: matched, loading: false } : null))
+      return
+    }
+    setWordPopover((prev) =>
+      prev ? { rawText: prev.rawText, term: null, loading: true, left: prev.left, top: prev.top, placeAbove: prev.placeAbove } : null
+    )
+    try {
+      let resolved: ResearchGlossaryTerm | undefined
+      let degradedMessage = ""
+      if (onDefineGlossaryTerm) {
+        const res = await onDefineGlossaryTerm(clean, targetMaterialId)
+        if (res && "term" in res) {
+          if (res.term) resolved = res.term
+          else degradedMessage = res.message || (res.reason ? `术语补库已降级（${res.reason}），未配置可用全局模型或查无可靠定义。` : "")
+        } else if (res) {
+          resolved = res
+        }
+      } else if (onResolveGlossaryTerm) {
+        resolved = await onResolveGlossaryTerm(clean, targetMaterialId)
+      }
+      if (!resolved) {
+        resolved = findTableNotesGlossaryTerm(clean, material)
+      }
+      if (activeMaterialIdRef.current !== targetMaterialId) return
+      if (!resolved) {
+        setWordPopover((prev) =>
+          prev
+            ? {
+                ...prev,
+                loading: false,
+                error: degradedMessage || "未收录该术语且未配置全局 AI 释义模型，请配置模型后重试。",
+              }
+            : null
+        )
+        return
+      }
+      setExtraTerms((prev) => [resolved!, ...prev.filter((x) => x.termKey !== resolved!.termKey)])
+      setWordPopover((prev) => (prev ? { ...prev, term: resolved!, loading: false } : null))
+    } catch (err) {
+      if (activeMaterialIdRef.current !== targetMaterialId) return
+      const msg = err instanceof Error ? err.message : String(err)
+      setWordPopover((prev) => (prev ? { ...prev, loading: false, error: msg } : null))
+    }
+  }
+
+  const handleSaveSummaryTitle = (nextTitle: string) => {
+    applyFigurePatch({ summaryTitleZh: nextTitle, summaryTagZh: nextTitle, summaryLocked: true })
+  }
+
+  const handleSavePurpose = (primary: ResearchFigurePurposeTag, secondary: ResearchFigurePurposeTag[]) => {
+    applyFigurePatch({ purposePrimary: primary, purposeSecondary: secondary, purposeStatus: "confirmed", purposeLocked: true })
+  }
+
+  const handleSaveDomains = (domains: string[]) => {
+    applyFigurePatch({ domainOverrides: domains, effectiveDomains: domains, domainsLocked: true })
+  }
+
+  const handleCreateCustomPurpose = (l1: ResearchFigurePurposeL1, l2: string) => {
+    const clean = l2.trim()
+    if (!clean) return
+    setLocalCustomPurposes((prev) =>
+      prev.some((p) => p.l1 === l1 && p.l2 === clean)
+        ? prev
+        : [...prev, { tagId: `custom-${Date.now()}`, l1, l2: clean, createdAt: Date.now() }]
+    )
+    if (onCreateCustomPurposeTag) void Promise.resolve(onCreateCustomPurposeTag(l1, clean)).catch(() => undefined)
+  }
+
+  const handleAdoptCandidate = (selection: FigureCandidateAdoptSelection) => {
+    if (onAdoptCandidate) {
+      void Promise.resolve(onAdoptCandidate(material.id, selection)).catch(() => undefined)
+      return
+    }
+    const cand = material.analysisCandidate
+    if (!cand) return
+    if (selection.dismissCandidate) {
+      const { analysisCandidate: _drop, ...rest } = material
+      void _drop
+      onUpdateMaterial?.(material.id, rest)
+      return
+    }
+    const candSummary = cand.deepExplanation?.summaryZh ?? ""
+    if (selection.adoptAll) {
+      onUpdateMaterial?.(material.id, {
+        ...(cand.summaryTitleZh ? { summaryTitleZh: cand.summaryTitleZh, summaryTagZh: cand.summaryTitleZh } : {}),
+        ...(cand.purposePrimary ? { purposePrimary: cand.purposePrimary, purposeSecondary: cand.purposeSecondary ?? [] } : {}),
+        ...(cand.deepExplanation ? { deepExplanation: cand.deepExplanation } : {}),
+        ...(cand.sources ? { analysisSources: cand.sources } : {}),
+      })
+      return
+    }
+    if (selection.adoptParagraphIndices?.length) {
+      const curParas = splitExplanationParagraphs(rawSummaryText)
+      const candParas = splitExplanationParagraphs(candSummary)
+      const merged = [...curParas]
+      for (const pIdx of selection.adoptParagraphIndices) {
+        const text = candParas[pIdx]
+        if (!text) continue
+        if (pIdx < merged.length) merged[pIdx] = text
+        else merged.push(text)
+      }
+      onUpdateMaterial?.(material.id, {
+        deepExplanation: { ...material.deepExplanation, summaryZh: merged.join("\n\n") },
+      })
+    }
   }
 
   const handleAddTag = (raw: string) => {
     const clean = raw.trim()
     if (!clean || tags.includes(clean)) return
     onUpdateMaterial?.(material.id, { manualTags: [...tags, clean] })
-    setTagDraft("")
+  }
+
+  const startEditCaption = () => {
+    setCaptionDraft(material.captionZh ?? material.caption)
+    setEditingCaption(true)
+  }
+
+  const saveEditCaption = () => {
+    const next = captionDraft.trim()
+    if (next) {
+      applyFigurePatch({ captionZh: next })
+      setCaptionLang("zh")
+    }
+    setEditingCaption(false)
+  }
+
+  const startEditExplanation = () => {
+    setSummaryDraft(rawSummaryText)
+    setTakeawaysDraft((material.deepExplanation?.keyTakeaways ?? []).join("\n"))
+    setEditingExplanation(true)
+  }
+
+  const saveEditExplanation = () => {
+    const nextSummary = summaryDraft.trim()
+    const nextTakeaways = takeawaysDraft
+      .split(/\r?\n+/)
+      .map((line) => line.replace(/^\s*[-•*]\s*/, "").trim())
+      .filter(Boolean)
+    applyFigurePatch({
+      analysisLocked: true,
+      deepExplanation: {
+        ...material.deepExplanation,
+        summaryZh: nextSummary,
+        keyTakeaways: nextTakeaways,
+      },
+    })
+    setEditingExplanation(false)
   }
 
   const handleSendQuestion = async (question: string) => {
-    setQaMessages((prev) => [...prev, { role: "user", content: question }])
-    const reply =
-      (await onAskMaterialQuestion?.(material.id, question)) ??
-      `结合多模态图面与《${material.paperTitle ?? material.title}》上下文：${material.deepExplanation?.summaryZh ?? (material.captionZh ?? material.caption)}`
-    pendingQaRef.current.turns.push({ question, answer: reply })
-    setQaMessages((prev) => [...prev, { role: "assistant", content: reply }])
+    const targetMaterialId = material.id
+    const targetPaperKey = paperKey
+    const figureLabel = material.summaryTitleZh ?? material.summaryTagZh ?? material.title
+    const priorTurns = activeDialogueTurns.filter((m) => !m.content.startsWith("提问失败："))
+    const userTurn: ResearchPaperFigureDialogueTurn = {
+      turnId: `u-${Date.now()}`,
+      role: "user",
+      content: question,
+      materialId: targetMaterialId,
+      figureLabel,
+      createdAt: Date.now(),
+    }
+    if (paperDialogueTurns === undefined) {
+      setLocalDialogues((prev) => ({ ...prev, [targetPaperKey]: [...(prev[targetPaperKey] ?? []), userTurn] }))
+    }
+    setQaPending(true)
+    let reply = ""
+    let modelName: string | undefined
+    let speculative = false
+    try {
+      if (onSendPaperDialogue) {
+        const res = await onSendPaperDialogue(targetPaperKey, {
+          materialId: targetMaterialId,
+          figureLabel,
+          question,
+          history: priorTurns,
+        })
+        reply = res.answer
+        modelName = res.activeModel ?? res.model
+        speculative = Boolean(res.speculative)
+        setLiveModelMeta({ ...(modelName ? { model: modelName } : {}), fallbackUsed: Boolean(res.fallbackUsed) })
+      } else if (onAskMaterialQuestion) {
+        reply = await onAskMaterialQuestion(
+          targetMaterialId,
+          question,
+          priorTurns.map((t) => ({ role: t.role, content: t.content }))
+        )
+      } else {
+        throw new Error("未配置全局图表对话模型（NO_MODEL_CONFIGURED），请先在模型设置中配置后重试。")
+      }
+    } catch (err) {
+      const errText = `提问失败：${err instanceof Error ? err.message : String(err)}`
+      if (activePaperKeyRef.current === targetPaperKey) setQaPending(false)
+      if (paperDialogueTurns === undefined) {
+        setLocalDialogues((prev) => ({
+          ...prev,
+          [targetPaperKey]: [
+            ...(prev[targetPaperKey] ?? []),
+            { turnId: `e-${Date.now()}`, role: "assistant", content: errText, materialId: targetMaterialId, figureLabel, createdAt: Date.now() },
+          ],
+        }))
+      }
+      return
+    }
+    if (activePaperKeyRef.current === targetPaperKey) setQaPending(false)
+    if (activeMaterialIdRef.current !== targetMaterialId) {
+      const requestKey = `qa-distill:${targetMaterialId}:${question.trim().slice(0, 48)}:${reply.trim().slice(0, 32)}`
+      if (!distilledKeysRef.current.has(requestKey)) {
+        distilledKeysRef.current.add(requestKey)
+        const questionSummary = question.slice(0, 24)
+        if (distillCbRef.current) {
+          void Promise.resolve(
+            distillCbRef.current(targetMaterialId, { requestKey, questionSummary, distilledZh: reply })
+          ).catch(() => undefined)
+        } else {
+          const targetExisting = allMaterials.find((m) => m.id === targetMaterialId)?.qaInsights ?? []
+          updateCbRef.current?.(targetMaterialId, {
+            qaInsights: [...targetExisting, { id: `qa-${Date.now()}`, questionSummary, distilledZh: reply }],
+          })
+        }
+      }
+    } else {
+      pendingQaRef.current.turns.push({ question, answer: reply })
+    }
+    if (paperDialogueTurns === undefined) {
+      const assistantTurn: ResearchPaperFigureDialogueTurn = {
+        turnId: `a-${Date.now()}`,
+        role: "assistant",
+        content: reply,
+        materialId: targetMaterialId,
+        figureLabel,
+        ...(modelName ? { model: modelName } : {}),
+        ...(speculative ? { speculative: true } : {}),
+        createdAt: Date.now(),
+      }
+      setLocalDialogues((prev) => ({ ...prev, [targetPaperKey]: [...(prev[targetPaperKey] ?? []), assistantTurn] }))
+    }
   }
 
   const handleDistillQa = () => {
     if (pendingQaRef.current.turns.length === 0) {
       const lastUser = [...qaMessages].reverse().find((m) => m.role === "user")
-      const lastAssistant = [...qaMessages].reverse().find((m) => m.role === "assistant")
+      const lastAssistant = [...qaMessages]
+        .reverse()
+        .find((m) => m.role === "assistant" && !m.content.startsWith("提问失败："))
       if (!lastUser || !lastAssistant) return
       pendingQaRef.current.turns.push({ question: lastUser.content, answer: lastAssistant.content })
     }
@@ -206,243 +624,432 @@ export function ResearchFigureLightbox({
 
   const handleReEnrich = async () => {
     if (!onReEnrichMaterial || reEnriching) return
+    setReEnrichError("")
     setReEnriching(true)
     try {
       await onReEnrichMaterial(material.id)
+    } catch (err) {
+      setReEnrichError(err instanceof Error ? err.message : String(err))
     } finally {
       setReEnriching(false)
     }
   }
 
+  const analysisState = material.analysisState
+  const isNoAddition = analysisState === "done_no_addition"
+  const isAnalysisBusy = analysisState === "queued" || analysisState === "running" || reEnriching
+  const isAnalysisFailed = analysisState === "failed" || analysisState === "unconfigured"
+  const analysisStatusLabel =
+    analysisState === "queued"
+      ? "排队中"
+      : analysisState === "running" || reEnriching
+        ? "生成中…"
+        : analysisState === "done_no_addition"
+          ? "已分析，无新增内容"
+          : analysisState === "failed"
+            ? "解析失败"
+            : analysisState === "unconfigured"
+              ? "未配置模型"
+              : undefined
+  const candidateParagraphs = React.useMemo(
+    () => splitExplanationParagraphs(material.analysisCandidate?.deepExplanation?.summaryZh ?? ""),
+    [material.analysisCandidate?.deepExplanation?.summaryZh]
+  )
+  const sources = material.analysisSources ?? []
+
   return (
     <div
+      ref={lightboxRef}
       role="dialog"
       aria-modal="true"
-      aria-label={material.summaryTagZh ?? material.title}
+      aria-label={material.summaryTitleZh ?? material.summaryTagZh ?? material.title}
       data-slot="figure-lightbox"
       data-material-id={material.id}
-      className="absolute inset-0 z-20 flex flex-col bg-background/95 backdrop-blur-xs"
+      className="@container/reader fixed inset-0 z-50 flex flex-col bg-background backdrop-blur-xs"
     >
-      <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b px-4">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 whitespace-nowrap rounded-sm bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">
-            {paperTypeLabel(material.paperType)}
-          </span>
-          <h3 className="truncate text-sm font-semibold">{material.summaryTagZh ?? material.title}</h3>
-          {material.paperTitle ? (
-            <span className="hidden truncate text-xs text-muted-foreground @lg/library:inline">
-              {material.paperTitle}{material.page !== undefined ? ` · P.${material.page}` : ""}
-            </span>
-          ) : null}
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {onReEnrichMaterial ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              disabled={reEnriching}
-              data-slot="figure-re-enrich"
-              onClick={() => void handleReEnrich()}
-            >
-              <RefreshCwIcon className={cn(reEnriching && "animate-spin")} aria-hidden />
-              重新多模态解析
-            </Button>
-          ) : null}
-          {onImitate ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              data-slot="figure-derive-new"
-              onClick={() => {
-                flushPendingDistill()
-                onClose()
-                onImitate(material.id)
-              }}
-            >
-              <SparklesIcon aria-hidden />
-              参考构图开新图
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant={material.starred ? "default" : "outline"}
-            size="xs"
-            data-slot="figure-fav-topic"
-            onClick={() => setTagModalMode("favorite")}
-          >
-            <BookmarkIcon aria-hidden />
-            {material.starred ? "已收藏至课题" : "收藏给当前课题"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            data-slot="figure-add-ppt"
-            onClick={() => setTagModalMode("ppt")}
-          >
-            <PresentationIcon aria-hidden />
-            添加到 PPT
-          </Button>
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="上一幅" disabled={!prevItem} onClick={() => prevItem && onSelectMaterial(prevItem)}>
-            <ChevronLeftIcon aria-hidden />
-          </Button>
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="下一幅" disabled={!nextItem} onClick={() => nextItem && onSelectMaterial(nextItem)}>
-            <ChevronRightIcon aria-hidden />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="关闭图表详情"
-            data-slot="figure-lightbox-close"
-            onClick={() => {
-              flushPendingDistill()
-              onClose()
-            }}
-          >
-            <XIcon aria-hidden />
-          </Button>
-        </div>
-      </header>
-
-      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto @xl/library:grid-cols-[minmax(0,1.15fr)_minmax(20rem,1fr)]">
-        <div className="flex min-h-0 flex-col gap-3 border-b p-4 @xl/library:border-r @xl/library:border-b-0">
+      <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(18rem,45%)_minmax(16rem,1fr)] overflow-hidden @3xl/reader:grid-cols-[minmax(0,1.25fr)_minmax(22rem,1fr)] @3xl/reader:grid-rows-[minmax(0,1fr)]">
+        <div className="flex min-h-0 min-w-0 flex-col border-b border-border/70 p-3 @3xl/reader:border-r @3xl/reader:border-b-0">
           <OcrImageStage
             material={material}
             ocrBlocks={material.ocrBlocks ?? []}
             terms={mergedTerms}
-            selectedText={selectedText}
+            showTermUnderlines={showTermUnderlines}
+            onToggleTermUnderlines={() => setShowTermUnderlines((v) => !v)}
+            onClose={() => {
+              flushPendingDistill()
+              onClose()
+            }}
+            onPrev={() => prevItem && onSelectMaterial(prevItem)}
+            onNext={() => nextItem && onSelectMaterial(nextItem)}
             renderFallbackPreview={renderPreview}
-            onSelectionTextChange={setSelectedText}
-            onSelectTerm={setActiveTerm}
-            onLookupTerm={(raw) => void handleLookupTerm(raw, true)}
-            onSaveTerm={(raw) => void handleLookupTerm(raw, false)}
+            onSelectTextWithRect={openSelectionAtRect}
+            onSelectTerm={openTermAtRect}
           />
         </div>
 
         <div
-          className="flex min-h-0 flex-col gap-3 overflow-y-auto p-4"
-          onMouseUp={() => {
+          data-slot="figure-reader-sidebar"
+          className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 py-4"
+          onWheel={(e) => e.stopPropagation()}
+          onScroll={() => {
+            if (wordPopover && !wordPopover.loading) setWordPopover(null)
+          }}
+          onMouseUp={(e) => {
+            const target = e.target
+            if (target instanceof Element && target.closest("input, textarea, button, select")) return
             if (typeof window === "undefined" || typeof window.getSelection !== "function") return
-            const raw = window.getSelection()?.toString().replace(/\s+/g, " ").trim() ?? ""
-            if (raw.length >= 2 && raw.length <= 96) setSelectedText(raw)
+            const sel = window.getSelection()
+            const raw = sel?.toString().replace(/\s+/g, " ").trim() ?? ""
+            if (raw.length >= 2 && raw.length <= 96) {
+              openSelectionAtRect(raw, getSelectionAnchorRect(sel, e.clientX, e.clientY))
+            }
           }}
         >
-          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border bg-card p-2.5 text-xs">
-            <TagIcon className="size-3.5 text-muted-foreground" aria-hidden />
-            <select
-              aria-label="图表细分类型"
-              data-slot="figure-taxonomy-select"
-              value={taxonomy}
-              onChange={(e) => onUpdateMaterial?.(material.id, { figureTaxonomy: e.target.value as ResearchFigureTaxonomy })}
-              className="h-7 rounded-md border bg-background px-2 text-xs outline-none"
-            >
-              {FIGURE_TAXONOMY_OPTIONS.map((opt) => (
-                <option key={opt.key} value={opt.key}>{opt.label}</option>
-              ))}
-            </select>
-            {tags.map((t) => (
-              <span key={t} data-slot="figure-manual-tag" className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs">
-                {t}
-                <button type="button" aria-label={`移除标签 ${t}`} onClick={() => onUpdateMaterial?.(material.id, { manualTags: tags.filter((x) => x !== t) })} className="cursor-pointer">×</button>
-              </span>
-            ))}
-            <input
-              type="text"
-              value={tagDraft}
-              onChange={(e) => setTagDraft(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") handleAddTag(tagDraft) }}
-              placeholder="+ 自定义标签"
-              aria-label="添加自定义标签"
-              data-slot="figure-tag-input"
-              className="h-7 w-24 rounded-md border bg-background px-2 text-xs outline-none"
-            />
-            <Button type="button" variant="ghost" size="xs" data-slot="figure-tag-add" onClick={() => handleAddTag(tagDraft)}>打标</Button>
-          </div>
+          <FigureMetaHeader
+            material={material}
+            tags={tags}
+            customPurposeTags={mergedCustomPurposes}
+            reEnriching={reEnriching}
+            hasReEnrich={Boolean(onReEnrichMaterial)}
+            onSaveSummaryTitle={handleSaveSummaryTitle}
+            onSavePurpose={handleSavePurpose}
+            onCreateCustomPurposeTag={handleCreateCustomPurpose}
+            onSaveDomains={handleSaveDomains}
+            onAddTag={handleAddTag}
+            onRemoveTag={(t) => onUpdateMaterial?.(material.id, { manualTags: tags.filter((x) => x !== t) })}
+            onReEnrich={() => void handleReEnrich()}
+            onOpenFavoriteModal={() => setTagModalMode("favorite")}
+            onOpenPptModal={() => setTagModalMode("ppt")}
+            onOpenOrigin={() => onOpenOrigin(material.id)}
+          />
 
-          {activeTerm ? (
-            <div className="sticky top-0 z-10">
-              <GlossaryCardPopover term={activeTerm} onClose={() => setActiveTerm(null)} />
-            </div>
+          {reEnrichError ? (
+            <p role="alert" data-slot="figure-re-enrich-error" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-normal text-foreground">
+              {reEnrichError}
+            </p>
           ) : null}
 
-          <section data-slot="figure-caption-section" className="flex flex-col gap-2 rounded-xl border bg-card p-3">
+          <section data-slot="figure-caption-section" className="flex flex-col gap-2.5 rounded-xl border border-border/80 bg-card p-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold">01 · 图注 / 表注</span>
-              <div role="group" aria-label="图注语言切换" data-slot="figure-caption-toggle" className="inline-flex items-center rounded-full border bg-muted p-0.5">
-                {(["zh", "en"] as const).map((langKey) => (
+              <div className="flex min-w-0 items-center gap-2">
+                {onImitate ? <Button type="button" variant="outline" size="xs" data-slot="figure-derive-new" onClick={() => { flushPendingDistill(); onClose(); onImitate(material.id) }}>参考构图开新图</Button> : null}
+                <span className="text-xs font-semibold text-foreground">01 · 图注</span>
+                {material.page !== undefined ? (
                   <button
-                    key={langKey}
                     type="button"
-                    aria-pressed={effectiveLang === langKey}
-                    data-caption-lang-btn={langKey}
-                    onClick={() => setCaptionLang(langKey)}
-                    className={cn(
-                      "cursor-pointer rounded-full px-2.5 py-0.5 text-xs transition-colors",
-                      effectiveLang === langKey ? "bg-card font-medium text-card-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
-                    )}
+                    onClick={() => onOpenOrigin(material.id)}
+                    className="cursor-pointer text-xs font-normal text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                   >
-                    {langKey === "zh" ? "中文" : "英文"}
+                    原论文 P.{material.page} ↗
                   </button>
-                ))}
+                ) : null}
+              </div>
+              <div className="flex items-center gap-1.5">
+                {effectiveLang === "zh" && !editingCaption ? (
+                  <Button type="button" variant="ghost" size="xs" data-slot="figure-edit-caption-btn" onClick={startEditCaption}>
+                    <PencilIcon className="size-3" aria-hidden />
+                    编辑
+                  </Button>
+                ) : null}
+                <div role="group" aria-label="图注语言切换" data-slot="figure-caption-toggle" className="inline-flex items-center rounded-full border border-border bg-muted p-0.5">
+                  {(["zh", "en"] as const).map((langKey) => (
+                    <button
+                      key={langKey}
+                      type="button"
+                      aria-pressed={effectiveLang === langKey}
+                      data-caption-lang-btn={langKey}
+                      disabled={langKey === "zh" ? !hasZh : !hasEn || material.caption.trim() === material.captionZh?.trim()}
+                      onClick={() => { setEditingCaption(false); setCaptionLang(langKey) }}
+                      className={cn(
+                        "cursor-pointer rounded-full px-2.5 py-0.5 text-xs transition-colors",
+                        effectiveLang === langKey ? "bg-card font-medium text-card-foreground shadow-2xs" : "font-normal text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {langKey === "zh" ? "中文" : !hasEn || material.caption.trim() === material.captionZh?.trim() ? "无原文" : /[一-龥]/u.test(material.caption) ? "原文" : "英文"}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
-            <p data-slot={effectiveLang === "zh" ? "figure-caption-zh" : "figure-caption-en"} className="text-xs/relaxed text-foreground">
-              <GlossaryRichText
-                text={effectiveLang === "zh" ? (material.captionZh ?? material.caption) : material.caption}
-                terms={mergedTerms}
-                onSelectTerm={setActiveTerm}
-              />
-            </p>
-            <div>
-              <Button type="button" variant="outline" size="xs" onClick={() => onOpenOrigin(material.id)}>跳回原论文页</Button>
-            </div>
+
+            {editingCaption ? (
+              <div data-slot="figure-caption-editor" className="flex flex-col gap-2">
+                <textarea
+                  rows={4}
+                  aria-label="编辑中文图注"
+                  data-slot="figure-edit-caption-input"
+                  value={captionDraft}
+                  onChange={(e) => setCaptionDraft(e.target.value)}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm/6 font-normal text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                />
+                <div className="flex justify-end gap-1.5">
+                  <Button type="button" variant="ghost" size="xs" onClick={() => setEditingCaption(false)}>取消</Button>
+                  <Button type="button" variant="default" size="xs" data-slot="figure-save-caption-btn" onClick={saveEditCaption}>
+                    <CheckIcon className="size-3" aria-hidden />
+                    保存图注
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div data-slot={effectiveLang === "zh" ? "figure-caption-zh" : "figure-caption-en"} className="space-y-2">
+                {captionParagraphs.map((para, pIdx) => (
+                  <p
+                    key={`cap-p-${pIdx}`}
+                    data-slot="figure-caption-paragraph"
+                    className="text-justify text-sm/7 font-normal text-foreground/85 [text-justify:inter-ideograph]"
+                  >
+                    <GlossaryRichText text={para} terms={mergedTerms} showUnderlines={showTermUnderlines} onSelectTerm={openTermAtRect} />
+                  </p>
+                ))}
+              </div>
+            )}
+
+            {material.structuredTranslation?.hasDenseText && material.structuredTranslation.sections.length > 0 ? (
+              <details key={material.id} className="rounded-lg border border-border p-2 text-xs">
+                <summary className="cursor-pointer">图内翻译</summary>
+                <StructuredTranslationSection translation={material.structuredTranslation} />
+              </details>
+            ) : null}
+            {material.tableNotes ? (
+              <TableNotesSection key={material.id} notes={material.tableNotes} terms={mergedTerms} showUnderlines={showTermUnderlines} onSelectTerm={openTermAtRect} />
+            ) : null}
           </section>
 
-          {material.structuredTranslation ? <StructuredTranslationSection translation={material.structuredTranslation} /> : null}
-          {material.tableNotes ? <TableNotesSection notes={material.tableNotes} terms={mergedTerms} onSelectTerm={setActiveTerm} /> : null}
-
-          <section data-slot="figure-deep-explanation" className="flex flex-col gap-2 rounded-xl border bg-card p-3">
-            <span className="text-xs font-semibold">02 · 多模态看图解释与指标方向</span>
-            <p className="text-xs/relaxed text-foreground">
-              {material.deepExplanation?.summaryZh ?? "结合图面视觉结构与原论文上下文生成的中文深度解读。"}
-            </p>
-            {material.deepExplanation?.keyTakeaways && material.deepExplanation.keyTakeaways.length > 0 ? (
-              <ul className="flex flex-col gap-1 pl-3 text-xs text-muted-foreground">
-                {material.deepExplanation.keyTakeaways.map((pt, i) => <li key={`pt-${i}`} className="list-disc">{pt}</li>)}
-              </ul>
-            ) : null}
-            {metrics.length > 0 ? (
-              <div data-slot="figure-metric-directions" className="flex flex-wrap gap-1.5">
-                {metrics.map((m, i) => (
+          <section data-slot="figure-deep-explanation" className="flex flex-col gap-3 rounded-xl border border-border/80 bg-card p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span data-slot="figure-explanation-heading" className="text-xs font-semibold text-foreground">02 · 解读</span>
+                {analysisStatusLabel ? (
                   <span
-                    key={`${m.metric}-${i}`}
+                    data-slot="figure-analysis-status"
+                    data-state={analysisState}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
-                      m.direction === "higher_better" ? "bg-success/15 text-foreground" : m.direction === "lower_better" ? "bg-info/15 text-foreground" : "bg-secondary text-secondary-foreground"
+                      "rounded-full px-2 py-0.5 text-[11px] font-medium",
+                      isAnalysisFailed ? "bg-destructive/10 text-destructive" : isAnalysisBusy ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
                     )}
                   >
-                    <span>{m.metric} {m.symbol}</span>
-                    {m.noteZh ? <span className="text-muted-foreground">· {m.noteZh}</span> : null}
+                    {analysisStatusLabel}
                   </span>
+                ) : null}
+                {material.analysisModel ? (
+                  <span data-slot="figure-analysis-model" className="rounded-full border border-border/70 bg-muted/40 px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                    {material.analysisModel}
+                  </span>
+                ) : null}
+              </div>
+              {!editingExplanation ? (
+                <Button type="button" variant="ghost" size="xs" data-slot="figure-edit-explanation-btn" onClick={startEditExplanation}>
+                  <PencilIcon className="size-3" aria-hidden />
+                  编辑解读
+                </Button>
+              ) : null}
+            </div>
+
+            {editingExplanation ? (
+              <div data-slot="figure-explanation-editor" className="flex flex-col gap-3 text-xs">
+                <label className="flex flex-col gap-1">
+                  <span className="font-medium text-muted-foreground">解读正文（空行分段，保存后自动锁定防重解析覆盖）</span>
+                  <textarea
+                    rows={5}
+                    aria-label="编辑图表解读正文"
+                    data-slot="figure-edit-summary-input"
+                    value={summaryDraft}
+                    onChange={(e) => setSummaryDraft(e.target.value)}
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm/6 font-normal text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-medium text-muted-foreground">关键要点清单（每行一条）</span>
+                  <textarea
+                    rows={3}
+                    aria-label="编辑关键要点清单"
+                    data-slot="figure-edit-takeaways-input"
+                    value={takeawaysDraft}
+                    onChange={(e) => setTakeawaysDraft(e.target.value)}
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs/6 font-normal text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                  />
+                </label>
+                <div className="flex justify-end gap-1.5">
+                  <Button type="button" variant="ghost" size="xs" data-slot="figure-edit-cancel-btn" onClick={() => setEditingExplanation(false)}>取消</Button>
+                  <Button type="button" variant="default" size="xs" data-slot="figure-edit-save-btn" onClick={saveEditExplanation}>
+                    <CheckIcon className="size-3" aria-hidden />
+                    保存修改
+                  </Button>
+                </div>
+              </div>
+            ) : isNoAddition && !rawSummaryText ? (
+              <div data-slot="figure-explanation-empty" className="min-h-6" />
+            ) : isAnalysisFailed && !rawSummaryText ? (
+              <div role="alert" data-slot="figure-analysis-error" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-foreground">
+                <span>
+                  {analysisState === "unconfigured"
+                    ? "尚未配置可用的科研模型，暂无法自动生成解读。"
+                    : `解读生成失败${material.deepExplanation?.reason ? `（${material.deepExplanation.reason}）` : ""}。`}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {onReEnrichMaterial ? (
+                    <Button type="button" variant="outline" size="xs" data-slot="figure-retry-analysis" onClick={() => void handleReEnrich()}>
+                      <RefreshCwIcon className="size-3" aria-hidden />
+                      重试
+                    </Button>
+                  ) : null}
+                  {onOpenModelSettings ? (
+                    <Button type="button" variant="default" size="xs" data-slot="figure-open-model-settings" onClick={onOpenModelSettings}>
+                      配置模型
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            ) : (
+              <>
+                {structuredExplanation.coreConclusion ? (
+                  <div data-slot="figure-core-conclusion" className="rounded-lg border border-border/60 bg-muted/35 px-3 py-2">
+                    <span className="mr-1.5 inline-block rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-foreground">核心结论</span>
+                    <span className="text-justify text-sm/6 font-normal text-foreground/90 [text-justify:inter-ideograph]">
+                      <GlossaryRichText text={structuredExplanation.coreConclusion} terms={mergedTerms} showUnderlines={showTermUnderlines} onSelectTerm={openTermAtRect} />
+                    </span>
+                  </div>
+                ) : null}
+
+                {rawSummaryText && !rawSummaryText.includes("PREVIEW_NOT_ANALYZED") ? (
+                  <ol data-slot="figure-explanation-paragraphs" className="flex flex-col gap-2">
+                    {structuredExplanation.steps.map((step, pIdx) => (
+                      <li key={`exp-p-${pIdx}`} data-slot="figure-explanation-paragraph" className="flex items-start gap-2.5 rounded-lg border border-border/50 bg-background/70 px-3 py-2">
+                        <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-muted font-mono text-xs font-medium text-muted-foreground tabular-nums">{pIdx + 1}</span>
+                        <p className="min-w-0 flex-1 text-justify text-sm/6 font-normal text-foreground/85 [text-justify:inter-ideograph]">
+                          <GlossaryRichText text={step} terms={mergedTerms} showUnderlines={showTermUnderlines} onSelectTerm={openTermAtRect} />
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <div data-slot="figure-explanation-empty" className="min-h-6 text-xs text-muted-foreground">
+                    {isAnalysisBusy ? "正在结合正文引用段落生成解读…" : "暂无解读正文，可直接点击右上角编辑补写。"}
+                  </div>
+                )}
+
+                {material.deepExplanation?.keyTakeaways && material.deepExplanation.keyTakeaways.length > 0 ? (
+                  <div data-slot="figure-takeaways-section" className="flex flex-col gap-2 border-t border-border/60 pt-3">
+                    <span data-slot="figure-takeaways-heading" className="text-xs font-medium text-muted-foreground">{explanationHeadings.takeawaysHeading}</span>
+                    <ul className="flex flex-col gap-1.5">
+                      {material.deepExplanation.keyTakeaways.map((pt, i) => (
+                        <li key={`pt-${i}`} className="flex items-start gap-2 rounded-lg bg-muted/25 px-3 py-1.5 text-justify text-xs/6 font-normal text-foreground/85 [text-justify:inter-ideograph]">
+                          <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary/50" aria-hidden />
+                          <span className="min-w-0 flex-1">
+                            <GlossaryRichText text={pt} terms={mergedTerms} showUnderlines={showTermUnderlines} onSelectTerm={openTermAtRect} />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                {metrics.length > 0 ? (
+                  <div className="flex flex-col gap-2 border-t border-border/60 pt-3">
+                    <span data-slot="figure-metrics-heading" className="text-xs font-medium text-muted-foreground">{explanationHeadings.metricsHeading}</span>
+                    <div data-slot="figure-metric-directions" className="flex flex-wrap gap-2">
+                      {metrics.map((m, i) => (
+                        <span
+                          key={`${m.metric}-${i}`}
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-normal tabular-nums",
+                            m.direction === "higher_better" ? "bg-success/15 text-foreground" : m.direction === "lower_better" ? "bg-info/15 text-foreground" : "bg-secondary text-secondary-foreground"
+                          )}
+                        >
+                          <span className="font-medium">{m.metric} {m.symbol}</span>
+                          {m.noteZh ? <span className="text-muted-foreground">· {m.noteZh}</span> : null}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            )}
+
+            {material.analysisCandidate ? (
+              <div data-slot="figure-analysis-candidate" className="flex flex-col gap-2 rounded-xl border border-primary/40 bg-primary/5 p-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-foreground">
+                    新版解析候选对照{material.analysisCandidate.model ? `（${material.analysisCandidate.model}）` : ""}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <Button type="button" variant="default" size="xs" data-slot="figure-candidate-adopt-all" onClick={() => handleAdoptCandidate({ adoptAll: true })}>
+                      全量采纳
+                    </Button>
+                    <Button type="button" variant="ghost" size="xs" data-slot="figure-candidate-dismiss" onClick={() => handleAdoptCandidate({ dismissCandidate: true })}>
+                      忽略
+                    </Button>
+                  </div>
+                </div>
+                {candidateParagraphs.map((para, pIdx) => (
+                  <div key={`cand-p-${pIdx}`} data-slot="figure-candidate-paragraph" className="flex items-start justify-between gap-2 rounded-lg border border-border/60 bg-card px-2.5 py-2">
+                    <p className="min-w-0 flex-1 text-xs/relaxed text-foreground/85">{para}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      data-slot="figure-candidate-adopt-para"
+                      data-para-index={pIdx}
+                      onClick={() => handleAdoptCandidate({ adoptParagraphIndices: [pIdx] })}
+                    >
+                      采纳本段
+                    </Button>
+                  </div>
                 ))}
               </div>
             ) : null}
+
+            {sources.length > 0 ? (
+              <details data-slot="figure-analysis-sources" className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2 text-xs">
+                <summary className="cursor-pointer font-medium text-muted-foreground hover:text-foreground">
+                  依据与原文位置（{sources.length}）
+                </summary>
+                <ul className="mt-2 flex flex-col gap-1.5">
+                  {sources.map((src, sIdx) => (
+                    <li key={`src-${sIdx}`} data-slot="figure-analysis-source-item" className="flex items-start justify-between gap-2 rounded-md bg-card px-2.5 py-1.5">
+                      <div className="min-w-0 flex-1">
+                        <span className="font-medium text-foreground">{src.label ?? (src.kind === "caption" ? "图注" : "正文引用")}</span>
+                        {typeof src.page === "number" ? <span className="ml-1 text-muted-foreground">P.{src.page}</span> : null}
+                        {src.quote ? <p className="mt-0.5 line-clamp-2 text-muted-foreground">{src.quote}</p> : null}
+                      </div>
+                      <button
+                        type="button"
+                        data-slot="figure-source-jump"
+                        onClick={() => onOpenOrigin(material.id)}
+                        className="shrink-0 cursor-pointer text-primary underline-offset-2 hover:underline"
+                      >
+                        跳转 ↗
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
           </section>
 
-          <GlossaryAndQaSection
-            terms={mergedTerms}
+          <FigureQaSection
             qaInsights={qaInsights}
             qaMessages={qaMessages}
-            onSelectTerm={setActiveTerm}
-            onLookupTerm={(t) => void handleLookupTerm(t, true)}
+            dialogueTurns={activeDialogueTurns}
+            currentMaterialId={material.id}
+            {...((dialogueActiveModel ?? liveModelMeta.model ?? material.analysisModel)
+              ? { activeModel: dialogueActiveModel ?? liveModelMeta.model ?? material.analysisModel }
+              : {})}
+            fallbackUsed={dialogueFallbackUsed || Boolean(liveModelMeta.fallbackUsed)}
+            qaPending={qaPending}
             onSendQuestion={(q) => void handleSendQuestion(q)}
             onDistillQa={handleDistillQa}
           />
         </div>
       </div>
+
+      {wordPopover ? (
+        <WordAnchoredTermPopover
+          state={wordPopover}
+          onAskAiExplain={(raw) => void handleAiExplainTerm(raw)}
+          onClose={() => setWordPopover(null)}
+        />
+      ) : null}
 
       <TagAssignModal
         open={tagModalMode !== null}
@@ -472,26 +1079,50 @@ export function ResearchFigureCompareView({
   selected,
   renderPreview,
   onRemove,
+  onClearAll,
   onCompareWithAi,
 }: {
   selected: readonly ResearchMaterial[]
   renderPreview: (item: ResearchMaterial) => React.ReactNode
   onRemove: (materialId: string) => void
+  onClearAll?: () => void
   onCompareWithAi?: (materials: ResearchMaterial[], prompt: string) => void
 }) {
   const [captionLang, setCaptionLang] = React.useState<"zh" | "en">("zh")
   return (
-    <div data-slot="figure-compare-view" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-3 py-2">
-        <span className="text-xs font-medium">已选 {selected.length} 幅图表横向对比（支持 2–4 幅）</span>
-        <div className="flex items-center gap-2">
-          <div role="group" aria-label="对比图注语言" className="inline-flex rounded-full border bg-muted p-0.5">
+    <div data-slot="figure-compare-view" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-medium text-foreground tabular-nums">
+            已选 {selected.length}/4 幅
+          </span>
+          <span className="text-xs text-muted-foreground">
+            勾选 2–4 幅图表可横向对照视觉结构、指标升降与方法差异
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="对比图注语言" className="inline-flex rounded-full border border-border bg-muted p-0.5">
             {(["zh", "en"] as const).map((k) => (
-              <button key={k} type="button" aria-pressed={captionLang === k} data-compare-lang-btn={k} onClick={() => setCaptionLang(k)} className={cn("cursor-pointer rounded-full px-2 py-0.5 text-xs", captionLang === k ? "bg-card font-medium shadow-2xs" : "text-muted-foreground")}>
+              <button
+                key={k}
+                type="button"
+                aria-pressed={captionLang === k}
+                data-compare-lang-btn={k}
+                onClick={() => setCaptionLang(k)}
+                className={cn(
+                  "cursor-pointer rounded-full px-2.5 py-0.5 text-xs transition-colors",
+                  captionLang === k ? "bg-card font-medium text-card-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
                 {k === "zh" ? "中文" : "英文"}
               </button>
             ))}
           </div>
+          {selected.length > 0 && onClearAll ? (
+            <Button type="button" variant="ghost" size="xs" data-slot="figure-compare-clear" onClick={onClearAll}>
+              清空已选
+            </Button>
+          ) : null}
           {selected.length >= 2 && onCompareWithAi ? (
             <Button type="button" variant="default" size="xs" data-slot="figure-compare-ai" onClick={() => onCompareWithAi([...selected], buildCompareAiPrompt(selected))}>
               <SparklesIcon aria-hidden />
@@ -500,21 +1131,61 @@ export function ResearchFigureCompareView({
           ) : null}
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-3 @md/library:grid-cols-2">
-        {selected.map((item) => (
-          <article key={item.id} data-slot="figure-compare-card" className="flex flex-col gap-2 rounded-2xl border bg-card p-3">
-            <div className="flex items-center justify-between gap-2">
-              <strong className="truncate text-sm">{item.summaryTagZh ?? item.title}</strong>
-              <Button type="button" variant="ghost" size="xs" onClick={() => onRemove(item.id)}>移出</Button>
-            </div>
-            <div className="flex h-36 items-center justify-center overflow-hidden rounded-xl bg-muted/40 p-2">{renderPreview(item)}</div>
-            <p className="text-xs/relaxed text-muted-foreground">
-              {captionLang === "zh" ? (item.captionZh ?? item.caption) : item.caption}
-            </p>
-            {item.deepExplanation?.summaryZh ? <p className="text-xs/relaxed text-foreground">{item.deepExplanation.summaryZh}</p> : null}
-          </article>
-        ))}
-      </div>
+
+      {selected.length < 2 ? (
+        <div className="rounded-xl border border-dashed border-border bg-muted/20 px-4 py-4 text-center text-xs text-muted-foreground">
+          在下方或各扫图视图勾选 2–4 幅图表即可横向对比{selected.length === 1 ? "（已选 1 幅，请再勾选至少 1 幅）" : ""}
+        </div>
+      ) : null}
+
+      {selected.length > 0 ? (
+        <div className="grid grid-cols-1 gap-4 @xl/library:grid-cols-2">
+          {selected.map((item) => {
+            const dirs = item.deepExplanation?.metricDirections ?? []
+            return (
+              <article key={item.id} data-slot="figure-compare-card" className="flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <strong className="line-clamp-1 text-sm font-semibold text-foreground">{item.summaryTagZh ?? item.title}</strong>
+                    {item.paperTitle ? (
+                      <span className="block truncate text-xs text-muted-foreground tabular-nums">
+                        {item.paperTitle}{item.page !== undefined ? ` · P.${item.page}` : ""}
+                      </span>
+                    ) : null}
+                  </div>
+                  <Button type="button" variant="ghost" size="xs" onClick={() => onRemove(item.id)}>移出</Button>
+                </div>
+                <div className="flex h-48 items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-muted/30 p-3">
+                  {renderPreview(item)}
+                </div>
+                {dirs.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {dirs.map((m, i) => (
+                      <span
+                        key={`${m.metric}-${i}`}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
+                          m.direction === "higher_better" ? "bg-success/15 text-foreground" : m.direction === "lower_better" ? "bg-info/15 text-foreground" : "bg-secondary text-secondary-foreground"
+                        )}
+                      >
+                        {m.metric} {m.symbol}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+                <p className="text-xs/relaxed text-muted-foreground">
+                  {captionLang === "zh" ? (item.captionZh ?? item.caption) : item.caption}
+                </p>
+                {item.deepExplanation?.summaryZh ? (
+                  <p className="mt-auto rounded-lg bg-muted/35 px-3 py-2 text-xs/relaxed text-foreground">
+                    {item.deepExplanation.summaryZh}
+                  </p>
+                ) : null}
+              </article>
+            )
+          })}
+        </div>
+      ) : null}
     </div>
   )
 }

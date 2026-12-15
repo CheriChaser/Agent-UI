@@ -151,7 +151,7 @@ export function LibraryAutoOrganizeBar({
           {effective.failedPapers > 0 ? (
             <span
               data-slot="library-auto-organize-failed"
-              title={effective.lastError ?? undefined}
+              {...(effective.lastError ? { title: effective.lastError } : {})}
               className="rounded-full bg-warning/15 px-2 py-0.5 text-foreground"
             >
               跳过 {effective.failedPapers} 篇

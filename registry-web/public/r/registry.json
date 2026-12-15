@@ -4686,6 +4686,23 @@
       ]
     },
     {
+      "name": "block-experiment-library-helpers",
+      "type": "registry:block",
+      "title": "block-experiment-library-helpers",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-experiment-v2-model",
+        "block-research-types"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/experiment-library-helpers.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/experiment-library-helpers.ts"
+        }
+      ]
+    },
+    {
       "name": "block-experiment-library-panel",
       "type": "registry:block",
       "title": "block-experiment-library-panel",
@@ -4693,8 +4710,11 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "block-experiment-library-helpers",
+        "block-experiment-v2-model",
         "block-research-types",
         "button",
+        "empty",
         "utils"
       ],
       "files": [
@@ -4702,6 +4722,22 @@
           "path": "registry/blocks/agent-ui/research-workbench/experiment-library-panel.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/research-workbench/experiment-library-panel.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-experiment-v2-model",
+      "type": "registry:block",
+      "title": "block-experiment-v2-model",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-types"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/experiment-v2-model.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/experiment-v2-model.ts"
         }
       ]
     },
@@ -4733,6 +4769,7 @@
         "block-figure-ocr-overlay",
         "block-research-types",
         "button",
+        "markdown-view",
         "utils"
       ],
       "files": [
@@ -4770,13 +4807,10 @@
       "name": "block-figure-ocr-overlay",
       "type": "registry:block",
       "title": "block-figure-ocr-overlay",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
         "block-figure-library-helpers",
         "block-research-types",
-        "button",
         "utils"
       ],
       "files": [
@@ -4870,7 +4904,8 @@
       "title": "block-library-filters",
       "dependencies": [],
       "registryDependencies": [
-        "block-library-contract"
+        "block-library-contract",
+        "block-research-types"
       ],
       "files": [
         {
@@ -5305,6 +5340,7 @@
         "block-ingest-queue",
         "block-library-auto-organize-bar",
         "block-library-contract",
+        "block-library-filters",
         "block-paper-pdf-stage",
         "block-paper-reader-panel",
         "block-research-types",

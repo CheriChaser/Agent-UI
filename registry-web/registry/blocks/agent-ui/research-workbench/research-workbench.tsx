@@ -304,10 +304,19 @@ export function ResearchWorkbench({
   onPinMaterial,
   onImportPaper,
   onUpdateMaterial,
+  onUpdateFigureV3,
+  onAdoptCandidate,
   onReEnrichMaterial,
   onResolveGlossaryTerm,
+  onDefineGlossaryTerm,
   onAskMaterialQuestion,
+  onLoadPaperDialogue,
+  onSendPaperDialogue,
   onDistillMaterialQa,
+  customPurposeTags,
+  onAddCustomPurposeTag,
+  upgradeStatus,
+  onUpgradeLegacyPapers,
   onAttachToPpt,
   onLoadPaperReader,
   onLoadPaperPdf,
@@ -319,6 +328,9 @@ export function ResearchWorkbench({
   onCreateExperiment,
   onUpdateExperimentTags,
   onCompareExperiments,
+  experimentV2Compare,
+  experimentV2Recipes,
+  onCompareExperimentsV2,
   onOpenAddress,
   renderDetailBody,
   renderEmbeddedDetail,
@@ -1073,10 +1085,19 @@ export function ResearchWorkbench({
             onOpenMaterial={openMaterial}
             onOpenPaper={openPaper}
             {...(onUpdateMaterial ? { onUpdateMaterial } : {})}
+            {...(onUpdateFigureV3 ? { onUpdateFigureV3 } : {})}
+            {...(onAdoptCandidate ? { onAdoptCandidate } : {})}
             {...(onReEnrichMaterial ? { onReEnrichMaterial } : {})}
             {...(onResolveGlossaryTerm ? { onResolveGlossaryTerm } : {})}
+            {...(onDefineGlossaryTerm ? { onDefineGlossaryTerm } : {})}
             {...(onAskMaterialQuestion ? { onAskMaterialQuestion } : {})}
+            {...(onLoadPaperDialogue ? { onLoadPaperDialogue } : {})}
+            {...(onSendPaperDialogue ? { onSendPaperDialogue } : {})}
             {...(onDistillMaterialQa ? { onDistillMaterialQa } : {})}
+            {...(customPurposeTags ? { customPurposeTags } : {})}
+            {...(onAddCustomPurposeTag ? { onAddCustomPurposeTag } : {})}
+            {...(upgradeStatus ? { upgradeStatus } : {})}
+            {...(onUpgradeLegacyPapers ? { onUpgradeLegacyPapers } : {})}
             onAttachToPpt={handleAttachToPpt}
             {...(onLoadPaperReader ? { onLoadPaperReader } : {})}
             {...(onLoadPaperPdf ? { onLoadPaperPdf } : {})}
@@ -1085,6 +1106,9 @@ export function ResearchWorkbench({
             {...(onCreateExperiment ? { onCreateExperiment } : {})}
             {...(onUpdateExperimentTags ? { onUpdateExperimentTags } : {})}
             {...(onCompareExperiments ? { onCompareExperiments } : {})}
+            {...(experimentV2Compare ? { experimentV2Compare } : {})}
+            {...(experimentV2Recipes ? { experimentV2Recipes } : {})}
+            {...(onCompareExperimentsV2 ? { onCompareExperimentsV2 } : {})}
             {...(autoOrganize ? { autoOrganize } : {})}
             {...(onTriggerAutoOrganize ? { onTriggerAutoOrganize } : {})}
             onOpenWritingPanel={openWritingPanel}

@@ -4,12 +4,17 @@ import * as React from "react"
 import {
   BookOpenIcon,
   CheckSquareIcon,
+  ChevronDownIcon,
   CopyPlusIcon,
   PanelRightOpenIcon,
   PinIcon,
+  PlusIcon,
+  RotateCcwIcon,
   SearchIcon,
+  SparklesIcon,
   SquareIcon,
   UploadIcon,
+  XIcon,
 } from "lucide-react"
 
 import { libraryViews, type LibraryView } from "./library-contract"
@@ -28,29 +33,38 @@ import { Button } from "@/registry/ui/button"
 import { PaperTable, type PaperTableItem } from "@/registry/ui/paper-table"
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
 } from "@/registry/ui/empty"
 import { Masonry } from "@/registry/ui/masonry"
 import { ExperimentLibraryPanel } from "./experiment-library-panel"
-import { LibraryAutoOrganizeBar } from "./library-auto-organize-bar"
 import { PaperPdfStage } from "./paper-pdf-stage"
-import { PaperReaderPanel } from "./paper-reader-panel"
 import {
-  FIGURE_TAXONOMY_OPTIONS,
-  figureTaxonomyLabel,
-  inferMaterialTaxonomy,
+  FIGURE_PURPOSE_GROUPS_UI,
+  formatMaterialCardMeta,
+  formatMaterialCardTitle,
   MATERIAL_VIEW_MODES,
   matchesMaterialViewMode,
   PAPER_TYPE_OPTIONS,
 } from "./figure-library-helpers"
 import {
+  collectMaterialFilterFacets,
+  DEFAULT_MATERIAL_SCAN_FILTERS,
+  filterMaterialsV3,
+  hasActiveMaterialScanFilters,
+  type MaterialScanFilterState,
+} from "./library-filters"
+import {
   ResearchFigureCompareView,
   ResearchFigureLightbox,
 } from "./figure-lightbox"
+import { LibraryAutoOrganizeBar } from "./library-auto-organize-bar"
+import { PaperReaderPanel } from "./paper-reader-panel"
 import type {
-  ResearchFigureTaxonomy,
+  ResearchCustomPurposeTagRecord,
+  ResearchFigurePurposeL1,
   ResearchLibraryProps,
   ResearchMaterial,
   ResearchMaterialAspect,
@@ -69,21 +83,6 @@ const FILTERS: { key: MaterialFilter; label: string }[] = [
   { key: "table", label: "表" },
   { key: "method", label: "方法" },
 ]
-
-function materialKindLabel(kind: ResearchMaterial["kind"]): string {
-  switch (kind) {
-    case "figure":
-      return "图"
-    case "table":
-      return "表"
-    case "method":
-      return "方法"
-    default: {
-      const unreachable: never = kind
-      return unreachable
-    }
-  }
-}
 
 function retrievalModeLabel(mode: ResearchRetrieval["mode"]): string {
   switch (mode) {
@@ -106,7 +105,7 @@ function paperTableItem(paper: ResearchPaper): PaperTableItem {
     title: paper.title,
     authors: paper.authors,
     journal: paper.venue,
-    year: paper.year,
+    year: paper.year ?? "",
   }
   switch (paper.stage) {
     case "ready":
@@ -144,7 +143,7 @@ function previewHeightClass(aspect: ResearchMaterialAspect | undefined, index: n
   }
 }
 
-/** 科研素材瀑布流画幅：有真实图片时直接渲染，否则用令牌色绘制多形态科研图谱示意。 */
+/** 科研素材瀑布流画幅：有真实图片时直接渲染自然纵横比，否则用令牌色绘制多形态科研图谱示意。 */
 function MaterialPreview({
   material,
   index,
@@ -152,19 +151,20 @@ function MaterialPreview({
   material: ResearchMaterial
   index: number
 }) {
-  if (material.imageSrc) {
+  const [failedSrc, setFailedSrc] = React.useState<string>()
+  if (material.imageSrc && (material.kind !== "table" || failedSrc !== material.imageSrc)) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={material.imageSrc}
         alt={material.title}
-        className="block w-full object-cover"
+        onError={() => setFailedSrc(material.imageSrc)}
+        className="block h-auto w-full object-contain"
       />
     )
   }
 
   if (material.kind === "figure" && index % 2 === 0) {
-    // 气动热流云图 / 等值线示意
     return (
       <svg
         viewBox="0 0 160 120"
@@ -180,25 +180,9 @@ function MaterialPreview({
           </radialGradient>
         </defs>
         <rect width="160" height="120" fill={`url(#heat-${material.id})`} />
-        <path
-          d="M 16 62 Q 62 20 148 16"
-          fill="none"
-          className="stroke-chart-1"
-          strokeWidth="2"
-        />
-        <path
-          d="M 22 66 Q 68 38 148 36"
-          fill="none"
-          className="stroke-chart-2"
-          strokeWidth="1.5"
-          strokeDasharray="4 3"
-        />
-        <path
-          d="M 16 62 Q 62 102 148 106"
-          fill="none"
-          className="stroke-chart-3"
-          strokeWidth="1.5"
-        />
+        <path d="M 16 62 Q 62 20 148 16" fill="none" className="stroke-chart-1" strokeWidth="2" />
+        <path d="M 22 66 Q 68 38 148 36" fill="none" className="stroke-chart-2" strokeWidth="1.5" strokeDasharray="4 3" />
+        <path d="M 16 62 Q 62 102 148 106" fill="none" className="stroke-chart-3" strokeWidth="1.5" />
         <circle cx="32" cy="62" r="5" className="fill-chart-1" />
       </svg>
     )
@@ -214,46 +198,17 @@ function MaterialPreview({
       >
         <line x1="14" y1="82" x2="150" y2="82" className="stroke-border" strokeWidth="1" />
         <line x1="14" y1="12" x2="14" y2="82" className="stroke-border" strokeWidth="1" />
-        <polyline
-          points="18,72 44,58 70,62 96,34 122,40 146,18"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinejoin="round"
-        />
-        <polyline
-          points="18,76 44,70 70,64 96,56 122,48 146,40"
-          fill="none"
-          className="stroke-chart-2"
-          strokeWidth="1.6"
-          strokeDasharray="4 3"
-        />
+        <polyline points="18,72 44,58 70,62 96,34 122,40 146,18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
+        <polyline points="18,76 44,70 70,64 96,56 122,48 146,40" fill="none" className="stroke-chart-2" strokeWidth="1.6" strokeDasharray="4 3" />
       </svg>
     )
   }
 
   if (material.kind === "table") {
     return (
-      <svg
-        viewBox="0 0 160 96"
-        aria-hidden
-        className="size-full"
-        preserveAspectRatio="none"
-      >
-        <line x1="10" y1="14" x2="150" y2="14" className="stroke-foreground/70" strokeWidth="1.5" />
-        <line x1="10" y1="30" x2="150" y2="30" className="stroke-border" strokeWidth="1" />
-        <line x1="10" y1="84" x2="150" y2="84" className="stroke-foreground/70" strokeWidth="1.5" />
-        {[42, 56, 70].map((y) => (
-          <g key={y}>
-            <rect x="14" y={y - 3} width="28" height="5" rx="1.5" className="fill-muted-foreground/40" />
-            <rect x="58" y={y - 3} width="36" height="5" rx="1.5" className="fill-chart-2/40" />
-            <rect x="110" y={y - 3} width="28" height="5" rx="1.5" className="fill-muted-foreground/30" />
-          </g>
-        ))}
-        <rect x="14" y="19" width="28" height="6" rx="1.5" className="fill-muted-foreground/60" />
-        <rect x="58" y="19" width="36" height="6" rx="1.5" className="fill-muted-foreground/60" />
-        <rect x="110" y="19" width="28" height="6" rx="1.5" className="fill-muted-foreground/60" />
-      </svg>
+      <span data-slot="table-image-missing" className="flex min-h-24 w-full items-center justify-center p-3 text-center text-xs text-muted-foreground">
+        表格原图不可用，请重新解析论文
+      </span>
     )
   }
 
@@ -313,9 +268,14 @@ export function ResearchLibrary({
   onPin,
   onImport,
   onUpdateMaterial,
+  onUpdateFigureV3,
+  onAdoptCandidate,
   onReEnrichMaterial,
   onResolveGlossaryTerm,
+  onDefineGlossaryTerm,
   onAskMaterialQuestion,
+  onLoadPaperDialogue,
+  onSendPaperDialogue,
   onDistillMaterialQa,
   onCompareWithAi,
   onAttachToPpt,
@@ -326,9 +286,16 @@ export function ResearchLibrary({
   onCreateExperiment,
   onUpdateExperimentTags,
   onCompareExperiments,
+  experimentV2Compare,
+  experimentV2Recipes,
+  onCompareExperimentsV2,
   autoOrganize,
   onTriggerAutoOrganize,
-  onOpenWritingPanel: _onOpenWritingPanel,
+  customPurposeTags = [],
+  onAddCustomPurposeTag,
+  upgradeStatus,
+  onUpgradeLegacyPapers,
+  onOpenWritingPanel,
   className,
 }: ResearchLibraryProps) {
   const libraryData = providedLibrary ?? {}
@@ -363,6 +330,23 @@ export function ResearchLibrary({
     setLocalPatches((prev) => ({ ...prev, [materialId]: { ...prev[materialId], ...patch } }))
     onUpdateMaterial?.(materialId, patch)
   }
+  const handleReEnrichWithPatchReset = onReEnrichMaterial
+    ? async (materialId: string) => {
+        await onReEnrichMaterial(materialId)
+        setLocalPatches((prev) => {
+          const existing = prev[materialId]
+          if (!existing) return prev
+          const rest = { ...existing }
+          delete rest.summaryTagZh
+          delete rest.title
+          delete rest.captionZh
+          delete rest.deepExplanation
+          delete rest.tableNotes
+          delete rest.ocrBlocks
+          return { ...prev, [materialId]: rest }
+        })
+      }
+    : undefined
   const activeTopicTitle = topics.find((t) => t.id === activeTopicId)?.title
   const selectedPaper = selectedPaperId ? papers.find((p) => p.id === selectedPaperId) : undefined
   const [paperSurface, setPaperSurface] = React.useState<"sentences" | "pdf">("sentences")
@@ -388,13 +372,59 @@ export function ResearchLibrary({
   const [section, setSection] = React.useState("")
   const [intent, setIntent] = React.useState("")
   const [filter, setFilter] = React.useState<MaterialFilter>("all")
-  const [paperTypeFilter, setPaperTypeFilter] = React.useState<"all" | ResearchPaperType>("all")
-  const [taxonomyFilter, setTaxonomyFilter] = React.useState<"all" | ResearchFigureTaxonomy>("all")
-  const [tagFilter, setTagFilter] = React.useState<string>("all")
+  const [scanFilters, setScanFilters] = React.useState<MaterialScanFilterState>(DEFAULT_MATERIAL_SCAN_FILTERS)
+  const [advancedOpen, setAdvancedOpen] = React.useState(false)
+  const [localCustomTags, setLocalCustomTags] = React.useState<ResearchCustomPurposeTagRecord[]>([])
+  const [newPurposeL2, setNewPurposeL2] = React.useState("")
+  const [upgradingLegacy, setUpgradingLegacy] = React.useState(false)
   const [includeSurveyFigures, setIncludeSurveyFigures] = React.useState(false)
   const [compareIds, setCompareIds] = React.useState<string[]>([])
   const [lightboxId, setLightboxId] = React.useState<string | null>(null)
   const [paperFilter, setPaperFilter] = React.useState<"all" | ResearchPaperStage>("all")
+
+  const mergedCustomPurposeTags = React.useMemo(() => {
+    const byKey = new Map<string, ResearchCustomPurposeTagRecord>()
+    for (const tag of [...customPurposeTags, ...localCustomTags]) {
+      byKey.set(`${tag.l1}::${tag.l2}`, tag)
+    }
+    return [...byKey.values()]
+  }, [customPurposeTags, localCustomTags])
+
+  const papersById = React.useMemo(() => new Map(papers.map((p) => [p.id, p])), [papers])
+  const facets = React.useMemo(
+    () => collectMaterialFilterFacets(mergedMaterials, papers),
+    [mergedMaterials, papers]
+  )
+  const legacyPendingCount = React.useMemo(() => {
+    if (upgradeStatus) {
+      return (upgradeStatus.pendingPaperIds?.length ?? 0) || ((upgradeStatus.legacyPaperCount ?? 0) + (upgradeStatus.legacyFigureCount ?? 0))
+    }
+    const pendingPaperIds = new Set<string>()
+    for (const p of papers) {
+      if (p.migrationStatus === "legacy_pending") pendingPaperIds.add(p.id)
+    }
+    for (const m of mergedMaterials) {
+      if (m.migrationStatus === "legacy_pending") pendingPaperIds.add(m.paperId ?? m.id)
+    }
+    return pendingPaperIds.size
+  }, [upgradeStatus, papers, mergedMaterials])
+
+  const degradedReason = retrieval.degraded
+    ? (retrieval.reason ?? "检索已降级，当前结果可能不完整")
+    : ""
+  const [degradedToastVisible, setDegradedToastVisible] = React.useState<boolean>(() => Boolean(degradedReason))
+
+  React.useEffect(() => {
+    if (!degradedReason) {
+      setDegradedToastVisible(false)
+      return
+    }
+    setDegradedToastVisible(true)
+    const timer = setTimeout(() => {
+      setDegradedToastVisible(false)
+    }, 3200)
+    return () => clearTimeout(timer)
+  }, [degradedReason])
 
   const allManualTags = React.useMemo(() => {
     const set = new Set<string>()
@@ -410,25 +440,19 @@ export function ResearchLibrary({
   )
 
   const needle = libraryData.onSearch ? "" : query.trim().toLowerCase()
-  const shownMaterials = mergedMaterials.filter((material) => {
-    if (!matchesMaterialViewMode(material, mode, includeSurveyFigures)) return false
-    if (filter !== "all" && material.kind !== filter) return false
-    if (mode === "custom") {
-      if (paperTypeFilter !== "all" && (material.paperType ?? "method") !== paperTypeFilter) return false
-      if (taxonomyFilter !== "all" && inferMaterialTaxonomy(material) !== taxonomyFilter) return false
-      if (tagFilter !== "all" && !(material.manualTags ?? []).includes(tagFilter)) return false
-    }
-    if (needle === "") return true
-    const hay = [
-      material.title,
-      material.summaryTagZh ?? "",
-      material.captionZh ?? "",
-      material.caption,
-      material.paperTitle ?? "",
-      ...(material.manualTags ?? []),
-    ].join(" ").toLowerCase()
-    return hay.includes(needle)
-  })
+  const shownMaterials = React.useMemo(() => {
+    const base = mergedMaterials.filter((material) => {
+      if (!matchesMaterialViewMode(material, mode, includeSurveyFigures)) return false
+      if (filter !== "all" && material.kind !== filter) return false
+      return true
+    })
+    return filterMaterialsV3(
+      base,
+      mode === "custom" ? scanFilters : DEFAULT_MATERIAL_SCAN_FILTERS,
+      papersById,
+      needle
+    )
+  }, [mergedMaterials, mode, includeSurveyFigures, filter, scanFilters, papersById, needle])
 
   const shownPapers = papers.filter(
     (paper) =>
@@ -438,19 +462,102 @@ export function ResearchLibrary({
         paper.authors.toLowerCase().includes(needle))
   )
 
+  const hasCustomFilter = hasActiveMaterialScanFilters(scanFilters, needle)
+
+  const resetMaterialFilters = () => {
+    setFilter("all")
+    setScanFilters(DEFAULT_MATERIAL_SCAN_FILTERS)
+    setQuery("")
+  }
+
+  const toggleDomain = (domain: string) => {
+    setScanFilters((prev) => ({
+      ...prev,
+      domains: prev.domains.includes(domain)
+        ? prev.domains.filter((d) => d !== domain)
+        : [...prev.domains, domain],
+    }))
+  }
+
+  const toggleVenue = (abbr: string) => {
+    setScanFilters((prev) => ({
+      ...prev,
+      venues: prev.venues.includes(abbr)
+        ? prev.venues.filter((v) => v !== abbr)
+        : [...prev.venues, abbr],
+    }))
+  }
+
+  const handleAddCustomPurpose = async () => {
+    const clean = newPurposeL2.trim()
+    if (!clean || scanFilters.purposeL1 === "all") return
+    const l1: ResearchFigurePurposeL1 = scanFilters.purposeL1
+    const created = await onAddCustomPurposeTag?.(l1, clean)
+    const record: ResearchCustomPurposeTagRecord = created ?? {
+      tagId: `local-${l1}-${clean}`,
+      l1,
+      l2: clean,
+      createdAt: Date.now(),
+    }
+    setLocalCustomTags((prev) => [...prev, record])
+    setScanFilters((prev) => ({ ...prev, purposeL2: clean }))
+    setNewPurposeL2("")
+  }
+
+  const handleUpgradeLegacy = async () => {
+    if (upgradingLegacy || !onUpgradeLegacyPapers) return
+    setUpgradingLegacy(true)
+    try {
+      await onUpgradeLegacyPapers(upgradeStatus?.pendingPaperIds)
+    } finally {
+      setUpgradingLegacy(false)
+    }
+  }
+
+  const validCompareIds = React.useMemo(() => {
+    const ids = new Set(mergedMaterials.map((m) => m.id))
+    return compareIds.filter((id) => ids.has(id))
+  }, [compareIds, mergedMaterials])
+
+  React.useEffect(() => {
+    if (validCompareIds.length !== compareIds.length) {
+      setCompareIds(validCompareIds)
+    }
+  }, [compareIds.length, validCompareIds])
+
   const toggleCompare = (materialId: string) => {
-    setCompareIds((prev) =>
-      prev.includes(materialId)
-        ? prev.filter((id) => id !== materialId)
-        : prev.length >= 4
-          ? [...prev.slice(1), materialId]
-          : [...prev, materialId]
-    )
+    setCompareIds((prev) => {
+      const ids = new Set(mergedMaterials.map((m) => m.id))
+      const cleaned = prev.filter((id) => ids.has(id))
+      return cleaned.includes(materialId)
+        ? cleaned.filter((id) => id !== materialId)
+        : cleaned.length >= 4
+          ? [...cleaned.slice(1), materialId]
+          : [...cleaned, materialId]
+    })
   }
 
   const activeLightboxMaterial =
     lightboxId !== null ? mergedMaterials.find((m) => m.id === lightboxId) ?? null : null
-  const selectedCompareMaterials = compareIds
+  const [paperDialogues, setPaperDialogues] = React.useState<
+    Record<string, readonly import("./research-types").ResearchPaperFigureDialogueTurn[]>
+  >({})
+  const activeLightboxPaperId = activeLightboxMaterial?.paperId
+  React.useEffect(() => {
+    if (!activeLightboxPaperId || !onLoadPaperDialogue) return
+    let cancelled = false
+    void onLoadPaperDialogue(activeLightboxPaperId)
+      .then((turns) => {
+        if (!cancelled) {
+          setPaperDialogues((prev) => ({ ...prev, [activeLightboxPaperId]: turns }))
+        }
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [activeLightboxPaperId, onLoadPaperDialogue])
+  const selectedCompareMaterials = validCompareIds
     .map((id) => mergedMaterials.find((m) => m.id === id))
     .filter((m): m is ResearchMaterial => m !== undefined)
 
@@ -549,15 +656,18 @@ export function ResearchLibrary({
                     role="tab"
                     aria-selected={active}
                     data-gallery-view={m.key}
-                    onClick={() => setMode(m.key)}
+                    onClick={() => {
+                      if (m.key === "overview" && filter === "table") setFilter("all")
+                      setMode(m.key)
+                    }}
                     className={cn(
                       "inline-flex h-7 cursor-pointer items-center gap-1 rounded-md px-2.5 text-xs whitespace-nowrap transition-colors",
                       active ? "bg-card font-medium text-card-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <span>{m.label}</span>
-                    {m.key === "compare" && compareIds.length > 0 ? (
-                      <span className="rounded-full bg-primary/15 px-1.5 text-xs tabular-nums">{compareIds.length}</span>
+                    {m.key === "compare" && validCompareIds.length > 0 ? (
+                      <span className="rounded-full bg-primary/15 px-1.5 text-xs tabular-nums">{validCompareIds.length}</span>
                     ) : null}
                   </button>
                 )
@@ -572,7 +682,11 @@ export function ResearchLibrary({
                     type="button"
                     role="tab"
                     aria-selected={active}
-                    onClick={() => setFilter(option.key)}
+                    data-material-filter={option.key}
+                    onClick={() => {
+                      if (option.key === "table" && mode === "overview") setMode("benchmark")
+                      setFilter(option.key)
+                    }}
                     className={cn(
                       "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 text-xs whitespace-nowrap outline-none transition-colors",
                       active
@@ -682,6 +796,16 @@ export function ResearchLibrary({
               }
               className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/70"
             />
+            {query.length > 0 ? (
+              <button
+                type="button"
+                aria-label="清空搜索"
+                onClick={() => setQuery("")}
+                className="cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"
+              >
+                <XIcon className="size-3" aria-hidden />
+              </button>
+            ) : null}
           </label>
           {providedLibrary ? (
             <IngestStatusPill
@@ -698,6 +822,17 @@ export function ResearchLibrary({
             >
               关键词降级
             </span>
+          ) : null}
+          {view === "papers" && onOpenWritingPanel ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-slot="research-library-open-writing"
+              onClick={onOpenWritingPanel}
+            >
+              论文写作与句级溯源
+            </Button>
           ) : null}
           {view === "papers" && onImport ? (
             <Button
@@ -759,49 +894,323 @@ export function ResearchLibrary({
         </div>
       ) : null}
 
+      {view === "materials" && legacyPendingCount > 0 ? (
+        <div
+          data-slot="legacy-upgrade-banner"
+          className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/40 px-4 py-1.5 text-xs"
+        >
+          <span className="flex items-center gap-1.5 text-muted-foreground">
+            <SparklesIcon className="size-3.5 shrink-0 text-primary" aria-hidden />
+            <span>
+              有 <strong className="font-medium text-foreground tabular-nums">{legacyPendingCount}</strong> 篇存量旧版记录待补全领域、正式年月与研究用途
+            </span>
+          </span>
+          {onUpgradeLegacyPapers ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              disabled={upgradingLegacy}
+              data-slot="legacy-upgrade-trigger"
+              onClick={handleUpgradeLegacy}
+            >
+              {upgradingLegacy ? "正在入队升级…" : "后台批量升级存量论文"}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
       {view === "materials" && mode === "custom" ? (
         <div
           data-slot="custom-scan-filters"
-          className="flex flex-wrap items-center gap-2 border-b border-border/60 bg-card/40 px-4 py-2 text-xs"
+          className="flex flex-col gap-2 border-b border-border/60 bg-card/40 px-4 py-2.5 text-xs"
         >
-          <select
-            aria-label="按论文类型筛选"
-            data-slot="filter-paper-type"
-            value={paperTypeFilter}
-            onChange={(e) => setPaperTypeFilter(e.target.value as "all" | ResearchPaperType)}
-            className="h-7 rounded-md border bg-card px-2 text-xs outline-none"
-          >
-            {PAPER_TYPE_OPTIONS.map((opt) => (
-              <option key={opt.key} value={opt.key}>{opt.label}</option>
-            ))}
-          </select>
-          <select
-            aria-label="按图表类型筛选"
-            data-slot="filter-figure-taxonomy"
-            value={taxonomyFilter}
-            onChange={(e) => setTaxonomyFilter(e.target.value as "all" | ResearchFigureTaxonomy)}
-            className="h-7 rounded-md border bg-card px-2 text-xs outline-none"
-          >
-            <option value="all">全部图表细分类型</option>
-            {FIGURE_TAXONOMY_OPTIONS.map((opt) => (
-              <option key={opt.key} value={opt.key}>{opt.label}</option>
-            ))}
-          </select>
-          {allManualTags.map((t) => (
-            <button
-              key={t}
-              type="button"
-              aria-pressed={tagFilter === t}
-              data-tag-filter={t}
-              onClick={() => setTagFilter((cur) => (cur === t ? "all" : t))}
-              className={cn(
-                "cursor-pointer rounded-full border px-2.5 py-0.5 text-xs",
-                tagFilter === t ? "border-primary bg-primary/15 font-medium" : "bg-card text-muted-foreground hover:text-foreground"
-              )}
+          {/* 主筛选区 Row 1：领域多选 OR + 期刊/会议搜索与多选分列 */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {facets.domains.length > 0 ? (
+              <div data-slot="filter-domains" className="flex flex-wrap items-center gap-1.5">
+                <span className="shrink-0 text-muted-foreground">领域</span>
+                {facets.domains.map((domain) => {
+                  const active = scanFilters.domains.includes(domain)
+                  return (
+                    <button
+                      key={domain}
+                      type="button"
+                      aria-pressed={active}
+                      data-domain-option={domain}
+                      onClick={() => toggleDomain(domain)}
+                      className={cn(
+                        "cursor-pointer rounded-full border px-2.5 py-0.5 text-xs transition-colors",
+                        active
+                          ? "border-primary bg-primary/15 font-medium text-foreground"
+                          : "border-border/80 bg-background text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {domain}
+                    </button>
+                  )
+                })}
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="shrink-0 text-muted-foreground">期刊/会议</span>
+              <input
+                type="search"
+                aria-label="搜索期刊或会议"
+                data-slot="filter-venue-search"
+                value={scanFilters.venueQuery}
+                onChange={(e) => setScanFilters((prev) => ({ ...prev, venueQuery: e.target.value }))}
+                placeholder="搜 CVPR / Nature / arXiv…"
+                className="h-7 w-40 rounded-md border border-border/80 bg-background px-2 text-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+              />
+              {facets.venues.length > 0 ? (
+                <div data-slot="filter-venues" className="flex flex-wrap items-center gap-1">
+                  {facets.venues.map((v) => {
+                    const active = scanFilters.venues.includes(v.abbr)
+                    return (
+                      <button
+                        key={v.abbr}
+                        type="button"
+                        aria-pressed={active}
+                        title={v.full ?? v.abbr}
+                        data-venue-option={v.abbr}
+                        onClick={() => toggleVenue(v.abbr)}
+                        className={cn(
+                          "cursor-pointer rounded-md border px-2 py-0.5 text-xs transition-colors",
+                          active
+                            ? "border-primary bg-primary/15 font-medium text-foreground"
+                            : "border-border/80 bg-background text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        {v.abbr}
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          {/* 主筛选区 Row 2：正式发表年月区间 + 未知月份开关 + 预印本开关 */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="shrink-0 text-muted-foreground">正式发表年月</span>
+              <input
+                type="text"
+                aria-label="起始发表年月"
+                data-slot="filter-published-from"
+                value={scanFilters.publishedFromYm}
+                onChange={(e) => setScanFilters((prev) => ({ ...prev, publishedFromYm: e.target.value }))}
+                placeholder="2024-01"
+                className="h-7 w-24 rounded-md border border-border/80 bg-background px-2 text-xs tabular-nums outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+              />
+              <span className="text-muted-foreground">至</span>
+              <input
+                type="text"
+                aria-label="结束发表年月"
+                data-slot="filter-published-to"
+                value={scanFilters.publishedToYm}
+                onChange={(e) => setScanFilters((prev) => ({ ...prev, publishedToYm: e.target.value }))}
+                placeholder="2025-12"
+                className="h-7 w-24 rounded-md border border-border/80 bg-background px-2 text-xs tabular-nums outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+              />
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-muted-foreground hover:text-foreground">
+                <input
+                  type="checkbox"
+                  data-slot="toggle-unknown-month"
+                  checked={scanFilters.includeUnknownMonth}
+                  onChange={(e) => setScanFilters((prev) => ({ ...prev, includeUnknownMonth: e.target.checked }))}
+                  className="size-3.5 accent-primary"
+                />
+                <span>包含月份未知</span>
+              </label>
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-muted-foreground hover:text-foreground">
+                <input
+                  type="checkbox"
+                  data-slot="toggle-include-preprints"
+                  checked={scanFilters.includePreprints}
+                  onChange={(e) => setScanFilters((prev) => ({ ...prev, includePreprints: e.target.checked }))}
+                  className="size-3.5 accent-primary"
+                />
+                <span>包含预印本（按预印年月）</span>
+              </label>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-expanded={advancedOpen}
+                data-slot="custom-scan-advanced-toggle"
+                onClick={() => setAdvancedOpen((v) => !v)}
+                className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border/80 bg-background px-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <span>高级筛选</span>
+                <ChevronDownIcon className={cn("size-3.5 transition-transform", advancedOpen && "rotate-180")} aria-hidden />
+              </button>
+              {hasCustomFilter ? (
+                <Button type="button" variant="ghost" size="xs" data-slot="custom-scan-reset" onClick={resetMaterialFilters}>
+                  <RotateCcwIcon aria-hidden />
+                  重置筛选
+                </Button>
+              ) : null}
+            </div>
+          </div>
+
+          {/* 主筛选区 Row 3：两级研究用途（6 组一级 + 预设与自定义二级） */}
+          <div className="flex flex-col gap-1.5">
+            <div data-slot="filter-purpose-l1" className="flex flex-wrap items-center gap-1.5">
+              <span className="shrink-0 text-muted-foreground">研究用途</span>
+              <button
+                type="button"
+                aria-pressed={scanFilters.purposeL1 === "all"}
+                data-purpose-l1="all"
+                onClick={() => setScanFilters((prev) => ({ ...prev, purposeL1: "all", purposeL2: "" }))}
+                className={cn(
+                  "cursor-pointer rounded-md border px-2 py-0.5 text-xs transition-colors",
+                  scanFilters.purposeL1 === "all"
+                    ? "border-primary bg-primary/15 font-medium text-foreground"
+                    : "border-border/80 bg-background text-muted-foreground hover:text-foreground"
+                )}
+              >
+                全部用途
+              </button>
+              {FIGURE_PURPOSE_GROUPS_UI.map((group) => {
+                const active = scanFilters.purposeL1 === group.id
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    aria-pressed={active}
+                    data-purpose-l1={group.id}
+                    onClick={() =>
+                      setScanFilters((prev) => ({
+                        ...prev,
+                        purposeL1: prev.purposeL1 === group.id ? "all" : group.id,
+                        purposeL2: "",
+                      }))
+                    }
+                    className={cn(
+                      "cursor-pointer rounded-md border px-2 py-0.5 text-xs transition-colors",
+                      active
+                        ? "border-primary bg-primary/15 font-medium text-foreground"
+                        : "border-border/80 bg-background text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {group.labelZh}
+                  </button>
+                )
+              })}
+            </div>
+            {scanFilters.purposeL1 !== "all" ? (() => {
+              const activeGroup = FIGURE_PURPOSE_GROUPS_UI.find((g) => g.id === scanFilters.purposeL1)
+              const customInGroup = mergedCustomPurposeTags
+                .filter((t) => t.l1 === scanFilters.purposeL1)
+                .map((t) => t.l2)
+              const l2Options = [...new Set([...(activeGroup?.presets ?? []), ...customInGroup])]
+              return (
+                <div data-slot="filter-purpose-l2" className="flex flex-wrap items-center gap-1.5 pl-14">
+                  {l2Options.map((l2) => {
+                    const active = scanFilters.purposeL2 === l2
+                    return (
+                      <button
+                        key={l2}
+                        type="button"
+                        aria-pressed={active}
+                        data-purpose-l2={l2}
+                        onClick={() =>
+                          setScanFilters((prev) => ({ ...prev, purposeL2: prev.purposeL2 === l2 ? "" : l2 }))
+                        }
+                        className={cn(
+                          "cursor-pointer rounded-full border px-2.5 py-0.5 text-xs transition-colors",
+                          active
+                            ? "border-primary bg-primary/15 font-medium text-foreground"
+                            : "border-border/80 bg-background text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        {l2}
+                      </button>
+                    )
+                  })}
+                  <span className="inline-flex items-center gap-1">
+                    <input
+                      type="text"
+                      aria-label="新增二级研究用途"
+                      data-slot="custom-purpose-l2-input"
+                      value={newPurposeL2}
+                      onChange={(e) => setNewPurposeL2(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault()
+                          void handleAddCustomPurpose()
+                        }
+                      }}
+                      placeholder="新增二级用途…"
+                      className="h-6 w-28 rounded-md border border-border/80 bg-background px-2 text-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                    />
+                    <button
+                      type="button"
+                      aria-label="添加自定义二级用途"
+                      data-slot="custom-purpose-l2-add"
+                      onClick={() => void handleAddCustomPurpose()}
+                      className="inline-flex h-6 cursor-pointer items-center gap-0.5 rounded-md border border-border/80 bg-background px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      <PlusIcon className="size-3" aria-hidden />
+                      添加
+                    </button>
+                  </span>
+                </div>
+              )
+            })() : null}
+          </div>
+
+          {/* 高级筛选（默认折叠）：论文类型 + 手工标签 */}
+          {advancedOpen ? (
+            <div
+              data-slot="custom-scan-advanced-panel"
+              className="flex flex-wrap items-center gap-3 border-t border-border/50 pt-2"
             >
-              #{t}
-            </button>
-          ))}
+              <label className="flex items-center gap-1.5">
+                <span className="shrink-0 text-muted-foreground">论文类型</span>
+                <select
+                  aria-label="按论文类型筛选"
+                  data-slot="filter-paper-type"
+                  value={scanFilters.paperType}
+                  onChange={(e) =>
+                    setScanFilters((prev) => ({ ...prev, paperType: e.target.value as "all" | ResearchPaperType }))
+                  }
+                  className="h-7 rounded-md border border-border/80 bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                >
+                  {PAPER_TYPE_OPTIONS.map((opt) => (
+                    <option key={opt.key} value={opt.key}>{opt.label}</option>
+                  ))}
+                </select>
+              </label>
+              {allManualTags.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-muted-foreground">我的标签</span>
+                  {allManualTags.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      aria-pressed={scanFilters.manualTag === t}
+                      data-tag-filter={t}
+                      onClick={() =>
+                        setScanFilters((prev) => ({ ...prev, manualTag: prev.manualTag === t ? "all" : t }))
+                      }
+                      className={cn(
+                        "cursor-pointer rounded-full border px-2.5 py-0.5 text-xs transition-colors",
+                        scanFilters.manualTag === t
+                          ? "border-primary bg-primary/15 font-medium text-foreground"
+                          : "border-border/80 bg-background text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      #{t}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -822,18 +1231,19 @@ export function ResearchLibrary({
           <DerivedLibrary data={libraryData} view={view} query={query} section={section} intent={intent} />
         ) : <>
         {view === "materials" && mode === "compare" ? (
-          <div className="mb-4">
+          <div className="mb-5">
             <ResearchFigureCompareView
               selected={selectedCompareMaterials}
               renderPreview={(item) => <MaterialPreview material={item} index={0} />}
               onRemove={toggleCompare}
+              onClearAll={() => setCompareIds([])}
               onCompareWithAi={(items) => onCompareWithAi?.(items)}
             />
           </div>
         ) : null}
         {view === "materials" ? (
           shownMaterials.length === 0 ? (
-            <Empty>
+            <Empty className="rounded-2xl border border-dashed border-border bg-card/40 p-8">
               <EmptyHeader>
                 <EmptyTitle>
                   {materials.length === 0 ? "还没有素材" : "没有匹配的素材"}
@@ -844,115 +1254,101 @@ export function ResearchLibrary({
                     : "可切换至「自定义扫图」或清空筛选条件。"}
                 </EmptyDescription>
               </EmptyHeader>
+              {materials.length > 0 ? (
+                <EmptyContent>
+                  <Button type="button" variant="outline" size="sm" onClick={resetMaterialFilters}>
+                    <RotateCcwIcon aria-hidden />
+                    清空筛选条件
+                  </Button>
+                </EmptyContent>
+              ) : null}
             </Empty>
           ) : (() => {
             const renderMaterialCard = (material: ResearchMaterial, index: number) => {
-              const checked = compareIds.includes(material.id)
-              const displayTag = material.summaryTagZh ?? material.title
-              const displayCaption = material.captionZh ?? material.caption
+              const checked = validCompareIds.includes(material.id)
+              const paper = material.paperId ? papersById.get(material.paperId) : undefined
+              const cardMeta = formatMaterialCardMeta(material, paper)
+              const cardTitle = formatMaterialCardTitle(material)
               return (
-                <div className="group/material relative">
+                <div className="group/material flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card text-card-foreground shadow-xs transition-colors hover:border-ring/50">
+                  <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-muted/20 px-3 py-2">
+                    <button
+                      type="button"
+                      aria-label={checked ? "移出对比看图" : "加入对比看图"}
+                      aria-pressed={checked}
+                      data-compare-check={material.id}
+                      onClick={() => toggleCompare(material.id)}
+                      className={cn(
+                        "inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 text-xs transition-colors",
+                        checked
+                          ? "border-primary bg-primary/15 font-medium text-foreground"
+                          : "border-border/80 bg-background text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {checked ? <CheckSquareIcon strokeWidth={1.5} className="size-3.5 text-primary" aria-hidden /> : <SquareIcon strokeWidth={1.5} className="size-3.5 text-muted-foreground" aria-hidden />}
+                      <span>{checked ? "已选对比" : "对比"}</span>
+                    </button>
+                    {onImitate || onPin ? (
+                      <span className="flex shrink-0 items-center gap-1">
+                        {onImitate ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => onImitate(material.id)}
+                          >
+                            <CopyPlusIcon aria-hidden />
+                            参考模仿
+                          </Button>
+                        ) : null}
+                        {onPin ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => onPin(material.id)}
+                          >
+                            <PinIcon aria-hidden />
+                            挂入课题
+                          </Button>
+                        ) : null}
+                      </span>
+                    ) : null}
+                  </div>
                   <button
                     type="button"
                     data-slot="research-library-card"
                     data-material-id={material.id}
                     data-kind={material.kind}
                     onClick={() => setLightboxId(material.id)}
-                    className="flex w-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border bg-card text-left text-card-foreground shadow-xs outline-none transition-colors hover:border-ring/50 hover:bg-accent/30 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                    className="flex w-full min-w-0 cursor-pointer flex-col text-left outline-none transition-colors hover:bg-accent/25 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
                   >
                     <span
                       data-slot="research-library-preview"
                       className={cn(
-                        "flex w-full items-center justify-center overflow-hidden bg-muted/45",
-                        material.imageSrc ? "min-h-28" : previewHeightClass(material.aspect, index)
+                        "flex w-full items-center justify-center overflow-hidden border-b border-border/50 bg-muted/35",
+                        material.imageSrc ? "aspect-auto" : previewHeightClass(material.aspect, index),
+                        material.imageSrc ? "" : "p-3"
                       )}
                     >
                       <MaterialPreview material={material} index={index} />
                     </span>
-                    <span className="flex min-w-0 flex-col gap-1.5 p-3">
-                      <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                        <span data-slot="research-library-kind" className="font-medium text-foreground/75">
-                          {materialKindLabel(material.kind)}
-                        </span>
-                        <span aria-hidden className="text-muted-foreground/45">·</span>
-                        <span className="truncate">
-                          {figureTaxonomyLabel(material.figureTaxonomy, material.kind)}
-                        </span>
+                    <span className="flex min-w-0 flex-col gap-1 p-3">
+                      <span
+                        data-slot="material-card-meta"
+                        className="truncate text-xs text-muted-foreground tabular-nums"
+                      >
+                        {cardMeta}
                       </span>
                       <span
-                        title={displayTag}
-                        className="line-clamp-1 text-sm font-medium leading-snug text-foreground"
+                        data-slot="material-card-title"
+                        title={cardTitle}
+                        className="text-sm leading-snug font-medium break-words text-foreground"
                       >
-                        {displayTag}
+                        {cardTitle}
                       </span>
-                      <span className="line-clamp-3 text-xs/relaxed break-words text-muted-foreground">
-                        {displayCaption}
-                      </span>
-                      {material.manualTags && material.manualTags.length > 0 ? (
-                        <span className="flex flex-wrap gap-1 pt-0.5">
-                          {material.manualTags.slice(0, 3).map((t) => (
-                            <span key={t} className="rounded-md bg-muted/75 px-1.5 py-0.5 text-xs text-muted-foreground">#{t}</span>
-                          ))}
-                        </span>
-                      ) : null}
-                      {material.paperTitle ? (
-                        <span
-                          title={material.paperTitle}
-                          className="line-clamp-1 pt-0.5 text-xs text-muted-foreground/75"
-                        >
-                          {material.paperTitle}
-                          {material.page !== undefined
-                            ? ` · P.${material.page}`
-                            : ""}
-                        </span>
-                      ) : null}
                     </span>
                   </button>
-                  <button
-                    type="button"
-                    aria-label={checked ? "移出对比看图" : "加入对比看图"}
-                    aria-pressed={checked}
-                    data-compare-check={material.id}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      toggleCompare(material.id)
-                    }}
-                    className={cn(
-                      "absolute top-2 left-2 inline-flex cursor-pointer items-center gap-1 rounded-md border border-border/80 bg-card/90 px-2 py-1 text-xs shadow-2xs backdrop-blur-xs transition-opacity motion-reduce:transition-none",
-                      checked || mode === "compare"
-                        ? "opacity-100"
-                        : "opacity-0 group-focus-within/material:opacity-100 group-hover/material:opacity-100"
-                    )}
-                  >
-                    {checked ? <CheckSquareIcon strokeWidth={1.5} className="size-3.5 text-info" aria-hidden /> : <SquareIcon strokeWidth={1.5} className="size-3.5 text-muted-foreground" aria-hidden />}
-                    <span>对比</span>
-                  </button>
-                  {onImitate || onPin ? (
-                    <span className="absolute top-2 right-2 flex gap-1 opacity-0 transition-opacity group-focus-within/material:opacity-100 group-hover/material:opacity-100 motion-reduce:transition-none">
-                      {onImitate ? (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="xs"
-                          onClick={() => onImitate(material.id)}
-                        >
-                          <CopyPlusIcon aria-hidden />
-                          参考模仿
-                        </Button>
-                      ) : null}
-                      {onPin ? (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="xs"
-                          onClick={() => onPin(material.id)}
-                        >
-                          <PinIcon aria-hidden />
-                          挂入课题
-                        </Button>
-                      ) : null}
-                    </span>
-                  ) : null}
                 </div>
               )
             }
@@ -999,10 +1395,19 @@ export function ResearchLibrary({
               />
             ) } : {})}
             {...(experimentLandscape ? { landscape: experimentLandscape } : {})}
+            {...(experimentV2Compare ? { v2Compare: experimentV2Compare } : {})}
+            {...(experimentV2Recipes ? { v2Recipes: experimentV2Recipes } : {})}
+            legacyPendingCount={legacyPendingCount}
             {...(onSelectSentence ? { onSelectProvenance: onSelectSentence } : {})}
             {...(onCreateExperiment ? { onCreateExperiment } : {})}
             {...(onUpdateExperimentTags ? { onUpdateExperimentTags } : {})}
             {...(onCompareExperiments ? { onCompareExperiments } : {})}
+            {...(onCompareExperimentsV2 ? { onCompareV2: onCompareExperimentsV2 } : {})}
+            onOpenArchitectureFigure={(figureMaterialId) => {
+              setView("materials")
+              setLightboxId(figureMaterialId)
+            }}
+            {...(onUpgradeLegacyPapers ? { onUpgradeLegacy: () => handleUpgradeLegacy() } : {})}
           />
         ) : (
           <div data-slot="research-library-papers" className="flex min-w-0 flex-col gap-3">
@@ -1078,6 +1483,10 @@ export function ResearchLibrary({
           material={activeLightboxMaterial}
           allMaterials={shownMaterials}
           glossaryTerms={glossaryTerms}
+          customPurposeTags={mergedCustomPurposeTags}
+          {...(activeLightboxPaperId && paperDialogues[activeLightboxPaperId]
+            ? { paperDialogueTurns: paperDialogues[activeLightboxPaperId] }
+            : {})}
           {...(activeTopicTitle ? { activeTopicTitle } : {})}
           {...(activeTopicId ? { activeTopicId } : {})}
           renderPreview={(item) => <MaterialPreview material={item} index={0} />}
@@ -1088,9 +1497,17 @@ export function ResearchLibrary({
             onOpenMaterial(materialId)
           }}
           onUpdateMaterial={applyMaterialPatch}
-          {...(onReEnrichMaterial ? { onReEnrichMaterial } : {})}
+          {...(onUpdateFigureV3 ? { onUpdateFigureV3 } : {})}
+          {...(onAdoptCandidate ? { onAdoptCandidate } : {})}
+          {...(handleReEnrichWithPatchReset ? { onReEnrichMaterial: handleReEnrichWithPatchReset } : {})}
           {...(onResolveGlossaryTerm ? { onResolveGlossaryTerm } : {})}
+          {...(onDefineGlossaryTerm ? { onDefineGlossaryTerm } : {})}
           {...(onAskMaterialQuestion ? { onAskMaterialQuestion } : {})}
+          {...(onSendPaperDialogue ? { onSendPaperDialogue } : {})}
+          {...(onAddCustomPurposeTag
+            ? { onCreateCustomPurposeTag: async (l1, l2) => await onAddCustomPurposeTag(l1, l2) }
+            : {})}
+          {...(onModels ? { onOpenModelSettings: onModels } : {})}
           {...(onDistillMaterialQa ? { onDistillMaterialQa } : {})}
           {...(onAttachToPpt ? { onAttachToPpt } : {})}
           {...(onImitate ? { onImitate } : {})}

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { BookOpenCheckIcon, CopyIcon, CheckIcon, FileTextIcon, TagIcon } from "lucide-react"
+import { BookOpenCheckIcon, CheckIcon, CopyIcon, FileTextIcon, TagIcon } from "lucide-react"
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
 import type {
@@ -66,7 +66,7 @@ export function SentenceDetailCard({
       data-entry-id={entry.entryId}
       data-active-lang={lang}
       className={cn(
-        "flex flex-col gap-3 rounded-xl border bg-card p-3.5 text-card-foreground",
+        "flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-3.5 text-card-foreground",
         highlighted ? "border-primary/60 shadow-xs" : "border-border/80"
       )}
     >
@@ -100,7 +100,7 @@ export function SentenceDetailCard({
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", statusMeta.cls)}>
             {statusMeta.label}
           </span>
@@ -113,13 +113,13 @@ export function SentenceDetailCard({
 
       <blockquote
         data-slot={lang === "en" ? "sentence-detail-original" : "sentence-detail-zh"}
-        className="rounded-lg border border-border/60 bg-background px-3 py-2.5 text-sm/relaxed text-foreground"
+        className="rounded-lg border border-border/60 bg-background px-3 py-2.5 text-sm/relaxed break-words text-foreground"
       >
         {displayQuote}
       </blockquote>
 
       {lang === "en" && entry.zhTranslation.trim() ? (
-        <p className="text-xs/relaxed text-muted-foreground">
+        <p className="text-xs/relaxed break-words text-muted-foreground">
           中文释义：{entry.zhTranslation}
         </p>
       ) : null}
@@ -143,8 +143,8 @@ export function SentenceDetailCard({
         data-slot="sentence-provenance-meta"
         className="grid grid-cols-1 gap-1.5 rounded-lg bg-muted/40 p-2.5 text-xs text-muted-foreground"
       >
-        <div className="flex items-center justify-between gap-2">
-          <dt className="inline-flex items-center gap-1 shrink-0">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <dt className="inline-flex shrink-0 items-center gap-1">
             <FileTextIcon className="size-3.5" aria-hidden />
             来源论文
           </dt>
@@ -152,23 +152,23 @@ export function SentenceDetailCard({
             {entry.paperTitle || entry.paperId || "外部快录文献"}
           </dd>
         </div>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center justify-between gap-2">
           <dt className="shrink-0">页码与偏移</dt>
-          <dd className="font-mono tabular-nums text-foreground">
+          <dd className="font-mono text-foreground tabular-nums">
             {entry.page !== null ? `P.${entry.page}` : "页码未定"}
             {resolvedStart !== undefined && resolvedEnd !== undefined
               ? ` · ${resolvedStart}–${resolvedEnd}`
               : ""}
           </dd>
         </div>
-        <div className="flex items-center justify-between gap-2">
-          <dt className="inline-flex items-center gap-1 shrink-0">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <dt className="inline-flex shrink-0 items-center gap-1">
             <BookOpenCheckIcon className="size-3.5" aria-hidden />
             校验摘要
           </dt>
           <dd
             title={entry.documentChecksum || entry.sentenceId}
-            className="truncate font-mono text-foreground"
+            className="min-w-0 truncate font-mono text-foreground"
           >
             {entry.documentChecksum
               ? `${entry.documentChecksum.slice(0, 12)}…`
@@ -192,17 +192,17 @@ export function SentenceDetailView({ tab }: { tab: ResearchDetailTab }) {
 
   return (
     <div data-slot="sentence-detail-view" className="flex min-w-0 flex-col gap-3 p-4">
-      <header className="flex flex-col gap-1">
+      <header className="flex min-w-0 flex-col gap-1.5">
         <span className="text-xs font-medium text-muted-foreground">句级原文溯源</span>
-        <h2 className="text-base/snug font-semibold text-foreground">{payload.title || tab.title}</h2>
+        <h2 className="text-base/snug font-semibold break-words text-foreground">{payload.title || tab.title}</h2>
         {payload.draftSentence ? (
-          <p className="rounded-lg border border-border/60 bg-muted/35 px-2.5 py-2 text-xs/relaxed text-foreground">
+          <p className="rounded-lg border border-border/60 bg-muted/35 px-2.5 py-2 text-xs/relaxed break-words text-foreground">
             <span className="font-medium text-muted-foreground">当前写作句：</span>
             {payload.draftSentence}
           </p>
         ) : null}
       </header>
-      <div className="flex flex-col gap-3">
+      <div className="flex min-w-0 flex-col gap-3">
         {payload.entries.map((entry) => (
           <SentenceDetailCard
             key={entry.entryId}
