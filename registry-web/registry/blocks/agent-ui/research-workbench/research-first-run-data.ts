@@ -82,6 +82,12 @@ export interface BackgroundSetupTask {
   readonly detail?: string
 }
 
+export interface FirstRunSourceRef {
+  readonly id: string
+  readonly label: string
+  readonly ticket?: string
+}
+
 export interface FirstRunTopicDraft {
   readonly title: string
   readonly coreQuestion: string
@@ -89,6 +95,44 @@ export interface FirstRunTopicDraft {
   readonly subject: string
   readonly folders: readonly string[]
   readonly sessions: readonly string[]
+  readonly folderRefs?: readonly FirstRunSourceRef[]
+  readonly sessionRefs?: readonly FirstRunSourceRef[]
+}
+
+export type InstitutionGatewayMode = "carsi" | "webvpn" | "ezproxy" | "oa"
+
+export interface InstitutionSchoolOption {
+  readonly schoolId: string
+  readonly entryUrl: string
+}
+
+export interface InstitutionLoginPayload {
+  readonly method: InstitutionGatewayMode
+  readonly schoolId?: string
+  readonly entryUrl?: string
+}
+
+export interface InstitutionActionResult {
+  readonly ok: boolean
+  readonly authenticated?: boolean
+  readonly detail: string
+  readonly fingerprint?: string
+}
+
+export interface ToolProbePayload {
+  readonly path?: string
+  readonly extra?: string
+  readonly secret?: string
+  readonly gateway?: InstitutionGatewayMode
+  readonly schoolId?: string
+  readonly collaborationMode?: "safe" | "readonly"
+}
+
+export interface ExternalAgentBusInfo {
+  readonly running: boolean
+  readonly endpoint: string
+  readonly tokenPreview?: string
+  readonly connectedPeer?: string
 }
 
 export const DEFAULT_SHOWCASE_SLIDES: readonly ShowcaseSlide[] = [
@@ -459,15 +503,28 @@ export const DEFAULT_SETUP_ITEMS: readonly SetupItemSpec[] = [
     pathPlaceholder: "user@gpu-lab.example.edu",
   },
   {
-    id: "math-external",
+    id: "domain-tools",
     tier: "optional",
-    railLabel: "数学与外部委派",
-    title: "Lean 4 / Claude Code / Codex 外部专才",
-    summary: "配置本机 Lean 4 内核做形式化证明校验，或接入 Claude Code / Codex 做受管独立代码与方案复核。",
-    mediaCaption: "联动 Lean 4 形式化校验与 Claude Code / Codex 独立复核",
+    railLabel: "专业领域工具",
+    title: "专业领域工具挂载（Lean 4 与垂直学科运行时）",
+    summary: "挂载确定性科学验证内核与领域运行时：符号精确计算（calc）已内置，Lean 4 / Lake 支持按需后台安装；生信、CFD 等垂直学科插件可独立启停。",
+    mediaCaption: "挂载 Lean 4 形式化核验内核与垂直学科工具，受 P7 确定性证据红线约束",
     mediaCode: "G04",
     kind: "tool",
-    pathLabel: "Lean / 外部 CLI 路径（可选，留空自动探测）",
-    pathPlaceholder: "自动探测 PATH 中的 lean / claude / codex",
+    pathLabel: "Lean 4 可执行路径（留空自动探测）",
+    pathPlaceholder: "自动探测 ~/.elan/bin/lean 或 PATH",
+    supportsBackgroundInstall: true,
+    installLabel: "后台安装 Lean 4 (Elan)",
+    installSizeHint: "按需后台安装 · 进度同步设置页",
+  },
+  {
+    id: "external-agents",
+    tier: "optional",
+    railLabel: "外部 Agent 接入",
+    title: "外部 Agent 协作接入（MCP 本地通信总线）",
+    summary: "已有 Claude Code、Codex、OpenCode、Cursor 或 OpenMathOS？无需另配密钥，通过本地 MCP 通信总线与小准互通任务并实时投影至右侧时间轴。",
+    mediaCaption: "通过本地 MCP 通信总线与外部强力 Agent 双向协作并投影至时间轴",
+    mediaCode: "G05",
+    kind: "tool",
   },
 ]

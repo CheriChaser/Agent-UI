@@ -7,7 +7,10 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CloudDownloadIcon,
+  CopyIcon,
+  ExternalLinkIcon,
   FolderPlusIcon,
+  GlobeIcon,
   Loader2Icon,
   Maximize2Icon,
   MessageSquarePlusIcon,
@@ -39,13 +42,20 @@ import {
   DEFAULT_SHOWCASE_SLIDES,
   resolveOnboardingMedia,
   type BackgroundSetupTask,
+  type ExternalAgentBusInfo,
+  type FirstRunSourceRef,
   type FirstRunTopicDraft,
   type FirstRunVisualVariant,
+  type InstitutionActionResult,
+  type InstitutionGatewayMode,
+  type InstitutionLoginPayload,
+  type InstitutionSchoolOption,
   type OnboardingStageId,
   type SetupItemSpec,
   type SetupItemStatus,
   type ShowcaseClip,
   type ShowcaseSlide,
+  type ToolProbePayload,
 } from "./research-first-run-data"
 import { formatMicroCnyYuan } from "./research-account-dialog"
 import {
@@ -86,18 +96,31 @@ export interface ResearchFirstRunModalProps {
   readonly accountActions?: ResearchAccountActions
   readonly backgroundTasks?: readonly BackgroundSetupTask[]
   readonly onStartBackgroundTask?: (itemId: string, optionId?: string) => void
-  readonly onProbeTool?: (itemId: string) => Promise<{ ready: boolean; detail: string }>
+  readonly onProbeTool?: (
+    itemId: string,
+    payload?: ToolProbePayload,
+  ) => Promise<{ ready: boolean; detail: string; fingerprint?: string }>
   readonly onSaveStrategy?: (itemId: string, optionId: string, secretOrPath?: string) => Promise<void>
+  readonly mineruKeyUrl?: string
+  readonly onSearchSchools?: (query: string) => Promise<readonly InstitutionSchoolOption[]>
+  readonly onStartInstitutionLogin?: (payload: InstitutionLoginPayload) => Promise<InstitutionActionResult>
+  readonly onCancelInstitutionLogin?: () => Promise<void> | void
+  readonly onProbeInstitution?: (payload: InstitutionLoginPayload) => Promise<InstitutionActionResult>
+  readonly onClearInstitutionSession?: () => Promise<void> | void
+  readonly externalAgentBus?: ExternalAgentBusInfo
   readonly onOpenSettingsProgress?: () => void
   readonly onExitToHost?: () => void
   readonly onDefer?: () => void
+  readonly onStageChange?: (stage: OnboardingStageId) => void
   readonly onCreateTopic?: (draft: FirstRunTopicDraft) => Promise<void> | void
   readonly onOrganizeTopic?: (draft: FirstRunTopicDraft) => Promise<Partial<FirstRunTopicDraft>>
+  readonly onPickFolder?: () => Promise<FirstRunSourceRef | null>
+  readonly onPickSession?: () => Promise<FirstRunSourceRef | null>
   readonly sampleFolders?: readonly string[]
   readonly sampleSessions?: readonly string[]
   /** Base URL directory hosting `G01.gif` / `G01-poster.png` onboarding media assets. */
   readonly mediaBaseUrl?: string
-  /** Visual direction preset for the modal shell over the dark ASCII Cloud Sea backdrop. */
+  /** Visual direction preset for the modal shell over the dark SideRays backdrop. */
   readonly visualVariant?: FirstRunVisualVariant
   readonly initialStage?: OnboardingStageId
   readonly className?: string
@@ -303,11 +326,21 @@ export function ResearchFirstRunModal({
   onStartBackgroundTask,
   onProbeTool,
   onSaveStrategy,
+  mineruKeyUrl = "https://mineru.net/apiManage",
+  onSearchSchools,
+  onStartInstitutionLogin,
+  onCancelInstitutionLogin,
+  onProbeInstitution,
+  onClearInstitutionSession,
+  externalAgentBus,
   onOpenSettingsProgress,
   onExitToHost,
   onDefer,
+  onStageChange,
   onCreateTopic,
   onOrganizeTopic,
+  onPickFolder,
+  onPickSession,
   sampleFolders = ["D:/科研资料/3DGS-论文集", "D:/实验笔记/2026-基线复现"],
   sampleSessions = ["文献初筛 · 扩散模型去噪", "实验脚本排错 · CUDA OOM"],
   mediaBaseUrl,
@@ -350,8 +383,14 @@ export function ResearchFirstRunModal({
   const [secretErrors, setSecretErrors] = React.useState<Record<string, string>>({})
   const [pathInputs, setPathInputs] = React.useState<Record<string, string>>({})
   const [extraInputs, setExtraInputs] = React.useState<Record<string, string>>({})
-  const [scansciGateway, setScansciGateway] = React.useState<"carsi" | "webvpn" | "ezproxy" | "oa">("carsi")
-  const [externalTargets, setExternalTargets] = React.useState<readonly string[]>(["lean4", "claude"])
+  const [scansciGateway, setScansciGateway] = React.useState<InstitutionGatewayMode>("carsi")
+  const [schoolQuery, setSchoolQuery] = React.useState("")
+  const [selectedSchoolId, setSelectedSchoolId] = React.useState("")
+  const [schoolMatches, setSchoolMatches] = React.useState<readonly InstitutionSchoolOption[]>([])
+  const [instLoginRunning, setInstLoginRunning] = React.useState(false)
+  const [busClientTab, setBusClientTab] = React.useState<"claude" | "codex" | "cursor" | "http">("claude")
+  const [busSafetyMode, setBusSafetyMode] = React.useState<"safe" | "readonly">("safe")
+  const [busCopied, setBusCopied] = React.useState(false)
   const [probeNotes, setProbeNotes] = React.useState<Record<string, { readonly label: string; readonly detail?: string }>>({})
   const [editingTools, setEditingTools] = React.useState<Record<string, boolean>>({})
   const [probingId, setProbingId] = React.useState<string | null>(null)
@@ -483,20 +522,98 @@ export function ResearchFirstRunModal({
     }
   }
 
+  React.useEffect(() => {
+    onStageChange?.(stage)
+  }, [stage, onStageChange])
+
+  React.useEffect(() => {
+    if (scansciGateway !== "webvpn" || !onSearchSchools) return
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      void onSearchSchools(schoolQuery.trim()).then((list) => {
+        if (!cancelled) setSchoolMatches(list.slice(0, 6))
+      })
+    }, 180)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [scansciGateway, schoolQuery, onSearchSchools])
+
+  async function handleStartInstitutionLogin() {
+    setInstLoginRunning(true)
+    const payload: InstitutionLoginPayload = {
+      method: scansciGateway,
+      schoolId: selectedSchoolId || schoolQuery.trim() || undefined,
+      entryUrl: pathInputs.scansci?.trim() || undefined,
+    }
+    try {
+      if (onStartInstitutionLogin) {
+        const res = await onStartInstitutionLogin(payload)
+        setItemStatus((prev) => ({ ...prev, scansci: res.ok ? "ready" : "error" }))
+        setProbeNotes((prev) => ({
+          ...prev,
+          scansci: { label: res.detail, detail: res.fingerprint },
+        }))
+        if (res.ok) setEditingTools((prev) => ({ ...prev, scansci: false }))
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, 600))
+        const gwLabel = { carsi: "CARSI 联盟", webvpn: "校园 WebVPN", ezproxy: "EZProxy", oa: "仅开放获取" }[
+          scansciGateway
+        ]
+        setItemStatus((prev) => ({ ...prev, scansci: "ready" }))
+        setProbeNotes((prev) => ({
+          ...prev,
+          scansci: {
+            label: "机构登录态已保存至本机",
+            detail: selectedSchoolId ? `${selectedSchoolId} · ${gwLabel}` : gwLabel,
+          },
+        }))
+        setEditingTools((prev) => ({ ...prev, scansci: false }))
+      }
+    } finally {
+      setInstLoginRunning(false)
+    }
+  }
+
   async function handleProbeTool(item: SetupItemSpec) {
     setProbingId(item.id)
+    const pathVal = (pathInputs[item.id] ?? "").trim()
+    const extraVal = (extraInputs[item.id] ?? "").trim()
+    const secretVal = (secretInputs[item.id] ?? "").trim()
     try {
+      if (item.id === "scansci" && onProbeInstitution) {
+        const res = await onProbeInstitution({
+          method: scansciGateway,
+          schoolId: selectedSchoolId || schoolQuery.trim() || undefined,
+          entryUrl: pathVal || undefined,
+        })
+        setItemStatus((prev) => ({ ...prev, scansci: res.ok ? "ready" : "error" }))
+        setProbeNotes((prev) => ({
+          ...prev,
+          scansci: { label: res.detail, detail: res.fingerprint },
+        }))
+        if (res.ok) setEditingTools((prev) => ({ ...prev, scansci: false }))
+        return
+      }
       if (onProbeTool) {
-        const res = await onProbeTool(item.id)
+        const res = await onProbeTool(item.id, {
+          path: pathVal || undefined,
+          extra: extraVal || undefined,
+          secret: secretVal || undefined,
+          gateway: item.id === "scansci" ? scansciGateway : undefined,
+          schoolId: item.id === "scansci" ? selectedSchoolId || schoolQuery.trim() || undefined : undefined,
+          collaborationMode: item.id === "external-agents" ? busSafetyMode : undefined,
+        })
         setItemStatus((prev) => ({ ...prev, [item.id]: res.ready ? "ready" : "error" }))
-        setProbeNotes((prev) => ({ ...prev, [item.id]: { label: res.detail } }))
+        setProbeNotes((prev) => ({
+          ...prev,
+          [item.id]: { label: res.detail, detail: res.fingerprint },
+        }))
         if (res.ready) setEditingTools((prev) => ({ ...prev, [item.id]: false }))
       } else {
         await new Promise((resolve) => setTimeout(resolve, 400))
         setItemStatus((prev) => ({ ...prev, [item.id]: "ready" }))
-        const pathVal = (pathInputs[item.id] ?? "").trim()
-        const extraVal = (extraInputs[item.id] ?? "").trim()
-        const secretVal = (secretInputs[item.id] ?? "").trim()
         let note: { readonly label: string; readonly detail?: string } = {
           label: "已检测到本机环境并保存",
           detail: pathVal || undefined,
@@ -511,20 +628,22 @@ export function ResearchFirstRunModal({
           const gw = { carsi: "CARSI 联盟", webvpn: "校园 WebVPN", ezproxy: "EZProxy", oa: "仅开放获取" }[
             scansciGateway
           ]
+          const target = selectedSchoolId || pathVal
           note = {
-            label: "机构下载通道已验证并保存",
-            detail: pathVal ? `${gw} · ${pathVal}` : gw,
+            label: "通道畅通 · 开放获取与机构路由就绪",
+            detail: target ? `${gw} · ${target}` : gw,
           }
         } else if (item.id === "compute-ssh") {
           const parts = [pathVal || "本机默认 SSH 配置", extraVal].filter(Boolean)
           note = { label: "SSH 算力通道已连通并保存", detail: parts.join(" · ") }
-        } else if (item.id === "math-external") {
-          const targetLabels = externalTargets
-            .map((id) => ({ lean4: "Lean 4", claude: "Claude Code", codex: "Codex CLI" }[id] ?? id))
-            .join(" · ")
+        } else if (item.id === "domain-tools") {
+          const parts = [pathVal || "Lean 4 (Elan)", extraVal].filter(Boolean)
+          note = { label: "Lean 4 核验内核已检测并保存", detail: parts.join(" · ") }
+        } else if (item.id === "external-agents") {
+          const modeLabel = busSafetyMode === "safe" ? "安全协作（暂存核验）" : "仅只读协作"
           note = {
-            label: "外部专业能力已检测并保存",
-            detail: [targetLabels, pathVal].filter(Boolean).join(" · ") || undefined,
+            label: "本地 MCP 协作总线已就绪",
+            detail: `${externalAgentBus?.connectedPeer ?? "Claude Code / Codex"} · ${modeLabel}`,
           }
         }
         setProbeNotes((prev) => ({ ...prev, [item.id]: note }))
@@ -1347,9 +1466,22 @@ export function ResearchFirstRunModal({
                                 }
                                 return (
                                   <div className="space-y-1.5">
-                                    <label className="text-xs font-medium text-muted-foreground">
-                                      {pickedOpt.keyLabel}
-                                    </label>
+                                    <div className="flex items-center justify-between gap-2">
+                                      <label className="text-xs font-medium text-muted-foreground">
+                                        {pickedOpt.keyLabel}
+                                      </label>
+                                      {item.id === "parse" && mineruKeyUrl ? (
+                                        <a
+                                          href={mineruKeyUrl}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                                        >
+                                          去官网申请 Key
+                                          <ExternalLinkIcon className="size-3" />
+                                        </a>
+                                      ) : null}
+                                    </div>
                                     <div className="flex items-center gap-2">
                                       <Input
                                         type="password"
@@ -1446,17 +1578,23 @@ export function ResearchFirstRunModal({
                             const isProbing = probingId === item.id
                             const note = probeNotes[item.id]
                             const submitLabel =
-                              item.id === "vision" || item.id === "scansci"
+                              item.id === "vision"
                                 ? isDetected
                                   ? "重新验证"
                                   : "验证并保存"
-                                : item.id === "compute-ssh"
-                                  ? isDetected
-                                    ? "重新测试"
-                                    : "测试连通并保存"
-                                  : isDetected
-                                    ? "重新检测"
-                                    : "检查并保存"
+                                : item.id === "scansci"
+                                  ? "检测通路是否畅通"
+                                  : item.id === "compute-ssh"
+                                    ? isDetected
+                                      ? "重新测试"
+                                      : "测试连通并保存"
+                                    : item.id === "external-agents"
+                                      ? isDetected
+                                        ? "重新检测"
+                                        : "检测本机 CLI"
+                                      : isDetected
+                                        ? "重新检测"
+                                        : "检查并保存"
                             const onEnterSubmit = (e: React.KeyboardEvent<HTMLInputElement>) => {
                               if (e.key === "Enter" && !isProbing) {
                                 e.preventDefault()
@@ -1504,9 +1642,13 @@ export function ResearchFirstRunModal({
                                         setExtraInputs((prev) => ({ ...prev, [item.id]: "" }))
                                         setSecretInputs((prev) => ({ ...prev, [item.id]: "" }))
                                         setEditingTools((prev) => ({ ...prev, [item.id]: false }))
+                                        if (item.id === "scansci") {
+                                          setSelectedSchoolId("")
+                                          void onClearInstitutionSession?.()
+                                        }
                                       }}
                                     >
-                                      清除
+                                      {item.id === "scansci" ? "清除登录态" : "清除"}
                                     </Button>
                                   </div>
                                 </div>
@@ -1548,7 +1690,7 @@ export function ResearchFirstRunModal({
                                   ) : null}
 
                                   {item.id === "scansci" ? (
-                                    <div className="flex flex-col gap-2.5">
+                                    <div className="flex flex-col gap-2">
                                       <div className="grid grid-cols-4 gap-2">
                                         {(
                                           [
@@ -1574,20 +1716,56 @@ export function ResearchFirstRunModal({
                                           </button>
                                         ))}
                                       </div>
-                                      <Input
-                                        type="text"
-                                        placeholder={
-                                          scansciGateway === "oa"
-                                            ? "联系邮箱（用于 OpenAlex / Unpaywall 礼貌池）"
-                                            : "学校名称、网关地址或机构邮箱（可选）"
-                                        }
-                                        value={pathInputs[item.id] ?? ""}
-                                        disabled={isProbing}
-                                        onKeyDown={onEnterSubmit}
-                                        onChange={(e) =>
-                                          setPathInputs((prev) => ({ ...prev, [item.id]: e.target.value }))
-                                        }
-                                      />
+                                      {scansciGateway === "webvpn" ? (
+                                        <div className="space-y-1.5">
+                                          <Input
+                                            type="text"
+                                            placeholder="搜索内置 140 所高校（例如：清华大学、南京大学）"
+                                            value={selectedSchoolId || schoolQuery}
+                                            disabled={isProbing || instLoginRunning}
+                                            onKeyDown={onEnterSubmit}
+                                            onChange={(e) => {
+                                              setSelectedSchoolId("")
+                                              setSchoolQuery(e.target.value)
+                                            }}
+                                          />
+                                          {schoolMatches.length > 0 && !selectedSchoolId ? (
+                                            <div className="flex flex-wrap gap-1.5">
+                                              {schoolMatches.map((s) => (
+                                                <button
+                                                  key={s.schoolId}
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setSelectedSchoolId(s.schoolId)
+                                                    setSchoolQuery(s.schoolId)
+                                                    setPathInputs((prev) => ({ ...prev, scansci: s.entryUrl }))
+                                                  }}
+                                                  className="cursor-pointer rounded-md border border-border bg-muted/30 px-2 py-1 text-xs text-foreground transition-colors hover:border-primary"
+                                                >
+                                                  {s.schoolId}
+                                                </button>
+                                              ))}
+                                            </div>
+                                          ) : null}
+                                        </div>
+                                      ) : (
+                                        <Input
+                                          type="text"
+                                          placeholder={
+                                            scansciGateway === "oa"
+                                              ? "联系邮箱（用于 Unpaywall / OpenAlex 礼貌池）"
+                                              : scansciGateway === "ezproxy"
+                                                ? "机构 EZProxy 登录地址（https://ezproxy.university.edu/login）"
+                                                : "固定使用 https://www.carsi.edu.cn/ 联盟入口（可留空）"
+                                          }
+                                          value={pathInputs[item.id] ?? ""}
+                                          disabled={isProbing || instLoginRunning}
+                                          onKeyDown={onEnterSubmit}
+                                          onChange={(e) =>
+                                            setPathInputs((prev) => ({ ...prev, [item.id]: e.target.value }))
+                                          }
+                                        />
+                                      )}
                                     </div>
                                   ) : null}
 
@@ -1626,59 +1804,132 @@ export function ResearchFirstRunModal({
                                     </div>
                                   ) : null}
 
-                                  {item.id === "math-external" ? (
-                                    <div className="flex flex-col gap-2.5">
-                                      <div className="grid grid-cols-3 gap-2">
-                                        {(
-                                          [
-                                            { id: "lean4", label: "Lean 4 内核" },
-                                            { id: "claude", label: "Claude Code" },
-                                            { id: "codex", label: "Codex CLI" },
-                                          ] as const
-                                        ).map((tool) => {
-                                          const on = externalTargets.includes(tool.id)
-                                          return (
-                                            <button
-                                              key={tool.id}
-                                              type="button"
-                                              aria-pressed={on}
-                                              onClick={() =>
-                                                setExternalTargets((prev) =>
-                                                  prev.includes(tool.id)
-                                                    ? prev.filter((x) => x !== tool.id)
-                                                    : [...prev, tool.id],
-                                                )
-                                              }
-                                              className={cn(
-                                                "flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                                                on
-                                                  ? "border-primary bg-primary/10 text-foreground"
-                                                  : "border-border text-muted-foreground hover:bg-muted/40 hover:text-foreground",
-                                              )}
-                                            >
-                                              <span>{tool.label}</span>
-                                              {on ? <CheckIcon className="size-3.5 text-primary" /> : null}
-                                            </button>
-                                          )
-                                        })}
+                                  {item.id === "domain-tools" ? (
+                                    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                                      <div className="space-y-1.5">
+                                        <label className="text-xs font-medium text-muted-foreground">
+                                          Lean 4 可执行路径（留空自动探测）
+                                        </label>
+                                        <Input
+                                          type="text"
+                                          placeholder="自动探测 ~/.elan/bin/lean 或 PATH"
+                                          value={pathInputs[item.id] ?? ""}
+                                          disabled={isProbing}
+                                          onKeyDown={onEnterSubmit}
+                                          onChange={(e) =>
+                                            setPathInputs((prev) => ({ ...prev, [item.id]: e.target.value }))
+                                          }
+                                        />
                                       </div>
-                                      <Input
-                                        type="text"
-                                        placeholder="自定义 CLI 路径（留空自动探测 PATH 中的 lean / claude / codex）"
-                                        value={pathInputs[item.id] ?? ""}
-                                        disabled={isProbing}
-                                        onKeyDown={onEnterSubmit}
-                                        onChange={(e) =>
-                                          setPathInputs((prev) => ({ ...prev, [item.id]: e.target.value }))
-                                        }
-                                      />
+                                      <div className="space-y-1.5">
+                                        <label className="text-xs font-medium text-muted-foreground">
+                                          Lake 工程目录（可选，含 Mathlib）
+                                        </label>
+                                        <Input
+                                          type="text"
+                                          placeholder="留空则按单文件内核校验"
+                                          value={extraInputs[item.id] ?? ""}
+                                          disabled={isProbing}
+                                          onKeyDown={onEnterSubmit}
+                                          onChange={(e) =>
+                                            setExtraInputs((prev) => ({ ...prev, [item.id]: e.target.value }))
+                                          }
+                                        />
+                                      </div>
                                     </div>
                                   ) : null}
+
+                                  {item.id === "external-agents" ? (() => {
+                                    const busUrl = externalAgentBus?.endpoint || "http://127.0.0.1:4180/mcp"
+                                    const busToken = externalAgentBus?.tokenPreview || "<WERDEN_BUS_TOKEN>"
+                                    const snippets: Record<typeof busClientTab, string> = {
+                                      claude: `claude mcp add --transport http werden ${busUrl} --header "Authorization: Bearer ${busToken}"`,
+                                      codex: `codex mcp add werden --url ${busUrl}`,
+                                      cursor: `{"mcpServers":{"werden":{"url":"${busUrl}","headers":{"Authorization":"Bearer ${busToken}"}}}}`,
+                                      http: `POST ${busUrl.replace(/\/mcp$/, "/v1/bus/register")}  Authorization: Bearer ${busToken}`,
+                                    }
+                                    const currentSnippet = snippets[busClientTab]
+                                    return (
+                                      <div className="flex flex-col gap-2">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                          <div className="flex flex-wrap items-center gap-1.5">
+                                            {(
+                                              [
+                                                { id: "claude", label: "Claude Code" },
+                                                { id: "codex", label: "Codex CLI" },
+                                                { id: "cursor", label: "Cursor / OpenCode" },
+                                                { id: "http", label: "HTTP / OpenMathOS" },
+                                              ] as const
+                                            ).map((tab) => (
+                                              <button
+                                                key={tab.id}
+                                                type="button"
+                                                aria-pressed={busClientTab === tab.id}
+                                                onClick={() => {
+                                                  setBusClientTab(tab.id)
+                                                  setBusCopied(false)
+                                                }}
+                                                className={cn(
+                                                  "cursor-pointer rounded-md border px-2 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                                  busClientTab === tab.id
+                                                    ? "border-primary bg-primary/10 text-foreground"
+                                                    : "border-border text-muted-foreground hover:text-foreground",
+                                                )}
+                                              >
+                                                {tab.label}
+                                              </button>
+                                            ))}
+                                          </div>
+                                          <div className="flex items-center gap-1">
+                                            {(
+                                              [
+                                                { id: "safe", label: "安全协作" },
+                                                { id: "readonly", label: "仅只读" },
+                                              ] as const
+                                            ).map((mode) => (
+                                              <button
+                                                key={mode.id}
+                                                type="button"
+                                                aria-pressed={busSafetyMode === mode.id}
+                                                onClick={() => setBusSafetyMode(mode.id)}
+                                                className={cn(
+                                                  "cursor-pointer rounded-md border px-2 py-1 text-xs transition-colors",
+                                                  busSafetyMode === mode.id
+                                                    ? "border-primary bg-primary/10 text-foreground"
+                                                    : "border-border text-muted-foreground hover:text-foreground",
+                                                )}
+                                              >
+                                                {mode.label}
+                                              </button>
+                                            ))}
+                                          </div>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/25 px-3 py-2">
+                                          <code className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
+                                            {currentSnippet}
+                                          </code>
+                                          <Button
+                                            type="button"
+                                            size="xs"
+                                            variant="outline"
+                                            onClick={() => {
+                                              void navigator.clipboard?.writeText(currentSnippet)
+                                              setBusCopied(true)
+                                            }}
+                                          >
+                                            {busCopied ? <CheckIcon /> : <CopyIcon />}
+                                            {busCopied ? "已复制" : "复制"}
+                                          </Button>
+                                        </div>
+                                      </div>
+                                    )
+                                  })() : null}
 
                                   {item.id !== "vision" &&
                                   item.id !== "scansci" &&
                                   item.id !== "compute-ssh" &&
-                                  item.id !== "math-external" &&
+                                  item.id !== "domain-tools" &&
+                                  item.id !== "external-agents" &&
                                   item.pathLabel ? (
                                     <div className="space-y-1.5">
                                       <label className="text-xs font-medium text-muted-foreground">
@@ -1726,11 +1977,38 @@ export function ResearchFirstRunModal({
 
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-2">
+                                  {item.id === "scansci" && scansciGateway !== "oa" ? (
+                                    instLoginRunning ? (
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => {
+                                          void onCancelInstitutionLogin?.()
+                                          setInstLoginRunning(false)
+                                        }}
+                                      >
+                                        <Loader2Icon className="animate-spin" />
+                                        等待登录 · 点击取消
+                                      </Button>
+                                    ) : (
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="secondary"
+                                        disabled={isProbing}
+                                        onClick={() => void handleStartInstitutionLogin()}
+                                      >
+                                        <GlobeIcon />
+                                        {isDetected ? "重新登录机构账号" : "打开浏览器登录机构账号"}
+                                      </Button>
+                                    )
+                                  ) : null}
                                   <Button
                                     type="button"
                                     size="sm"
-                                    variant={isDetected ? "outline" : "secondary"}
-                                    disabled={isProbing}
+                                    variant={isDetected || (item.id === "scansci" && scansciGateway !== "oa") ? "outline" : "secondary"}
+                                    disabled={isProbing || instLoginRunning}
                                     onClick={() => void handleProbeTool(item)}
                                   >
                                     {isProbing ? (
@@ -1738,7 +2016,7 @@ export function ResearchFirstRunModal({
                                     ) : (
                                       <RefreshCwIcon />
                                     )}
-                                    {isProbing ? "验证中…" : submitLabel}
+                                    {isProbing ? "检测中…" : submitLabel}
                                   </Button>
                                   {!isDetected && item.supportsBackgroundInstall ? (
                                     <Button
@@ -1863,7 +2141,18 @@ export function ResearchFirstRunModal({
                             type="button"
                             size="xs"
                             variant="outline"
-                            onClick={() => {
+                            onClick={async () => {
+                              if (onPickFolder) {
+                                const picked = await onPickFolder()
+                                if (picked && !topicDraft.folders.includes(picked.label)) {
+                                  setTopicDraft((prev) => ({
+                                    ...prev,
+                                    folders: [...prev.folders, picked.label],
+                                    folderRefs: [...(prev.folderRefs ?? []), picked],
+                                  }))
+                                }
+                                return
+                              }
                               const next = sampleFolders.find((f) => !topicDraft.folders.includes(f))
                               if (next) {
                                 setTopicDraft((prev) => ({ ...prev, folders: [...prev.folders, next] }))
@@ -1894,6 +2183,7 @@ export function ResearchFirstRunModal({
                                     setTopicDraft((prev) => ({
                                       ...prev,
                                       folders: prev.folders.filter((f) => f !== folder),
+                                      folderRefs: prev.folderRefs?.filter((r) => r.label !== folder),
                                     }))
                                   }
                                 >
@@ -1912,7 +2202,18 @@ export function ResearchFirstRunModal({
                             type="button"
                             size="xs"
                             variant="outline"
-                            onClick={() => {
+                            onClick={async () => {
+                              if (onPickSession) {
+                                const picked = await onPickSession()
+                                if (picked && !topicDraft.sessions.includes(picked.label)) {
+                                  setTopicDraft((prev) => ({
+                                    ...prev,
+                                    sessions: [...prev.sessions, picked.label],
+                                    sessionRefs: [...(prev.sessionRefs ?? []), picked],
+                                  }))
+                                }
+                                return
+                              }
                               const next = sampleSessions.find((s) => !topicDraft.sessions.includes(s))
                               if (next) {
                                 setTopicDraft((prev) => ({ ...prev, sessions: [...prev.sessions, next] }))
