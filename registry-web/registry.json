@@ -1989,6 +1989,8 @@
       "dependencies": [],
       "registryDependencies": [
         "button",
+        "checkbox",
+        "input",
         "utils"
       ],
       "files": [
