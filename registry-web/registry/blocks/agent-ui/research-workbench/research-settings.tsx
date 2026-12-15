@@ -4,7 +4,6 @@ import * as React from "react"
 import {
   AlertTriangleIcon,
   BotIcon,
-  CheckCircle2Icon,
   CheckIcon,
   ChevronDownIcon,
   DatabaseIcon,
@@ -19,7 +18,6 @@ import {
   PuzzleIcon,
   RefreshCwIcon,
   SettingsIcon,
-  ShieldAlertIcon,
   ShieldCheckIcon,
   SparklesIcon,
   UserRoundIcon,
@@ -399,12 +397,11 @@ function ResearcherProfileSection({
 
   return (
     <div data-slot="research-settings-profile" className="flex min-w-0 flex-col gap-4 tabular-nums">
-      <section aria-label="研究者画像" className="flex min-w-0 flex-col gap-3.5 rounded-2xl border bg-card px-4.5 py-3.5 text-card-foreground">
+      <section aria-label="研究者画像" className="flex min-w-0 flex-col gap-3.5 rounded-xl border border-border/75 bg-card px-4.5 py-4 text-card-foreground">
         <div className="flex flex-wrap items-center gap-3.5">
           <span
             aria-hidden
-            className="grid size-11.5 shrink-0 place-items-center rounded-xl text-lg font-semibold text-primary-foreground"
-            style={{ background: "linear-gradient(135deg, var(--chart-1), var(--chart-3), var(--chart-5))" }}
+            className="grid size-11 shrink-0 place-items-center rounded-xl border border-border/80 bg-muted text-base font-semibold text-foreground"
           >
             {Array.from((editing ? draft.userName : profile.userName).trim())[0] || "研"}
           </span>
@@ -561,7 +558,7 @@ function ResearcherProfileSection({
         closeSettings={closeSettings}
         showDiagnostics={showDiagnostics}
       />
-      <section aria-label="跨课题汇总" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-4.5 py-3.5 text-xs text-muted-foreground">
+      <section aria-label="跨课题汇总" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/75 bg-card px-4.5 py-3.5 text-xs text-muted-foreground">
         <span>
           {metrics && !metrics.isDemoSample && !metrics.ledger?.loading && !metrics.ledger?.degraded
             ? `跨课题汇总 · 已入库文献 ${metrics.papersCount} 篇 · 已解析 ${metrics.parsedPapersCount} 篇`
@@ -1046,32 +1043,40 @@ function StorageSection({
       if (alive.current) setRechecking(false)
     }
   }
-  const root = diagnostics?.storageRoot ?? storageRoot ?? "宿主尚未提供数据仓路径"
+  const resolvedRoot = (diagnostics?.storageRoot ?? storageRoot ?? "").trim()
+  const hasStorageRoot = resolvedRoot.length > 0
   const ready = diagnostics?.checks.filter((check) => check.status === "ready").length ?? checks.filter((check) => check.status === "ready").length
   const total = diagnostics?.checks.length ?? checks.length
   const coreIds = ["workspace", "model", "vision"]
   const core = diagnostics?.checks.filter((check) => coreIds.includes(check.id)) ?? []
   const domain = diagnostics?.checks.filter((check) => !coreIds.includes(check.id)) ?? []
   return (
-    <div className="flex flex-col gap-4" data-slot="research-settings-storage">
+    <div className="flex flex-col gap-5" data-slot="research-settings-storage">
       <div className="flex flex-col gap-2">
         <SectionLabel>单一科研数据仓（&lt;UserScienceRoot&gt;）</SectionLabel>
         <SettingsCard>
           <SettingsRow stacked label="数据仓根路径" description="所有课题共用同一个数据根，切换课题绝不切换操作系统目录。">
             <div className="pt-1">
-              <PathCopyChip label="数据仓根路径" value={root} onCopyResult={flashCopy("数据仓根路径")} />
+              {hasStorageRoot ? (
+                <PathCopyChip label="数据仓根路径" value={resolvedRoot} onCopyResult={flashCopy("数据仓根路径")} />
+              ) : (
+                <div className="inline-flex items-center gap-2 rounded-lg border border-warning/35 bg-warning/8 px-3 py-1.5 text-xs text-foreground">
+                  <AlertTriangleIcon aria-hidden strokeWidth={1.5} className="size-3.5 shrink-0 text-warning" />
+                  <span>宿主尚未提供数据仓路径</span>
+                </div>
+              )}
             </div>
           </SettingsRow>
-          <SettingsRow label="objects/&lt;objectId&gt;/" description="8 类科研对象的版本化唯一真身（草稿、冻结版本与附件）。">
+          <SettingsRow label="科研对象真身" description="8 类科研对象的版本化唯一真身（草稿、冻结版本与附件）。">
             <PathCopyChip label="对象目录" value="objects/<objectId>/" onCopyResult={flashCopy("对象目录路径")} />
           </SettingsRow>
-          <SettingsRow label="library/{papers,materials}/" description="跨课题哈希去重共享的论文 PDF、不可变解析产物与素材池。">
+          <SettingsRow label="跨课题文献与素材库" description="跨课题哈希去重共享的论文 PDF、不可变解析产物与素材池。">
             <PathCopyChip label="共享库目录" value="library/{papers,materials}/" onCopyResult={flashCopy("共享库路径")} />
           </SettingsRow>
-          <SettingsRow label="topics/&lt;topic-slug&gt;/" description="按需导出的人类可读课题交付包，平时不双写。">
+          <SettingsRow label="课题交付包导出" description="按需导出的人类可读课题交付包，平时不双写。">
             <PathCopyChip label="课题目录" value="topics/<topic-slug>/" onCopyResult={flashCopy("课题目录路径")} />
           </SettingsRow>
-          <SettingsRow label=".werden/" description="SQLite 事实账本、证据锚点、会话绑定、画像与可重建索引。">
+          <SettingsRow label="工作台控制面与索引" description="SQLite 事实账本、证据锚点、会话绑定、画像与可重建索引。">
             <PathCopyChip label="控制面目录" value=".werden/" onCopyResult={flashCopy("控制面目录路径")} />
           </SettingsRow>
           <SettingsRow label="导出当前课题交付包" description="把当前课题的文稿、表格与图表复制成人类可读目录。">
@@ -1158,14 +1163,7 @@ function StorageSection({
           <SettingsCard>
             {checks.map((check) => (
               <SettingsRow key={check.id} label={check.label} description={check.detail}>
-                <div className="flex items-center gap-1.5">
-                  {check.status === "ready" ? (
-                    <CheckCircle2Icon className="size-4 text-success" />
-                  ) : (
-                    <ShieldAlertIcon className="size-4 text-warning" />
-                  )}
-                  <ReadinessBadge status={check.status} />
-                </div>
+                <ReadinessBadge status={check.status} />
               </SettingsRow>
             ))}
           </SettingsCard>
@@ -1294,7 +1292,15 @@ function ResearchSettings({
     academicStage:
       userRole === "本科生" || userRole === "硕士研究生" || userRole === "博士研究生" || userRole === "青年学者"
         ? userRole
-        : "未填写",
+        : userRole.includes("博士")
+          ? "博士研究生"
+          : userRole.includes("研究生") || userRole.includes("硕士")
+            ? "硕士研究生"
+            : userRole.includes("本科")
+              ? "本科生"
+              : userRole.includes("学者") || userRole.includes("教师")
+                ? "青年学者"
+                : "未填写",
     institution: "",
     headline: dossierHeadline,
     interests: dossierInterests,
@@ -1421,8 +1427,7 @@ function ResearchSettings({
       data-density={density}
       className={cn(
         "@container/settings relative flex w-full overflow-hidden rounded-2xl border border-border/80 bg-background text-foreground shadow-2xl outline-none",
-        embedded ? "h-full min-h-0 rounded-none border-0 shadow-none" : "h-[min(42rem,calc(100%-2rem))] max-w-5xl",
-        !embedded && builtInTab === "profile" && "h-[min(54rem,calc(100%-2rem))] max-w-7xl",
+        embedded ? "h-full min-h-0 rounded-none border-0 shadow-none" : "h-[min(46rem,calc(100%-2.5rem))] max-w-5xl",
         className
       )}
     >
@@ -1524,7 +1529,7 @@ function ResearchSettings({
 
         <div
           data-hide-scrollbar=""
-          className={cn("min-h-0 flex-1 overflow-y-auto px-5 py-5", builtInTab === "profile" && "bg-muted/35 pt-4 pb-6")}
+          className="min-h-0 flex-1 overflow-y-auto bg-background px-6 py-5"
         >
           {hostDrawerNotice ? (
             <Alert data-slot="research-settings-drawer-notice" className="mb-4">

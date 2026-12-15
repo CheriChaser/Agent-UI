@@ -253,12 +253,12 @@ function RosterMemberButton({
       <span
         aria-hidden="true"
         className={cn(
-          "grid size-7.5 place-items-center rounded-md border font-serif text-base leading-none font-semibold",
+          "grid size-7.5 place-items-center rounded-md border text-xs leading-none font-semibold",
           selected
-            ? "border-foreground bg-foreground text-card"
+            ? "border-foreground/80 bg-foreground text-background"
             : agent.kind === "builtin"
-              ? "border-foreground/25 bg-card text-foreground"
-              : "border-dashed border-foreground/25 bg-card text-foreground",
+              ? "border-border/80 bg-card text-foreground"
+              : "border-dashed border-border bg-card text-muted-foreground",
         )}
       >
         {agentSeal(agent)}
@@ -797,22 +797,23 @@ function DossierPaper({
     p.runningSessionCount ?? (a.status === "running" ? 1 : 0)
 
   return (
-    <main className="flex min-h-0 min-w-0 justify-center overflow-hidden px-4 pt-3 @6xl/agents:px-8 @6xl/agents:pt-4">
+    <main className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background">
       <article
         aria-label={`${a.name} · 岗位说明书`}
-        className="flex h-full min-h-0 w-full max-w-237 flex-col rounded-t-md border border-b-0 border-border/75 bg-card text-card-foreground shadow-sm"
+        className="flex h-full min-h-0 w-full flex-col bg-background text-foreground"
       >
-        <div className="relative grid min-h-0 flex-1 grid-cols-1 overflow-hidden @6xl/agents:grid-cols-[minmax(0,1fr)_14.5rem]">
+        <div className="relative grid min-h-0 flex-1 grid-cols-1 overflow-hidden @6xl/agents:grid-cols-[minmax(0,1fr)_16rem]">
           {/* Left Document Column */}
           <div
             ref={textColRef}
             onScroll={updateScrollFade}
-            className="min-w-0 overflow-y-auto px-7 pt-4 pb-5 @6xl/agents:pt-5.5 @6xl/agents:pr-10 @6xl/agents:pl-11"
+            className="min-w-0 overflow-y-auto px-6 py-5 @6xl/agents:px-10 @6xl/agents:py-6"
           >
+            <div className="mx-auto w-full max-w-3xl">
             {/* Document Header */}
-            <header className="flex items-start justify-between gap-4 border-b border-border/80 pb-3.5">
+            <header className="flex items-start justify-between gap-4 border-b border-border/70 pb-4">
               <div className="min-w-0 flex-1">
-                <h1 className="font-serif text-2xl leading-snug font-semibold tracking-tight text-foreground">
+                <h1 className="text-xl leading-snug font-semibold tracking-tight text-foreground">
                   <InlineLineEdit
                     value={a.name}
                     ariaLabel="成员名称"
@@ -825,7 +826,7 @@ function DossierPaper({
                     }}
                   />
                 </h1>
-                <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                <p className="mt-1 text-sm text-muted-foreground">
                   <InlineLineEdit
                     value={a.role}
                     ariaLabel="职责定位"
@@ -836,28 +837,15 @@ function DossierPaper({
                       change({ role })
                     }}
                   />
-                  <span aria-hidden="true" className="text-muted-foreground/55">
-                    ·
+                </p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className="rounded-md bg-muted/70 px-1.5 py-0.5 font-mono text-foreground/80">
+                    @{a.id}
                   </span>
-                  <span className="font-mono text-xs">@{a.id}</span>
                   {a.kind === "custom" ? (
-                    <>
-                      <span
-                        aria-hidden="true"
-                        className="hidden text-muted-foreground/55 @6xl/agents:inline"
-                      >
-                        ·
-                      </span>
-                      <span className="hidden @6xl/agents:inline">自定义</span>
-                    </>
+                    <span className="rounded-md bg-muted/70 px-1.5 py-0.5">自定义</span>
                   ) : null}
-                  <span
-                    aria-hidden="true"
-                    className="hidden text-muted-foreground/55 @6xl/agents:inline"
-                  >
-                    ·
-                  </span>
-                  <span className="hidden @6xl/agents:inline">
+                  <span className="rounded-md bg-muted/70 px-1.5 py-0.5">
                     <RuntimeInlineMenu
                       value={a.runtime}
                       runtimes={p.runtimes}
@@ -867,13 +855,7 @@ function DossierPaper({
                       }}
                     />
                   </span>
-                  <span
-                    aria-hidden="true"
-                    className="hidden text-muted-foreground/55 @6xl/agents:inline"
-                  >
-                    ·
-                  </span>
-                  <span className="hidden @6xl/agents:inline">
+                  <span className="rounded-md bg-muted/70 px-1.5 py-0.5">
                     {!a.model || a.model === "auto" ? "自动选模型" : a.model}
                   </span>
                 </div>
@@ -1011,22 +993,22 @@ function DossierPaper({
             ) : null}
 
             {/* Clause 1: System Prompt */}
-            <section className="mt-3.5">
-              <h2 className="flex flex-wrap items-baseline gap-2.5 font-serif text-base leading-snug font-semibold text-foreground">
-                <span className="min-w-4.5 font-medium text-muted-foreground">
-                  一
+            <section className="mt-5">
+              <h2 className="flex flex-wrap items-center gap-2 text-sm leading-snug font-semibold text-foreground">
+                <span className="font-mono text-xs font-medium text-muted-foreground tabular-nums">
+                  01
                 </span>
-                <span>它被告知什么</span>
-                <span className="ml-auto inline-flex items-baseline gap-2.5 font-sans text-xs font-normal text-muted-foreground">
+                <span>系统指令</span>
+                <span className="ml-auto inline-flex items-center gap-2.5 text-xs font-normal text-muted-foreground">
                   <span>
                     {isPromptEmpty && !writingFirst
-                      ? "系统提示词 · 0 字"
-                      : "系统提示词 · Markdown"}
+                      ? "Markdown · 0 字"
+                      : "Markdown"}
                   </span>
                   {!isPromptEmpty ? (
                     <span className="inline-flex items-center gap-1">
-                      <PencilLine aria-hidden="true" className="size-3" />
-                      <span>点正文就能改</span>
+                      <PencilLine aria-hidden="true" strokeWidth={1.5} className="size-3" />
+                      <span>点正文即改</span>
                     </span>
                   ) : null}
                   <Popover
@@ -1037,7 +1019,7 @@ function DossierPaper({
                     <PopoverTrigger asChild>
                       <button
                         type="button"
-                        className="cursor-pointer font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                        className="inline-flex h-6 cursor-pointer items-center rounded-md border border-border/75 bg-muted/40 px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                       >
                         拼装预览
                       </button>
@@ -1053,7 +1035,7 @@ function DossierPaper({
                         <h5 className="pb-2 text-xs font-semibold text-muted-foreground">
                           拼装后的提示词 · 只读
                         </h5>
-                        <pre className="min-h-0 flex-1 overflow-auto font-serif text-xs leading-relaxed whitespace-pre-wrap text-foreground">
+                        <pre className="min-h-0 flex-1 overflow-auto font-sans text-xs leading-relaxed whitespace-pre-wrap text-foreground">
                           {p.assembledPreview ??
                             (isPromptEmpty
                               ? "（还没有写提示词）"
@@ -1068,7 +1050,7 @@ function DossierPaper({
                 </span>
               </h2>
 
-              <div className="mt-1.5 ml-7 font-serif text-sm leading-relaxed text-foreground">
+              <div className="mt-2.5 rounded-xl border border-border/65 bg-muted/20 px-4 py-3 text-sm leading-relaxed text-foreground">
                 {isPromptEmpty ? (
                   writingFirst ? (
                     <div className="mt-1 rounded-lg border border-dashed border-border/90 p-3">
@@ -1330,21 +1312,21 @@ function DossierPaper({
             </section>
 
             {/* Clause 2: Skills */}
-            <section className="mt-4">
-              <h2 className="flex items-baseline gap-2.5 font-serif text-base leading-snug font-semibold text-foreground">
-                <span className="min-w-4.5 font-medium text-muted-foreground">
-                  二
+            <section className="mt-6">
+              <h2 className="flex items-center gap-2 text-sm leading-snug font-semibold text-foreground">
+                <span className="font-mono text-xs font-medium text-muted-foreground tabular-nums">
+                  02
                 </span>
-                <span>它会哪些技能</span>
-                <span className="ml-auto font-sans text-xs font-normal text-muted-foreground tabular-nums">
-                  技能 · {orderedSkills.length} 项
+                <span>已装配技能</span>
+                <span className="ml-auto text-xs font-normal text-muted-foreground tabular-nums">
+                  {orderedSkills.length} 项
                 </span>
               </h2>
 
-              <ol className="mt-1.5 ml-7 space-y-0.5">
+              <ol className="mt-2 divide-y divide-border/50 rounded-xl border border-border/65 bg-card">
                 {orderedSkills.length === 0 ? (
-                  <li className="py-0.5 font-serif text-xs text-muted-foreground">
-                    还没挂技能 · 从技能目录里挑一项
+                  <li className="px-3.5 py-2.5 text-xs text-muted-foreground">
+                    还没挂技能 · 从下方技能目录里挑一项
                   </li>
                 ) : (
                   orderedSkills.map((id, idx) => {
@@ -1358,12 +1340,12 @@ function DossierPaper({
                       <li
                         key={id}
                         className={cn(
-                          "-mx-1.5 grid min-h-7 grid-cols-[2.125rem_minmax(0,1fr)_auto] items-baseline gap-3 rounded-md px-1.5 transition-colors hover:bg-muted/40 @6xl/agents:grid-cols-[2.125rem_auto_minmax(0,1fr)_auto]",
+                          "grid min-h-9 grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 px-3.5 py-1.5 transition-colors hover:bg-muted/35 @6xl/agents:grid-cols-[1.5rem_auto_minmax(0,1fr)_auto]",
                           isFresh && "bg-secondary/25",
                         )}
                       >
                         <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                          2.{idx + 1}
+                          {String(idx + 1).padStart(2, "0")}
                         </span>
                         <button
                           type="button"
@@ -1371,7 +1353,7 @@ function DossierPaper({
                             if (p.onSkillOpen) p.onSkillOpen(id)
                             else p.onSkill?.(id)
                           }}
-                          className="cursor-pointer truncate text-left font-serif text-sm font-medium text-foreground transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                          className="cursor-pointer truncate text-left text-sm font-medium text-foreground transition-colors hover:text-info hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                         >
                           {skill?.label ?? id}
                         </button>
@@ -1386,7 +1368,7 @@ function DossierPaper({
                             {skill?.category ?? ""}
                           </span>
                           {isDefault ? (
-                            <span className="text-xs text-muted-foreground/70">
+                            <span className="rounded bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground">
                               默认
                             </span>
                           ) : (
@@ -1410,7 +1392,7 @@ function DossierPaper({
                 )}
               </ol>
 
-              <div className="mt-1 ml-7 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-muted-foreground">
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
                 <Popover
                   modal={false}
                   open={skillPickerOpen}
@@ -1422,9 +1404,9 @@ function DossierPaper({
                   <PopoverTrigger asChild>
                     <button
                       type="button"
-                      className="inline-flex h-7.5 cursor-pointer items-center gap-1 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                      className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border/75 bg-card px-2.5 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                     >
-                      <Plus aria-hidden="true" className="size-3.5" />
+                      <Plus aria-hidden="true" strokeWidth={1.5} className="size-3.5 text-muted-foreground" />
                       <span>添一项技能</span>
                     </button>
                   </PopoverTrigger>
@@ -1526,7 +1508,7 @@ function DossierPaper({
                               markFreshSkills(added)
                               change({ skills: merged })
                             }}
-                            className="cursor-pointer text-primary underline decoration-primary/35 underline-offset-3 disabled:cursor-default disabled:text-muted-foreground disabled:no-underline"
+                            className="cursor-pointer font-medium text-info underline decoration-info/40 underline-offset-3 hover:text-info/80 disabled:cursor-default disabled:text-muted-foreground disabled:no-underline"
                           >
                             {pack.label}
                           </button>
@@ -1539,21 +1521,21 @@ function DossierPaper({
             </section>
 
             {/* Clause 3: Tools (Plugins & MCPs) */}
-            <section className="mt-4">
-              <h2 className="flex flex-wrap items-baseline gap-2.5 font-serif text-base leading-snug font-semibold text-foreground">
-                <span className="min-w-4.5 font-medium text-muted-foreground">
-                  三
+            <section className="mt-6">
+              <h2 className="flex flex-wrap items-center gap-2 text-sm leading-snug font-semibold text-foreground">
+                <span className="font-mono text-xs font-medium text-muted-foreground tabular-nums">
+                  03
                 </span>
-                <span>它能用哪些工具</span>
-                <span className="ml-auto inline-flex items-baseline gap-2.5 font-sans text-xs font-normal text-muted-foreground tabular-nums">
-                  <span>插件与 MCP · {a.plugins.length} 项</span>
-                  {a.plugins.length > 0 ? <span>权限按行改</span> : null}
+                <span>可用工具与权限</span>
+                <span className="ml-auto inline-flex items-center gap-2.5 text-xs font-normal text-muted-foreground tabular-nums">
+                  <span>{a.plugins.length} 项</span>
+                  {a.plugins.length > 0 ? <span>按行配置权限</span> : null}
                 </span>
               </h2>
 
-              <ul className="mt-1.5 ml-7">
+              <ul className="mt-2 divide-y divide-border/50 rounded-xl border border-border/65 bg-card">
                 {a.plugins.length === 0 ? (
-                  <li className="py-1 font-serif text-xs text-muted-foreground">
+                  <li className="px-3.5 py-2.5 text-xs text-muted-foreground">
                     还没有挂工具
                   </li>
                 ) : (
@@ -1566,12 +1548,12 @@ function DossierPaper({
                     return (
                       <li
                         key={id}
-                        className="grid min-h-8.5 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-dashed border-border/90 last:border-b-0"
+                        className="grid min-h-10 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3.5 py-1.5"
                       >
-                        <span className="flex min-w-0 items-baseline gap-3">
+                        <span className="flex min-w-0 items-center gap-2.5">
                           <b
                             className={cn(
-                              "truncate font-serif text-sm font-medium",
+                              "truncate text-sm font-medium",
                               status === "offline"
                                 ? "text-muted-foreground"
                                 : "text-foreground",
@@ -1581,13 +1563,13 @@ function DossierPaper({
                           </b>
                           {status === "missing-key" ? (
                             <span className="inline-flex shrink-0 items-center gap-1 text-xs text-warning">
-                              <KeyRound aria-hidden="true" className="size-3.5" />
+                              <KeyRound aria-hidden="true" strokeWidth={1.5} className="size-3.5" />
                               <span>{kindLabel} · 待配密钥</span>
                               {p.onConfigure ? (
                                 <button
                                   type="button"
                                   onClick={() => p.onConfigure?.(id)}
-                                  className="ml-0.5 cursor-pointer text-primary underline decoration-primary/35 underline-offset-3"
+                                  className="ml-0.5 cursor-pointer font-medium text-info underline decoration-info/40 underline-offset-3 hover:text-info/80"
                                 >
                                   去配置
                                 </button>
@@ -1595,8 +1577,8 @@ function DossierPaper({
                             </span>
                           ) : status === "offline" ? (
                             <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                              <WifiOff aria-hidden="true" className="size-3.5" />
-                              <span>{kindLabel} · 离线，暂不可用</span>
+                              <WifiOff aria-hidden="true" strokeWidth={1.5} className="size-3.5" />
+                              <span>{kindLabel} · 离线</span>
                             </span>
                           ) : (
                             <span className="shrink-0 text-xs text-muted-foreground">
@@ -1648,7 +1630,7 @@ function DossierPaper({
                                 className={cn(
                                   "h-6 cursor-pointer rounded px-2 text-xs whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                                   active
-                                    ? "bg-card font-semibold text-foreground shadow-2xs ring-1 ring-inset ring-ring/25"
+                                    ? "bg-card font-semibold text-foreground shadow-2xs ring-1 ring-inset ring-border/70"
                                     : "text-muted-foreground hover:text-foreground",
                                 )}
                               >
@@ -1663,22 +1645,7 @@ function DossierPaper({
                 )}
               </ul>
 
-              <div className="mt-2 ml-7 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
-                <span>
-                  连接器都在
-                  {p.onOpenCapabilities ? (
-                    <button
-                      type="button"
-                      onClick={p.onOpenCapabilities}
-                      className="mx-0.5 cursor-pointer text-primary underline decoration-primary/35 underline-offset-3"
-                    >
-                      科研能力库
-                    </button>
-                  ) : (
-                    "「科研能力库」"
-                  )}
-                  里安装、移除和配密钥。
-                </span>
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
                 {unmountedPlugins.length > 0 ? (
                   <Popover
                     modal={false}
@@ -1688,9 +1655,10 @@ function DossierPaper({
                     <PopoverTrigger asChild>
                       <button
                         type="button"
-                        className="cursor-pointer font-medium text-primary hover:underline"
+                        className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border/75 bg-card px-2.5 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                       >
-                        + 挂载已装连接器
+                        <Plus aria-hidden="true" strokeWidth={1.5} className="size-3.5 text-muted-foreground" />
+                        <span>挂载已装连接器</span>
                       </button>
                     </PopoverTrigger>
                     {container ? (
@@ -1728,13 +1696,29 @@ function DossierPaper({
                     ) : null}
                   </Popover>
                 ) : null}
+                <span>
+                  更多连接器可在
+                  {p.onOpenCapabilities ? (
+                    <button
+                      type="button"
+                      onClick={p.onOpenCapabilities}
+                      className="mx-0.5 cursor-pointer font-medium text-info underline decoration-info/40 underline-offset-3 hover:text-info/80"
+                    >
+                      科研能力库
+                    </button>
+                  ) : (
+                    "「科研能力库」"
+                  )}
+                  安装、移除和配密钥。
+                </span>
               </div>
             </section>
+            </div>
           </div>
 
           <aside
             aria-label="近期执行"
-            className="hidden min-h-0 flex-col gap-5 overflow-y-auto border-l border-border/65 px-3.5 pt-5 pb-4 @6xl/agents:flex @6xl/agents:px-5 @6xl/agents:pt-6.5"
+            className="hidden min-h-0 flex-col gap-5 overflow-y-auto border-l border-border/60 bg-muted/15 px-4 py-5 @6xl/agents:flex @6xl/agents:px-5 @6xl/agents:py-6"
           >
             <section>
               <h4 className="mb-2 text-xs font-semibold text-muted-foreground">
@@ -1756,21 +1740,23 @@ function DossierPaper({
                         <button
                           type="button"
                           onClick={() => p.onRun?.(run)}
-                          className="-mx-1.5 grid w-full cursor-pointer rounded-md px-1.5 py-1 text-left text-xs leading-snug transition-colors hover:bg-secondary/25"
+                          className="-mx-2 grid w-full cursor-pointer rounded-lg px-2 py-1.5 text-left text-xs leading-snug transition-colors hover:bg-muted/70"
                         >
-                          <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                          <span className="flex items-center gap-1.5 font-mono text-2xs text-muted-foreground tabular-nums">
+                            <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
                             {run.date}
                           </span>
-                          <span className="line-clamp-2 text-foreground">
+                          <span className="mt-0.5 line-clamp-2 text-foreground">
                             {run.title}
                           </span>
                         </button>
                       ) : (
-                        <div className="grid py-0.5 text-xs leading-snug">
-                          <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                        <div className="grid py-1 text-xs leading-snug">
+                          <span className="flex items-center gap-1.5 font-mono text-2xs text-muted-foreground tabular-nums">
+                            <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
                             {run.date}
                           </span>
-                          <span className="line-clamp-2 text-foreground">
+                          <span className="mt-0.5 line-clamp-2 text-foreground">
                             {run.title}
                           </span>
                         </div>
@@ -1790,7 +1776,7 @@ function DossierPaper({
           <div
             aria-hidden="true"
             className={cn(
-              "pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-b from-transparent to-card transition-opacity",
+              "pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-b from-transparent to-background transition-opacity",
               scrollable ? "opacity-100" : "opacity-0",
             )}
           />
@@ -1800,10 +1786,10 @@ function DossierPaper({
         <footer
           data-state={effectiveFooterState}
           className={cn(
-            "flex h-14.5 shrink-0 items-center justify-between gap-4 border-t border-border/85 pr-3.5 pl-7 transition-colors @6xl/agents:pr-5 @6xl/agents:pl-11",
+            "flex h-12 shrink-0 items-center justify-between gap-4 border-t border-border/65 px-6 transition-colors @6xl/agents:px-10",
             effectiveFooterState === "failed"
               ? "bg-warning/10"
-              : "bg-muted/40",
+              : "bg-muted/25",
           )}
         >
           <p
@@ -2032,7 +2018,7 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
         ) : null}
 
         {currentView === "office" && p.officeSlot ? (
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">{p.officeSlot}</div>
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">{p.officeSlot}</div>
         ) : p.loading ? (
           <div role="status" className="grid gap-3 p-4">
             <span className="sr-only">正在加载团队配置</span>

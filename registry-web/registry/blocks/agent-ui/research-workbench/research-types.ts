@@ -204,8 +204,15 @@ export interface ResearchSession {
   updatedAt?: number
   /** 分身 Preset，用来画会话卡片上的标识。 */
   agentId?: string
+  /** 可选底层 Agent 品牌 id（如 deepseek / claude / codex），缺省按 agentId 展示分身 LOGO。 */
+  agentBrand?: string
   /** 这条会话当前是否还在跑。缺省视为空闲。 */
   running?: boolean
+  model?: string
+  tokens?: number | null
+  cost?: number | null
+  currency?: string
+  contextPercent?: number | null
 }
 
 export interface ResearchNode {
@@ -1068,6 +1075,7 @@ export interface ResearchSidebarProps extends ResearchTopicNavigation {
   onOpenSession: (sessionId: string) => void
   onExit: () => void
   onOpenSettings?: (tab?: ResearchSettingsTab) => void
+  onOpenFirstRun?: () => void
   onColorModeChange?: (mode: ResearchColorMode) => void
   /** 可选 Werden 云账号状态；传 null 或省略时隐藏云账号与余额 UI。 */
   account?: ResearchAccountState | null
@@ -1092,8 +1100,15 @@ export interface ResearchTopbarProps {
   demo: boolean
   sidebarCollapsed: boolean
   showSidebarToggle?: boolean
+  showBrand?: boolean
+  onOpenTopics?: () => void
+  workspaceHint?: string
   detailOpen: boolean
   showDetailToggle: boolean
+  showWindowControls?: boolean
+  onMinimizeWindow?: () => void
+  onMaximizeWindow?: () => void
+  onCloseWindow?: () => void
   screen?: ResearchScreen
   topicTitle?: string
   pageTitle?: string
@@ -1619,6 +1634,13 @@ export interface ResearchSkillHubProps {
 export interface ResearchWorkbenchProps extends ResearchCanvasActions, ResearchTopicNavigation {
   /** A new workspace is configured independently of topic creation. */
   firstRun?: ResearchFirstRun
+  /** 受控打开四阶段首启流模态框；省略时由工作台内部控制（无课题自动首启，或从左下角菜单重看）。 */
+  firstRunOpen?: boolean
+  onFirstRunOpenChange?: (open: boolean) => void
+  /** 首启流 7 帧功能演示媒体的基础路径（如 `/gallery/onboarding`）。 */
+  firstRunMediaBaseUrl?: string
+  /** 首启流第 4 步创建第一个课题回调。 */
+  onFirstRunCreateTopic?: (draft: import("./research-first-run-data").FirstRunTopicDraft) => Promise<void> | void
   shellVariant?: "inset" | "unified-host"
   tavotto?: Pick<import("./tavotto-panel").TavottoDetailPaneProps, "real" | "request" | "previewUrl">
   libraryData?: LibraryData
@@ -1732,6 +1754,11 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions, ResearchT
   researcherProfile?: ResearcherProfileData
   onSaveResearcherProfile?: (profile: ResearcherProfileData) => void
   dossierMetrics?: ResearchDossierMetrics | null
+  /** 是否在顶栏右侧显示桌面端最小化/最大化/关闭三键；默认独立视图开启，Electron 原生标题栏接管时关闭。 */
+  showWindowControls?: boolean
+  onMinimizeWindow?: () => void
+  onMaximizeWindow?: () => void
+  onCloseWindow?: () => void
   /** 左栏宿主。见 `ResearchSidebarMode`。缺省为 `standalone`。 */
   sidebarMode?: ResearchSidebarMode
   /** 折叠或展开左栏。`host` 模式下由宿主决定宽度，这里只发请求。 */

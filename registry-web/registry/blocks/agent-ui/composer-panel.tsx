@@ -533,11 +533,11 @@ function ProviderGlyph({
   if (!mark) {
     const label = (providerName ?? providerId).trim()
     const initial = label.charAt(0).toUpperCase()
-    if (!initial) return <BotIcon className="size-4 shrink-0" aria-hidden />
+    if (!initial) return <BotIcon strokeWidth={1.5} className="size-3.5 shrink-0" aria-hidden />
     return (
       <span
         aria-hidden
-        className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm bg-foreground/10 font-mono text-[10px] leading-none font-semibold text-current"
+        className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-sm bg-foreground/10 font-mono text-[10px] leading-none font-semibold text-current"
       >
         {initial}
       </span>
@@ -547,7 +547,7 @@ function ProviderGlyph({
   const icon = (
     <svg
       viewBox={mark.viewBox}
-      className="size-4 shrink-0"
+      className="size-3.5 shrink-0"
       fill={mark.color == null ? "currentColor" : "none"}
       aria-hidden
       // Build-time mark from this repo, never caller- or user-supplied.
@@ -556,7 +556,7 @@ function ProviderGlyph({
   )
   if (providerId.trim().toLowerCase() === "deepseek-account") {
     return (
-      <span className="relative inline-flex size-4 shrink-0 items-center justify-center">
+      <span className="relative inline-flex size-3.5 shrink-0 items-center justify-center">
         {icon}
         <span
           aria-hidden
@@ -572,11 +572,11 @@ function PermissionGlyph({ mode, className }: { mode: ComposerPermissionMode; cl
   const iconClass = cn("size-3.5 shrink-0", className)
   switch (mode) {
     case "read-only":
-      return <EyeIcon className={iconClass} />
+      return <EyeIcon strokeWidth={1.5} className={iconClass} />
     case "workspace-write":
-      return <PencilIcon className={iconClass} />
+      return <PencilIcon strokeWidth={1.5} className={iconClass} />
     case "danger-full-access":
-      return <TriangleAlertIcon className={iconClass} />
+      return <TriangleAlertIcon strokeWidth={1.5} className={iconClass} />
     default: {
       const unreachable: never = mode
       return unreachable
@@ -588,21 +588,21 @@ function CommandGlyph({ id }: { id: ComposerCommandId }) {
   const iconClass = "size-3.5 shrink-0 text-muted-foreground"
   switch (id) {
     case "file":
-      return <AtSignIcon className={iconClass} />
+      return <AtSignIcon strokeWidth={1.5} className={iconClass} />
     case "goal":
-      return <TargetIcon className={iconClass} />
+      return <TargetIcon strokeWidth={1.5} className={iconClass} />
     case "plan":
-      return <ListTodoIcon className={iconClass} />
+      return <ListTodoIcon strokeWidth={1.5} className={iconClass} />
     case "feedback":
-      return <FlagIcon className={iconClass} />
+      return <FlagIcon strokeWidth={1.5} className={iconClass} />
     case "compact":
-      return <CircleIcon className={iconClass} />
+      return <CircleIcon strokeWidth={1.5} className={iconClass} />
     case "permission":
-      return <ShieldIcon className={iconClass} />
+      return <ShieldIcon strokeWidth={1.5} className={iconClass} />
     case "model":
-      return <SlidersHorizontalIcon className={iconClass} />
+      return <SlidersHorizontalIcon strokeWidth={1.5} className={iconClass} />
     case "export":
-      return <DownloadIcon className={iconClass} />
+      return <DownloadIcon strokeWidth={1.5} className={iconClass} />
     default: {
       const unreachable: never = id
       return unreachable
@@ -1017,23 +1017,18 @@ export function ComposerAddMenu({
       <PopoverTrigger asChild>
         <Button
           type="button"
-          variant="secondary"
+          variant="ghost"
           size="icon-sm"
           aria-label="添加与指令"
-          className="relative rounded-full"
+          className="rounded-full"
         >
           <PlusIcon
+            strokeWidth={1.5}
             className={cn(
-              "size-4 transition-transform duration-200",
+              "size-3.5 transition-transform duration-200",
               open && "rotate-45"
             )}
           />
-          {enabledCount > 0 && (
-            <span
-              aria-hidden
-              className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-success ring-2 ring-card"
-            />
-          )}
         </Button>
       </PopoverTrigger>
 
@@ -1190,21 +1185,19 @@ export function ComposerPermissionMenu({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
+        <button
           type="button"
-          variant="ghost"
-          size="xs"
           aria-label={`访问模式，当前：${current.label}`}
+          title={`访问模式：${current.label}`}
+          data-slot="composer-permission-trigger"
           className={cn(
-            "h-8 gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-muted/80 hover:text-foreground",
+            "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted/80 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
             open && "bg-muted/80 text-foreground",
             selected === "danger-full-access" && "text-warning"
           )}
         >
-          <PermissionGlyph mode={current.id} />
-          <span className="@max-[520px]/composer:hidden">{current.label}</span>
-          <ChevronDownIcon className={cn("size-3.5 transition-transform", open && "rotate-180")} />
-        </Button>
+          <PermissionGlyph mode={current.id} className="size-3.5" />
+        </button>
       </PopoverTrigger>
 
       <PopoverContent
@@ -1370,21 +1363,22 @@ export function ComposerKnowledgeChip({ data }: { data: ComposerKnowledgeData })
           type="button"
           aria-label={composerKnowledgeLabel(data)}
           title={composerKnowledgeLabel(data)}
+          data-slot="composer-knowledge-trigger"
           data-knowledge-state={data.state}
           data-knowledge-distilling={data.distilling ? "true" : undefined}
           className={cn(
-            "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted/80 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
-            data.state === "on" && "bg-primary/10 text-foreground",
-            data.distilling && data.state !== "off" && data.state !== "unavailable" && "bg-primary/10 text-foreground",
-            data.state === "unavailable" && "bg-warning/15 text-warning"
+            "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-muted/80 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
+            data.state === "on" && "text-foreground",
+            data.distilling && data.state !== "off" && data.state !== "unavailable" && "text-info",
+            data.state === "pending" && "text-info",
+            data.state === "unavailable" && "text-warning"
           )}
         >
           {data.distilling ? (
-            <Loader2Icon className="size-3.5 animate-spin text-primary" />
+            <Loader2Icon aria-hidden strokeWidth={1.5} className="size-3.5 animate-spin text-info" />
           ) : (
-            <LightbulbIcon className="size-3.5" />
+            <LightbulbIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
           )}
-          <span className="@max-[520px]/composer:hidden">{composerKnowledgeLabel(data)}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -2154,8 +2148,9 @@ export function ComposerModelPicker({
             </span>
           ) : null}
           <ChevronDownIcon
+            strokeWidth={1.5}
             className={cn(
-              "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none motion-reduce:animate-none @max-[520px]/composer:hidden",
+              "size-3 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none motion-reduce:animate-none @max-[520px]/composer:hidden",
               open && "rotate-180"
             )}
           />
@@ -2700,10 +2695,10 @@ export function ComposerMicButton() {
   const [showHint, setShowHint] = React.useState(false)
   return (
     <div className="relative shrink-0">
-      <Button type="button" variant="outline" size="icon-sm" aria-label={unavailable} title={unavailable} className="rounded-full"
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={unavailable} title={unavailable} className="rounded-full"
         onClick={() => setShowHint(value => !value)} onBlur={() => setShowHint(false)}
         onKeyDown={event => { if (event.key === "Escape") setShowHint(false) }}>
-        <MicIcon aria-hidden className="size-4" />
+        <MicIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
       </Button>
       <span role="status" className={cn(showHint ? "pointer-events-none absolute right-0 bottom-full z-10 mb-2 w-max max-w-48 rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-sm" : "sr-only")}>
         {showHint ? `${unavailable}，请使用键盘输入。` : null}
@@ -3031,7 +3026,7 @@ export function ComposerPanel({
     const el = textareaRef.current
     if (!el) return
     el.style.height = "0px"
-    el.style.height = `${Math.min(200, Math.max(44, el.scrollHeight))}px`
+    el.style.height = `${Math.min(200, Math.max(48, el.scrollHeight))}px`
   }, [text])
 
   function updateText(next: string, caretPos?: number) {
@@ -3222,10 +3217,10 @@ export function ComposerPanel({
         statusTab
       )}
 
-      {/* 主圆角输入舱卡片（流式生成时呈现克制的 --glow 呼吸边框高亮） */}
+      {/* 主圆角输入舱卡片（流式生成时呈现克制的 --glow 呼吸边框高亮，深色模式用顶部微高光替代失效阴影） */}
       <div
         className={cn(
-          "relative flex w-full flex-col rounded-2xl border bg-card p-3 text-card-foreground shadow-xs transition-all duration-200 focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20",
+          "relative flex w-full flex-col rounded-2xl border border-border/90 bg-card p-3 text-card-foreground shadow-sm transition-all duration-200 focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20 dark:shadow-none dark:inset-ring-1 dark:inset-ring-foreground/5",
           isStreaming && "border-glow/50 ring-2 ring-glow/15"
         )}
       >
@@ -3280,7 +3275,7 @@ export function ComposerPanel({
             <div
               aria-hidden
               data-slot="composer-empty-hint"
-              className="pointer-events-none absolute inset-x-1.5 top-0.5 text-sm leading-relaxed text-muted-foreground"
+              className="pointer-events-none absolute inset-x-1.5 top-0.5 text-sm leading-relaxed text-muted-foreground/65"
             >
               <ComposerEmptyHint text={placeholder} />
             </div>
@@ -3401,7 +3396,7 @@ export function ComposerPanel({
                 onClick={onStop}
                 className="rounded-full"
               >
-                <SquareIcon className="size-3.5 fill-current" />
+                <SquareIcon strokeWidth={1.5} className="size-3 fill-current" />
               </Button>
             ) : (
               <>
@@ -3413,7 +3408,7 @@ export function ComposerPanel({
                   onClick={handleSend}
                   className="rounded-full"
                 >
-                  <ArrowUpIcon className="size-4" />
+                  <ArrowUpIcon strokeWidth={1.75} className="size-3.5" />
                 </Button>
                 {isStreaming ? (
                   <Button
@@ -3424,7 +3419,7 @@ export function ComposerPanel({
                     onClick={onStop}
                     className="rounded-full"
                   >
-                    <SquareIcon className="size-3.5 fill-current" />
+                    <SquareIcon strokeWidth={1.5} className="size-3 fill-current" />
                   </Button>
                 ) : null}
               </>

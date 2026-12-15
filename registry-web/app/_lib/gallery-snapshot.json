@@ -3,9 +3,9 @@
   "generatedBy": "scripts/gallery-index.mjs --write",
   "stats": {
     "registry": {
-      "total": 341,
+      "total": 336,
       "byType": {
-        "registry:block": 168,
+        "registry:block": 163,
         "registry:hook": 6,
         "registry:lib": 21,
         "registry:theme": 9,
@@ -13,15 +13,15 @@
       }
     },
     "placements": {
-      "total": 193,
-      "uniqueAssets": 192,
+      "total": 188,
+      "uniqueAssets": 187,
       "bySurface": {
         "batch": 72,
-        "page": 121
+        "page": 116
       }
     },
     "coverage": {
-      "previewed": 192,
+      "previewed": 187,
       "internal": 132,
       "leaf": 9,
       "theme": 8
@@ -29,7 +29,7 @@
   },
   "coverageByType": {
     "registry:block": {
-      "previewed": 80,
+      "previewed": 75,
       "internal": 82,
       "leaf": 6,
       "theme": 0
@@ -72,7 +72,6 @@
       ],
       "placements": [
         "block-create-card-schemes",
-        "block-settings-modal",
         "block-upload-documents",
         "block-sign-in-showcase",
         "block-kpi-row",
@@ -82,11 +81,7 @@
         "block-research-agent-hub",
         "block-auth-card",
         "block-tex-visual",
-        "block-paper-detail-drawer",
         "block-agent-workspace",
-        "block-research-reading",
-        "block-research-onboarding",
-        "block-research-first-run-flow",
         "block-research-workbench",
         "block-topic-create-wizard",
         "block-composer-takeovers",
@@ -1694,7 +1689,8 @@
         "block-research-types",
         "button",
         "popover",
-        "progress"
+        "progress",
+        "utils"
       ]
     },
     {
@@ -1861,57 +1857,6 @@
         "empty",
         "kpi-format",
         "skeleton",
-        "utils"
-      ]
-    },
-    {
-      "name": "block-paper-detail-drawer",
-      "type": "registry:block",
-      "title": "论文详情抽屉",
-      "description": "贴右缘、无遮罩的论文详情抽屉：可编辑题录、四步管线，以及期刊、引用、笔记、附件和标签。",
-      "path": "registry/blocks/agent-ui/paper-detail-drawer.tsx",
-      "pathExists": true,
-      "coverage": "previewed",
-      "placements": [
-        "block-paper-detail-drawer"
-      ],
-      "dependencies": [
-        "block-paper-detail-model",
-        "block-paper-detail-sections",
-        "button",
-        "empty",
-        "skeleton",
-        "utils"
-      ]
-    },
-    {
-      "name": "block-paper-detail-model",
-      "type": "registry:block",
-      "title": "block-paper-detail-model",
-      "description": "",
-      "path": "registry/blocks/agent-ui/paper-detail-model.ts",
-      "pathExists": true,
-      "coverage": "internal",
-      "placements": [],
-      "dependencies": []
-    },
-    {
-      "name": "block-paper-detail-sections",
-      "type": "registry:block",
-      "title": "block-paper-detail-sections",
-      "description": "",
-      "path": "registry/blocks/agent-ui/paper-detail-sections.tsx",
-      "pathExists": true,
-      "coverage": "internal",
-      "placements": [],
-      "dependencies": [
-        "badge",
-        "block-paper-detail-model",
-        "button",
-        "checkbox",
-        "collapsible",
-        "input",
-        "textarea",
         "utils"
       ]
     },
@@ -2479,16 +2424,14 @@
       "description": "",
       "path": "registry/blocks/agent-ui/research-workbench/research-first-run-flow.tsx",
       "pathExists": true,
-      "coverage": "previewed",
-      "placements": [
-        "block-research-first-run-flow"
-      ],
+      "coverage": "internal",
+      "placements": [],
       "dependencies": [
         "badge",
         "block-auth-card",
         "block-research-account-dialog",
         "block-research-first-run-data",
-        "block-research-onboarding",
+        "block-research-topbar",
         "block-research-types",
         "button",
         "carousel",
@@ -2512,8 +2455,10 @@
       "coverage": "internal",
       "placements": [],
       "dependencies": [
+        "block-research-agent-row",
+        "block-research-topbar",
         "block-research-types",
-        "chip",
+        "block-session-list",
         "empty",
         "utils"
       ]
@@ -2546,7 +2491,6 @@
         "block-research-ledger-model",
         "block-research-types",
         "button",
-        "empty",
         "skeleton",
         "utils"
       ]
@@ -2588,6 +2532,7 @@
         "empty",
         "masonry",
         "paper-table",
+        "select",
         "skeleton",
         "utils"
       ]
@@ -2637,28 +2582,6 @@
       "dependencies": [
         "button",
         "portal-container",
-        "utils"
-      ]
-    },
-    {
-      "name": "block-research-onboarding",
-      "type": "registry:block",
-      "title": "block-research-onboarding",
-      "description": "",
-      "path": "registry/blocks/agent-ui/research-workbench/research-onboarding.tsx",
-      "pathExists": true,
-      "coverage": "previewed",
-      "placements": [
-        "block-research-onboarding"
-      ],
-      "dependencies": [
-        "block-research-types",
-        "button",
-        "connect-app-dialog",
-        "empty",
-        "skeleton",
-        "textarea",
-        "use-motion-config",
         "utils"
       ]
     },
@@ -2729,10 +2652,8 @@
       "description": "",
       "path": "registry/blocks/agent-ui/research-workbench/research-reading.tsx",
       "pathExists": true,
-      "coverage": "previewed",
-      "placements": [
-        "block-research-reading"
-      ],
+      "coverage": "internal",
+      "placements": [],
       "dependencies": [
         "block-research-types",
         "citation-mark",
@@ -2811,7 +2732,6 @@
       "dependencies": [
         "block-research-types",
         "popover",
-        "tooltip",
         "utils"
       ]
     },
@@ -2894,7 +2814,7 @@
       "placements": [],
       "dependencies": [
         "block-research-types",
-        "button",
+        "tooltip",
         "utils"
       ]
     },
@@ -2936,9 +2856,9 @@
         "block-research-detail",
         "block-research-dock",
         "block-research-dossier",
+        "block-research-first-run-flow",
         "block-research-home",
         "block-research-library",
-        "block-research-onboarding",
         "block-research-settings",
         "block-research-sidebar",
         "block-research-skill-hub",
@@ -3052,7 +2972,7 @@
       "name": "block-session-list",
       "type": "registry:block",
       "title": "会话列表",
-      "description": "按天或项目分组的会话清单，粘性组头带组内合计，行内联渲染，含加载骨架与空态。",
+      "description": "按天或项目分组的会话清单，粘性组头带组内合计，每行展示具体 Agent 品牌 LOGO，含加载骨架与空态。",
       "path": "registry/blocks/session/session-list.tsx",
       "pathExists": true,
       "coverage": "previewed",
@@ -3060,6 +2980,8 @@
         "block-session-list"
       ],
       "dependencies": [
+        "agent-brands",
+        "agent-mark",
         "empty",
         "kpi-format",
         "skeleton",
@@ -3198,30 +3120,6 @@
       ]
     },
     {
-      "name": "block-settings-modal",
-      "type": "registry:block",
-      "title": "block-settings-modal",
-      "description": "",
-      "path": "registry/blocks/agent-ui/screens/settings-modal.tsx",
-      "pathExists": true,
-      "coverage": "previewed",
-      "placements": [
-        "block-settings-modal"
-      ],
-      "dependencies": [
-        "badge",
-        "button",
-        "fx-dither",
-        "input-group",
-        "segmented-control",
-        "select",
-        "switch",
-        "use-motion-config",
-        "use-theme-config",
-        "utils"
-      ]
-    },
-    {
       "name": "block-settings-primitives",
       "type": "registry:block",
       "title": "block-settings-primitives",
@@ -3231,7 +3129,6 @@
       "coverage": "internal",
       "placements": [],
       "dependencies": [
-        "badge",
         "block-research-types",
         "button",
         "collapsible",
@@ -5686,7 +5583,7 @@
       "name": "theme-studio",
       "type": "registry:theme",
       "title": "Studio (Default Flagship)",
-      "description": "高对比极简黑白骨架配 5 阶科技靛蓝图表与 OLED 四阶深色层次，适用于 AI 智能体主力工作台与 SaaS 看板。",
+      "description": "高对比极简黑白骨架配 5 阶科技靛蓝图表与纯黑 OLED 深色层次，浅色主舞台纯白配低饱和浅灰侧栏，暗色主舞台纯黑配近黑炭灰侧栏。",
       "path": "registry/themes/theme-studio.json",
       "pathExists": true,
       "coverage": "previewed",
@@ -6009,16 +5906,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 348
-    },
-    {
-      "id": "block-settings-modal",
-      "asset": "block-settings-modal",
-      "surface": "page",
-      "slice": "compounds",
-      "kind": "booth",
-      "file": "agent-blocks.demo.tsx",
-      "line": 366
+      "line": 344
     },
     {
       "id": "block-upload-documents",
@@ -6027,7 +5915,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 382
+      "line": 362
     },
     {
       "id": "block-sign-in-showcase",
@@ -6036,7 +5924,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 398
+      "line": 378
     },
     {
       "id": "block-kpi-row",
@@ -6045,7 +5933,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 593
+      "line": 573
     },
     {
       "id": "block-funnel-chart-card",
@@ -6054,7 +5942,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 616
+      "line": 596
     },
     {
       "id": "block-investigation-panel",
@@ -6063,7 +5951,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 641
+      "line": 621
     },
     {
       "id": "block-research-question-canvas",
@@ -6072,7 +5960,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 657
+      "line": 637
     },
     {
       "id": "block-research-agent-hub",
@@ -6081,7 +5969,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 675
+      "line": 655
     },
     {
       "id": "block-auth-card",
@@ -6090,7 +5978,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 681
+      "line": 661
     },
     {
       "id": "block-tex-visual",
@@ -6099,16 +5987,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 703
-    },
-    {
-      "id": "block-paper-detail-drawer",
-      "asset": "block-paper-detail-drawer",
-      "surface": "page",
-      "slice": "compounds",
-      "kind": "booth",
-      "file": "agent-blocks.demo.tsx",
-      "line": 726
+      "line": 683
     },
     {
       "id": "block-agent-workspace",
@@ -6117,34 +5996,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 752
-    },
-    {
-      "id": "block-research-reading",
-      "asset": "block-research-reading",
-      "surface": "page",
-      "slice": "compounds",
-      "kind": "booth",
-      "file": "agent-blocks.demo.tsx",
-      "line": 783
-    },
-    {
-      "id": "block-research-onboarding",
-      "asset": "block-research-onboarding",
-      "surface": "page",
-      "slice": "compounds",
-      "kind": "booth",
-      "file": "agent-blocks.demo.tsx",
-      "line": 799
-    },
-    {
-      "id": "block-research-first-run-flow",
-      "asset": "block-research-first-run-flow",
-      "surface": "page",
-      "slice": "compounds",
-      "kind": "booth",
-      "file": "agent-blocks.demo.tsx",
-      "line": 815
+      "line": 707
     },
     {
       "id": "block-research-workbench",
@@ -6153,7 +6005,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 832
+      "line": 738
     },
     {
       "id": "block-topic-create-wizard",
@@ -6162,7 +6014,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 851
+      "line": 757
     },
     {
       "id": "block-composer-takeovers",
@@ -6171,7 +6023,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 868
+      "line": 774
     },
     {
       "id": "block-agent-chat-thread",
@@ -6180,7 +6032,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 885
+      "line": 791
     },
     {
       "id": "block-composer-panel",
@@ -6189,7 +6041,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 909
+      "line": 815
     },
     {
       "id": "block-ai-profile",
@@ -6198,7 +6050,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 939
+      "line": 845
     },
     {
       "id": "block-agent-creator",
@@ -6207,7 +6059,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 960
+      "line": 866
     },
     {
       "id": "block-agent-limits-card",
@@ -6216,7 +6068,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 979
+      "line": 885
     },
     {
       "id": "block-agent-progress",
@@ -6225,7 +6077,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 1004
+      "line": 910
     },
     {
       "id": "single-citation-mark",
@@ -7278,7 +7130,7 @@
       "slice": "s1",
       "kind": "booth",
       "file": "batch-s1.demo.tsx",
-      "line": 323
+      "line": 332
     },
     {
       "id": "block-session-row",
@@ -7287,7 +7139,7 @@
       "slice": "s1",
       "kind": "booth",
       "file": "batch-s1.demo.tsx",
-      "line": 345
+      "line": 354
     },
     {
       "id": "block-session-list-controls",
@@ -7296,7 +7148,7 @@
       "slice": "s1",
       "kind": "booth",
       "file": "batch-s1.demo.tsx",
-      "line": 361
+      "line": 370
     },
     {
       "id": "block-session-status-badge",
@@ -7305,7 +7157,7 @@
       "slice": "s1",
       "kind": "booth",
       "file": "batch-s1.demo.tsx",
-      "line": 381
+      "line": 390
     },
     {
       "id": "block-today-summary-card",
@@ -7314,7 +7166,7 @@
       "slice": "s1",
       "kind": "booth",
       "file": "batch-s1.demo.tsx",
-      "line": 398
+      "line": 407
     },
     {
       "id": "block-session-detail-header",

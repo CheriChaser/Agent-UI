@@ -34,7 +34,7 @@ import { ResearchHome } from "./research-home"
 import { buildCompareAiPrompt } from "./figure-library-helpers"
 import { libraryViews, type LibraryView } from "./library-contract"
 import { ResearchLibrary } from "./research-library"
-import { ResearchSetup, ResearchOnboarding } from "./research-onboarding"
+import { ResearchFirstRunModal } from "./research-first-run-flow"
 import { ResearchSettings } from "./research-settings"
 import { ResearchTopbar } from "./research-topbar"
 import { ResearchSidebar } from "./research-sidebar"
@@ -224,6 +224,10 @@ export function ResearchWorkbench({
   skillItems = [],
   checks = [],
   firstRun,
+  firstRunOpen: firstRunOpenProp,
+  onFirstRunOpenChange,
+  firstRunMediaBaseUrl,
+  onFirstRunCreateTopic,
   dossierHeadline = "",
   dossierInterests = [],
   workspaceEntries = [],
@@ -264,6 +268,10 @@ export function ResearchWorkbench({
   colorMode: colorModeProp,
   density: densityProp,
   sidebarMode = "standalone",
+  showWindowControls,
+  onMinimizeWindow,
+  onMaximizeWindow,
+  onCloseWindow,
   topicSessionLibrary,
   onOpenTopics,
   workspaceHint,
@@ -372,6 +380,12 @@ export function ResearchWorkbench({
   const [focusObject, setFocusObject] = React.useState<{ topicId: string; objectId: string }>()
   const [objectAction, setObjectAction] = React.useState<{ key: string; status: "pending" | "done" | "error" }>()
   const [settingsOpen, setSettingsOpen] = React.useState(false)
+  const [firstRunOpen, setFirstRunOpenState] = useHeld(firstRunOpenProp, false)
+  const [firstRunDismissed, setFirstRunDismissed] = React.useState(false)
+  function setFirstRunOpen(next: boolean) {
+    setFirstRunOpenState(next)
+    onFirstRunOpenChange?.(next)
+  }
   /** 抽屉收不掉的降级状态；`undefined` 表示无需提示。 */
   const [drawerNotice, setDrawerNotice] = React.useState<string | undefined>(undefined)
   const [settingsTab, setSettingsTab] = React.useState<ResearchSettingsTab>("profile")
@@ -425,7 +439,8 @@ export function ResearchWorkbench({
   const agent = agents.find((item) => item.id === agentId) ?? agents[0]
   const activeTopic = topics.find((topic) => topic.id === topicId)
   const isMainScreen = MAIN_SCREENS.includes(screen)
-  const showSetup = firstRun !== undefined && topics.length === 0 && isMainScreen
+  const showSetup = firstRun !== undefined && !firstRunDismissed && topics.length === 0 && isMainScreen
+  const showFirstRunModal = firstRun !== undefined && (showSetup || firstRunOpen)
   const detailAvailable = DETAIL_SCREENS.includes(screen)
   const detailVisible = detailOpen && detailAvailable
   const covered = detailVisible && (narrow || detailMode === "full")
@@ -894,6 +909,7 @@ export function ResearchWorkbench({
         setScreen("stream")
       }}
       onOpenSettings={openSettingsModal}
+      {...(firstRun !== undefined ? { onOpenFirstRun: () => setFirstRunOpen(true) } : {})}
       onColorModeChange={handleColorModeChange}
       {...(account !== undefined ? { account } : {})}
       {...(accountActions !== undefined ? { accountActions } : {})}
@@ -945,8 +961,7 @@ export function ResearchWorkbench({
     ) : null
 
   const stageBody = (() => {
-    if (showSetup) return <ResearchSetup setup={firstRun} reducedMotion={reducedMotion} />
-    if (topics.length === 0 && onCreateTopic && isMainScreen) {
+    if (topics.length === 0 && !showFirstRunModal && onCreateTopic && isMainScreen) {
       return (
         <section data-slot="research-first-topic" className="grid h-full place-items-center px-4 py-8">
           <div className="grid w-full max-w-sm justify-items-start gap-3 rounded-xl border bg-card p-6">
@@ -1233,9 +1248,32 @@ export function ResearchWorkbench({
         )
       case "onboarding":
         return (
-          <ResearchOnboarding
+          <ResearchSettings
+            embedded
+            initialTab="storage"
+            {...(modelSettings !== undefined ? { modelSettings } : {})}
+            settingsSections={settingsSections}
+            skin={skin}
+            colorMode={colorMode}
+            density={density}
+            {...(preferences !== undefined ? { preferences } : {})}
+            {...(onPreferencesChange ? { onPreferencesChange } : {})}
+            {...(storageRoot !== undefined ? { storageRoot } : {})}
             checks={checks}
-            onClose={() => setScreen(topicId !== undefined ? "stream" : "home")}
+            resolvedColorMode={resolvedColorMode}
+            {...(diagnostics !== undefined ? { diagnostics } : {})}
+            {...(onRecheckDiagnostics ? { onRecheckDiagnostics } : {})}
+            onDiagnosticAction={handleDiagnosticAction}
+            userName={userName}
+            userRole={userRole}
+            topics={topics}
+            agents={agents}
+            onOpenCapabilities={() => setScreen("capabilities")}
+            onSkinChange={handleSkinChange}
+            onColorModeChange={(next) => {
+              void handleColorModeChange(next).catch(() => undefined)
+            }}
+            onDensityChange={handleDensityChange}
           />
         )
       default: {
@@ -1410,37 +1448,30 @@ export function ResearchWorkbench({
     </button>
   ) : null
 
-  const stageInsetClass = inWindowsCaption ? "mt-0" : "mt-2"
-
   const topicLibraryOpen = topicSessionLibrary?.active === true && topicSessionLibrary.content != null
   const topicLibraryLabel = topicSessionLibrary?.label?.trim() || "会话库"
-  const topbarNode = topicLibraryOpen ? (
+  const topbarNode = (
     <ResearchTopbar
       demo={demo}
+      showBrand={!split}
       sidebarCollapsed={sidebarCollapsed}
-      showSidebarToggle={sidebarCollapsed && !inWindowsCaption}
-      pageTitle={topicLibraryLabel}
-      detailOpen={false}
-      showDetailToggle={false}
-      onDetailOpenChange={handleDetailToggle}
-      onToggleSidebar={toggleSidebar}
-      onExit={() => onExit?.()}
-      {...(narrow && !split ? { onOpenNavigation: () => setNavOpen(true) } : {})}
-    />
-  ) : shellVariant === "unified-host" ? (
-    <ResearchTopbar
-      demo={demo}
-      sidebarCollapsed={sidebarCollapsed}
-      showSidebarToggle={sidebarCollapsed && !narrow && !inWindowsCaption}
-      detailOpen={detailVisible}
-      showDetailToggle={detailAvailable}
+      showSidebarToggle={!inWindowsCaption}
+      showWindowControls={showWindowControls ?? (!split && !inWindowsCaption)}
+      {...(onMinimizeWindow ? { onMinimizeWindow } : {})}
+      {...(onMaximizeWindow ? { onMaximizeWindow } : {})}
+      {...(onCloseWindow ? { onCloseWindow } : {})}
+      {...(onOpenTopics ? { onOpenTopics: () => openTopicAction(onOpenTopics) } : {})}
+      {...(workspaceHint ? { workspaceHint } : {})}
+      detailOpen={topicLibraryOpen ? false : detailVisible}
+      showDetailToggle={!topicLibraryOpen && detailAvailable}
       screen={screen}
-      {...(activeTopic !== undefined ? { topicTitle: activeTopic.title } : {})}
-      {...(secondaryTitle !== undefined ? { pageTitle: secondaryTitle } : {})}
-      {...(secondaryCount !== undefined ? { pageCount: secondaryCount } : {})}
-      {...(lineage !== undefined ? { lineage } : {})}
-      {...(onReturnToParent ? { onReturnToParent } : {})}
-      {...(headerPillConfig !== undefined
+      {...(topicLibraryOpen ? { pageTitle: topicLibraryLabel } : {})}
+      {...(!topicLibraryOpen && activeTopic !== undefined ? { topicTitle: activeTopic.title } : {})}
+      {...(!topicLibraryOpen && secondaryTitle !== undefined ? { pageTitle: secondaryTitle } : {})}
+      {...(!topicLibraryOpen && secondaryCount !== undefined ? { pageCount: secondaryCount } : {})}
+      {...(!topicLibraryOpen && lineage !== undefined ? { lineage } : {})}
+      {...(!topicLibraryOpen && onReturnToParent ? { onReturnToParent } : {})}
+      {...(!topicLibraryOpen && headerPillConfig !== undefined
         ? {
             viewOptions: headerPillConfig.options,
             activeViewId: headerPillConfig.activeId,
@@ -1448,19 +1479,17 @@ export function ResearchWorkbench({
             viewPillLabel: headerPillConfig.label,
           }
         : {})}
-      {...(headerActions !== undefined ? { headerActions } : {})}
+      {...(!topicLibraryOpen && headerActions !== undefined ? { headerActions } : {})}
       onToggleSidebar={toggleSidebar}
       onDetailOpenChange={handleDetailToggle}
       onExit={() => onExit?.()}
-      {...(narrow ? { onOpenNavigation: () => setNavOpen(true) } : {})}
+      {...(narrow && !split ? { onOpenNavigation: () => setNavOpen(true) } : {})}
     />
-  ) : null
+  )
 
   const stageFrame = cn(
-    "relative flex min-h-0 flex-1 flex-row overflow-hidden border-sidebar-border/80 bg-background",
-    shellVariant === "unified-host"
-      ? cn("rounded-2xl border shadow-xs", !narrow && !sidebarCollapsed ? "mr-2 mb-2 ml-0" : "mx-2 mb-2")
-      : cn("rounded-tl-2xl border-t border-l", stageInsetClass)
+    "relative flex min-h-0 flex-1 flex-row overflow-hidden rounded-lg border border-sidebar-border bg-background shadow-xs",
+    !narrow && !sidebarCollapsed ? "mr-2 mb-2 ml-0" : "mx-2 mb-2"
   )
   // Keep the live conversation subtree stable across topic-library visits. Neither
   // retained inputs nor the full-width detail/dock are reachable while hidden.
@@ -1477,7 +1506,7 @@ export function ResearchWorkbench({
         className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       >
         <ResearchAgentRow
-          presetsOnly={shellVariant === "unified-host"}
+          presetsOnly
           agents={agents}
           activeAgentId={agent?.id ?? defaultAgentId}
           runningAgentIds={runningAgentIds}
@@ -1649,6 +1678,43 @@ export function ResearchWorkbench({
       />
     ) : null
 
+  const firstRunOverlay =
+    showFirstRunModal && firstRun !== undefined ? (
+      <div
+        data-slot="research-first-run-overlay"
+        className="pointer-events-auto absolute inset-0 z-50 flex h-full w-full min-w-0 overflow-hidden bg-background"
+      >
+        <ResearchFirstRunModal
+          setup={{
+            ...firstRun,
+            onFinish: async () => {
+              await firstRun.onFinish()
+              setFirstRunDismissed(true)
+              setFirstRunOpen(false)
+            },
+          }}
+          {...(account !== undefined && account !== null ? { account } : {})}
+          {...(accountActions !== undefined ? { accountActions } : {})}
+          {...(firstRunMediaBaseUrl !== undefined ? { mediaBaseUrl: firstRunMediaBaseUrl } : {})}
+          {...(onFirstRunCreateTopic !== undefined ? { onCreateTopic: onFirstRunCreateTopic } : {})}
+          onOpenSettingsProgress={() => {
+            setFirstRunOpen(false)
+            openSettingsModal("storage")
+          }}
+          onDefer={() => {
+            firstRun.onDefer?.()
+            setFirstRunDismissed(true)
+            setFirstRunOpen(false)
+          }}
+          onExitToHost={() => {
+            setFirstRunDismissed(true)
+            setFirstRunOpen(false)
+            if (topics.length === 0) onExit?.()
+          }}
+        />
+      </div>
+    ) : null
+
   const hasFullOverlay = overlayHost !== undefined && overlayHost !== null
 
   // 真宿主分栏模式：有 overlayHost（shell.overlay）时模态窗与窗口栏左折叠键跨整窗挂载；containerType 放在内层避免捕获 fixed 定位。
@@ -1675,6 +1741,7 @@ export function ResearchWorkbench({
       </div>
       {!hasFullOverlay ? settingsModal : null}
       {!hasFullOverlay ? accountDialogModal : null}
+      {!hasFullOverlay ? firstRunOverlay : null}
       {!hasFullOverlay ? (
         <div ref={setPortalEl} data-werden-portal className="pointer-events-none absolute inset-0 z-40" />
       ) : null}
@@ -1727,6 +1794,7 @@ export function ResearchWorkbench({
       {windowsTitlebarToggle}
       {settingsModal}
       {accountDialogModal}
+      {firstRunOverlay}
       <div ref={setPortalEl} data-werden-portal className="pointer-events-none absolute inset-0 z-40" />
     </div>
   ) : null
@@ -1743,7 +1811,7 @@ export function ResearchWorkbench({
     )
   }
 
-  // 独立预览：左栏与浅灰主舞台抽屉同置于 bg-sidebar 外框内，模态窗天然覆盖整窗（含左栏）。
+  // 独立预览：贯通全宽顶栏（LOGO、对话/画布药丸、左右栏折叠与窗口控制）+ 左栏（折叠后完全隐去）+ 小圆角纯白/纯黑主舞台。
   return (
     <div
       data-slot="research-workbench"
@@ -1753,19 +1821,21 @@ export function ResearchWorkbench({
       data-reading-scale={readingScale}
       data-reduced-motion={reducedMotion ? "" : undefined}
       style={{ colorScheme: resolvedColorMode }}
-      className={frame(cn("relative flex h-[820px] w-full flex-row overflow-hidden rounded-2xl border", className))}
+      className={frame(cn("relative flex h-[820px] w-full flex-col overflow-hidden rounded-xl border border-sidebar-border", className))}
     >
       <PortalContainerProvider container={portalEl}>
-        {narrow || sidebarCollapsed ? null : <div className="w-60 shrink-0">{sidebar}</div>}
-        <div
-          ref={setStageEl}
-          data-slot="research-stage"
-          className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col"
-          style={{ containerType: "size", containerName: "stage" }}
-        >
-          {topbarNode}
-          {stageSurface}
-          {topicLibraryStage}
+        {topbarNode}
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-row overflow-hidden">
+          {narrow || sidebarCollapsed ? null : <div className="w-60 shrink-0">{sidebar}</div>}
+          <div
+            ref={setStageEl}
+            data-slot="research-stage"
+            className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col"
+            style={{ containerType: "size", containerName: "stage" }}
+          >
+            {stageSurface}
+            {topicLibraryStage}
+          </div>
         </div>
         {navOpen && narrow ? (
           <div className="absolute inset-0 z-30 flex bg-foreground/30 backdrop-blur-xs">
@@ -1775,6 +1845,7 @@ export function ResearchWorkbench({
         ) : null}
         {settingsModal}
         {accountDialogModal}
+        {firstRunOverlay}
         <div ref={setPortalEl} data-werden-portal className="pointer-events-none absolute inset-0 z-40" />
       </PortalContainerProvider>
     </div>

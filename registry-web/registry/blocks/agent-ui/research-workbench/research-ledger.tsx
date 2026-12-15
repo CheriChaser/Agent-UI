@@ -3,7 +3,6 @@ import { ArrowDownIcon, ArrowUpIcon, ArrowUpRightIcon, BotIcon, ChevronDownIcon,
 
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/registry/ui/empty"
 import { Skeleton } from "@/registry/ui/skeleton"
 import type { ResearchContributionLedger as Ledger, ResearchContributionRow as Row } from "./research-types"
 import {
@@ -12,7 +11,7 @@ import {
   type Colors, type Dimension, type Metric, type Period, type Range, type Series,
 } from "./research-ledger-model"
 
-const card = "min-w-0 rounded-2xl border bg-card px-4.5 py-4 text-card-foreground tabular-nums"
+const card = "min-w-0 rounded-xl border border-border/75 bg-card px-4.5 py-4 text-card-foreground tabular-nums"
 const tip = "pointer-events-none absolute z-10 max-w-full rounded-xl border bg-popover px-3 py-2.5 text-xs text-popover-foreground shadow-lg"
 const tableClass = "w-full border-collapse whitespace-nowrap text-sm [&_td]:px-2.5 [&_td]:py-2 [&_th]:px-2.5 [&_th]:py-2 [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground [&_tr]:border-b [&_tr]:border-border/60 [&_tr:last-child]:border-0"
 const statusText = {
@@ -577,19 +576,31 @@ export function ResearchLedger({ ledger, closeSettings, showDiagnostics }: {
             正在读取运行账本…<Skeleton className="h-20" /><Skeleton className="h-64" />
           </div>
         ) : !active || !trend ? (
-          <Empty>
-            <EmptyHeader>
-              <BotIcon aria-hidden className="size-6 text-muted-foreground" />
-              <EmptyTitle>{unavailable ? "当前无法读取运行账本" : hasData ? "本期内没有运行记录" : "尚无智能体运行记录"}</EmptyTitle>
-              <EmptyDescription>
-                {unavailable ? "请检查数据仓与环境状态后重试。" : hasData ? "可切换时间范围查看更早的运行。" : "发起会话后，这里会展示智能体用量、派活与证据贡献。"}
-              </EmptyDescription>
-            </EmptyHeader>
-            <div className="flex flex-wrap justify-center gap-2">
-              {start && <Button type="button" size="sm" onClick={() => { start(); closeSettings() }}>开始科研对话</Button>}
-              <Button type="button" size="sm" variant="outline" onClick={diagnostics}>先看环境是否就绪</Button>
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-dashed border-border/75 bg-muted/20 px-4 py-5">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border/70 bg-card text-muted-foreground">
+                <BotIcon aria-hidden strokeWidth={1.5} className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-foreground">
+                  {unavailable ? "当前无法读取运行账本" : hasData ? "本期内没有运行记录" : "尚无智能体运行记录"}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {unavailable ? "请检查数据仓与环境状态后重试。" : hasData ? "可切换时间范围查看更早的运行。" : "发起会话后，这里会展示智能体用量、派活与证据贡献。"}
+                </p>
+              </div>
             </div>
-          </Empty>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {start ? (
+                <Button type="button" size="sm" onClick={() => { start(); closeSettings() }}>
+                  开始科研对话
+                </Button>
+              ) : null}
+              <Button type="button" size="sm" variant="outline" onClick={diagnostics}>
+                先看环境是否就绪
+              </Button>
+            </div>
+          </div>
         ) : (
           <div className="mt-3.5 grid gap-x-5 gap-y-2 @[921px]/settings-body:grid-cols-[minmax(0,1fr)_300px]">
             <div className="flex min-w-0 flex-col">

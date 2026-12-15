@@ -1,17 +1,19 @@
 "use client"
 
 import * as React from "react"
-import { CompassIcon, FolderOpenIcon, SparklesIcon } from "lucide-react"
+import { CompassIcon } from "lucide-react"
 
+import { SessionList, type SessionListItem } from "@/registry/blocks/session/session-list"
 import { cn } from "@/registry/lib/utils"
-import { Chip } from "@/registry/ui/chip"
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@/registry/ui/empty"
+
+import { ResearchAgentGlyph } from "./research-agent-row"
+import { WerdenLogo } from "./research-topbar"
 
 import type {
   ResearchAgent,
@@ -41,11 +43,18 @@ const TONE_FILL: Record<ResearchAgentTone, string> = {
 interface HomeSession {
   id: string
   topicId: string
+  topicTitle: string
   title: string
   updatedLabel: string
   running: boolean
   agentId?: string
+  agentBrand?: string
   updatedAt?: number
+  model?: string
+  tokens?: number | null
+  cost?: number | null
+  currency?: string
+  contextPercent?: number | null
 }
 
 function pad2(value: number): string {
@@ -53,7 +62,11 @@ function pad2(value: number): string {
 }
 
 function sameLocalDay(left: Date, right: Date): boolean {
-  return left.getFullYear() === right.getFullYear() && left.getMonth() === right.getMonth() && left.getDate() === right.getDate()
+  return (
+    left.getFullYear() === right.getFullYear() &&
+    left.getMonth() === right.getMonth() &&
+    left.getDate() === right.getDate()
+  )
 }
 
 /** 首页会话卡的相对时间。没有可用时间戳时返回空串，调用方不画占位符。 */
@@ -77,10 +90,56 @@ function activityStamp(value: number | undefined): number | undefined {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined
 }
 
-function visibleSessionTime(session: HomeSession, now: number | null): string {
+function visibleSessionTime(session: HomeSession, now: number | null, dayKey: string): string {
   const stamp = activityStamp(session.updatedAt)
-  if (stamp !== undefined && now !== null) return formatSessionTime(stamp, now)
-  return session.updatedLabel.trim()
+  const raw =
+    stamp !== undefined && now !== null
+      ? formatSessionTime(stamp, now)
+      : session.updatedLabel.trim()
+  if (!raw) return ""
+  // 组头已声明「今天 / 昨天」时去掉重复前缀，行右仅保留时刻。
+  if (dayKey === "today" || raw.startsWith("今天 ")) {
+    const stripped = raw.replace(/^今天\s*/, "")
+    return stripped || raw
+  }
+  if (dayKey === "yesterday" || raw.startsWith("昨天")) {
+    const stripped = raw.replace(/^昨天\s*/, "")
+    return stripped || raw
+  }
+  return raw
+}
+
+function sessionDayGroup(
+  session: HomeSession,
+  now: number | null
+): { dayKey: string; dayLabel: string } {
+  const stamp = activityStamp(session.updatedAt)
+  if (stamp !== undefined && now !== null) {
+    const then = new Date(stamp)
+    const today = new Date(now)
+    const dayKey = `${then.getFullYear()}-${pad2(then.getMonth() + 1)}-${pad2(then.getDate())}`
+    const monthDay = `${then.getMonth() + 1} 月 ${then.getDate()} 日`
+    if (sameLocalDay(then, today)) return { dayKey, dayLabel: `今天 · ${monthDay}` }
+    const yesterday = new Date(today)
+    yesterday.setDate(today.getDate() - 1)
+    if (sameLocalDay(then, yesterday)) return { dayKey, dayLabel: `昨天 · ${monthDay}` }
+    if (then.getFullYear() === today.getFullYear()) return { dayKey, dayLabel: monthDay }
+    return { dayKey, dayLabel: `${then.getFullYear()} 年 ${monthDay}` }
+  }
+  const label = session.updatedLabel.trim()
+  if (!label) return { dayKey: "recent", dayLabel: "最近" }
+  if (
+    label.startsWith("今天") ||
+    label === "刚刚" ||
+    label.includes("分钟前") ||
+    label.includes("小时前")
+  ) {
+    return { dayKey: "today", dayLabel: "今天" }
+  }
+  if (label.startsWith("昨天")) {
+    return { dayKey: "yesterday", dayLabel: "昨天" }
+  }
+  return { dayKey: label, dayLabel: label }
 }
 
 function toneFor(agents: ResearchAgent[], agentId: string | undefined): ResearchAgentTone {
@@ -98,83 +157,47 @@ function sessionsFor(topics: ResearchTopic[]): HomeSession[] {
       const row: HomeSession = {
         id: session.id,
         topicId: topic.id,
+        topicTitle: topic.title,
         title: session.title,
         updatedLabel: session.updatedLabel,
         running: session.running === true,
       }
       if (session.agentId) row.agentId = session.agentId
+      if (session.agentBrand) row.agentBrand = session.agentBrand
       const stamp = activityStamp(session.updatedAt)
       if (stamp !== undefined) row.updatedAt = stamp
+      if (session.model) row.model = session.model
+      if (session.tokens !== undefined) row.tokens = session.tokens
+      if (session.cost !== undefined) row.cost = session.cost
+      if (session.currency) row.currency = session.currency
+      if (session.contextPercent !== undefined) row.contextPercent = session.contextPercent
       return row
     })
   )
-  const byRecency = (left: HomeSession, right: HomeSession) => (right.updatedAt ?? 0) - (left.updatedAt ?? 0)
-  return [...rows.filter((row) => row.running).sort(byRecency), ...rows.filter((row) => !row.running).sort(byRecency)]
+  const byRecency = (left: HomeSession, right: HomeSession) =>
+    (right.updatedAt ?? 0) - (left.updatedAt ?? 0)
+  return [
+    ...rows.filter((row) => row.running).sort(byRecency),
+    ...rows.filter((row) => !row.running).sort(byRecency),
+  ]
 }
 
 /** 分身标识：八瓣星芒，色阶与顶栏 Preset 一致。 */
-function SessionMark({ tone }: { tone: ResearchAgentTone }) {
+function SessionMark({ tone, className }: { tone: ResearchAgentTone; className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className="size-4 shrink-0" aria-hidden>
+    <svg viewBox="0 0 32 32" className={cn("size-4 shrink-0", className)} aria-hidden>
       {Array.from({ length: 8 }, (_, index) => (
         <ellipse
           key={index}
           cx="16"
           cy="7.5"
-          rx="2.1"
-          ry="5.2"
+          rx="1.75"
+          ry="4.9"
           className={TONE_FILL[tone]}
           transform={`rotate(${index * 45} 16 16)`}
         />
       ))}
     </svg>
-  )
-}
-
-function SessionCard({
-  session,
-  tone,
-  now,
-  onOpen,
-}: {
-  session: HomeSession
-  tone: ResearchAgentTone
-  now: number | null
-  onOpen: (session: HomeSession) => void
-}) {
-  const time = visibleSessionTime(session, now)
-  return (
-    <button
-      type="button"
-      data-slot="research-home-session"
-      data-session-id={session.id}
-      data-running={session.running ? "true" : "false"}
-      onClick={() => onOpen(session)}
-      className="flex h-full w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl border bg-card px-3 py-2.5 text-left text-card-foreground shadow-xs outline-none transition-colors hover:border-ring/50 hover:bg-accent/30 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
-    >
-      <SessionMark tone={tone} />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-sm font-medium">{session.title}</span>
-        <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-          {time ? (
-            <>
-              <span className="truncate tabular-nums">{time}</span>
-              <span aria-hidden>·</span>
-            </>
-          ) : null}
-          <span className={cn("inline-flex shrink-0 items-center gap-1", session.running && "text-info")}>
-            <span
-              aria-hidden
-              className={cn(
-                "size-1.5 rounded-full",
-                session.running ? "bg-info motion-safe:animate-pulse motion-reduce:animate-none" : "bg-muted-foreground/40"
-              )}
-            />
-            {session.running ? "运行中" : "空闲"}
-          </span>
-        </span>
-      </span>
-    </button>
   )
 }
 
@@ -286,12 +309,56 @@ function ResearchHome({
 }: ResearchHomeProps) {
   const [hour, setHour] = React.useState<number | null>(null)
   const [now, setNow] = React.useState<number | null>(null)
-  const sessions = sessionsFor(topics)
+  const sessions = React.useMemo(() => sessionsFor(topics), [topics])
 
-  function openSession(session: HomeSession) {
-    onTopicChange(session.topicId)
-    onOpenSession?.(session.id)
-  }
+  const sessionItems = React.useMemo<SessionListItem[]>(
+    () =>
+      sessions.map((session) => {
+        const matchedAgent = agents.find((candidate) => candidate.id === session.agentId)
+        const tone = toneFor(agents, session.agentId)
+        const day = sessionDayGroup(session, now)
+        const time = visibleSessionTime(session, now, day.dayKey)
+        const item: SessionListItem = {
+          id: session.id,
+          title: session.title,
+          status: session.running ? "running" : "idle",
+          project: session.topicTitle,
+          dayKey: day.dayKey,
+          dayLabel: day.dayLabel,
+        }
+        if (session.agentBrand) {
+          item.agent = session.agentBrand
+          if (matchedAgent?.name) item.agentLabel = matchedAgent.name
+        } else {
+          item.agentLogo = (
+            <ResearchAgentGlyph
+              agent={matchedAgent}
+              tone={tone}
+              selected={session.running}
+            />
+          )
+          item.agentLabel = matchedAgent?.name ?? agentName
+        }
+        if (time) item.updatedAt = time
+        if (session.model) item.model = session.model
+        if (session.tokens !== undefined) item.tokens = session.tokens
+        if (session.cost !== undefined) item.cost = session.cost
+        if (session.currency) item.currency = session.currency
+        if (session.contextPercent !== undefined) item.contextPercent = session.contextPercent
+        return item
+      }),
+    [sessions, agents, agentName, now]
+  )
+
+  const handleSelectSession = React.useCallback(
+    (sessionId: string) => {
+      const target = sessions.find((candidate) => candidate.id === sessionId)
+      if (!target) return
+      onTopicChange(target.topicId)
+      onOpenSession?.(target.id)
+    },
+    [sessions, onTopicChange, onOpenSession]
+  )
 
   React.useEffect(() => {
     setHour(new Date().getHours())
@@ -309,23 +376,22 @@ function ResearchHome({
         className
       )}
     >
-      <div className="mx-auto flex min-h-[32rem] w-full max-w-3xl shrink-0 flex-col items-center justify-center gap-6 px-4 pt-12 pb-20">
+      <div className="mx-auto flex w-full max-w-3xl shrink-0 flex-col items-center gap-5 px-4 pt-8 pb-8">
         <div className="flex w-full min-w-0 flex-col items-center gap-2 text-center">
-          <SparklesIcon aria-hidden className="size-5 text-primary" />
+          <WerdenLogo className="size-6" />
           <h1 className="max-w-full truncate text-2xl font-semibold tracking-tight @xl/home:text-3xl">
             {userName ? `${greetingFor(hour)}，${userName}` : greetingFor(hour)}
           </h1>
-          <p className="flex max-w-full flex-wrap items-center justify-center gap-1.5 text-sm text-muted-foreground">
-            <span>我是</span>
-            <Chip
-              color="blue"
-              variant="caption"
+          <p className="flex max-w-full flex-wrap items-center justify-center gap-y-1 text-sm text-muted-foreground">
+            <span className="mr-1.5">我是</span>
+            <span
               data-slot="research-home-agent-tag"
-              className="max-w-full truncate"
+              className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border/70 bg-muted/50 px-2.5 py-0.5 text-xs font-medium text-foreground"
             >
-              {agentName}
-            </Chip>
-            <span>今天想从哪里开始？</span>
+              <SessionMark tone={1} className="size-3" />
+              <span className="truncate">{agentName}</span>
+            </span>
+            <span>，今天想从哪里开始？</span>
           </p>
         </div>
 
@@ -345,7 +411,7 @@ function ResearchHome({
                   title={action.prompt}
                   data-slot="research-home-quick-action"
                   onClick={() => onQuickPrompt(action.prompt)}
-                  className="inline-flex max-w-full cursor-pointer items-center rounded-full border bg-background px-3 py-1.5 text-sm text-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                  className="inline-flex max-w-full cursor-pointer items-center rounded-full border border-border/60 bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground outline-none transition-colors hover:border-border/80 hover:bg-muted/80 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
                 >
                   <span className="min-w-0 truncate">{action.label}</span>
                 </button>
@@ -356,53 +422,38 @@ function ResearchHome({
 
         <div
           data-slot="research-home-recent"
-          className="flex w-full min-w-0 flex-col gap-3 pt-4"
+          className="flex w-full min-w-0 flex-col gap-3 pt-2"
         >
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-sm font-medium text-muted-foreground">
-              会话历史
-            </h2>
-            {sessions.length > 0 ? (
-              <span className="text-xs text-muted-foreground tabular-nums">{sessions.length}</span>
-            ) : null}
-          </div>
-          {sessions.length === 0 ? (
-            <Empty className="border p-4 md:p-6">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <FolderOpenIcon />
-                </EmptyMedia>
-                <EmptyTitle className="text-base">还没有会话</EmptyTitle>
-                <EmptyDescription>
-                  在上面说一句话，就会留下第一条。课题仍在输入舱里切换。
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            <ul aria-label="会话历史" className="grid grid-cols-1 gap-2 @xl/home:grid-cols-2">
-              {sessions.map((session) => (
-                <li key={session.id} className="list-none">
-                  <SessionCard session={session} tone={toneFor(agents, session.agentId)} now={now} onOpen={openSession} />
-                </li>
-              ))}
-            </ul>
-          )}
+          <SessionList
+            items={sessionItems}
+            label="会话历史"
+            actions={
+              sessions.length > 0 ? (
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  共 {sessions.length} 个会话
+                </span>
+              ) : undefined
+            }
+            onSelect={handleSelectSession}
+            emptyTitle="还没有会话"
+            emptyDescription="在上面说一句话，就会留下第一条。课题仍在输入舱里切换。"
+          />
         </div>
       </div>
 
       <div
         data-slot="research-home-corridor"
-        className="relative -mt-16 min-h-[24rem] w-full shrink-0"
+        className="relative -mt-4 min-h-[24rem] w-full shrink-0"
       >
         <div
           aria-hidden
           data-slot="research-home-glass"
-          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-28 bg-linear-to-b from-background via-background/60 to-transparent backdrop-blur-sm [mask-image:linear-gradient(to_bottom,black,transparent)]"
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16 bg-linear-to-b from-background via-background/60 to-transparent backdrop-blur-sm [mask-image:linear-gradient(to_bottom,black,transparent)]"
         />
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pt-28 pb-12">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pt-12 pb-12">
           <div className="flex flex-col gap-1">
             <h2 className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-              <CompassIcon aria-hidden className="size-3.5" />
+              <CompassIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
               探索灵感
             </h2>
             <p className="text-xs text-muted-foreground">

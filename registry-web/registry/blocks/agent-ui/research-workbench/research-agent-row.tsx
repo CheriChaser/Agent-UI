@@ -2,17 +2,24 @@
 
 import {
   BlocksIcon,
+  BookOpenIcon,
   BotIcon,
   ChevronRightIcon,
   CornerUpLeftIcon,
+  FlaskConicalIcon,
   LibraryIcon,
+  LightbulbIcon,
   MenuIcon,
   MessageSquareIcon,
   NetworkIcon,
+  NotebookPenIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
   PanelRightOpenIcon,
+  PenLineIcon,
   PlusIcon,
+  PresentationIcon,
+  ScaleIcon,
   SparklesIcon,
 } from "lucide-react"
 
@@ -46,24 +53,69 @@ function toneFor(agent: ResearchAgent, index: number): ResearchAgentTone {
 }
 
 function ScreenGlyph({ screen }: { screen: ResearchScreen }) {
-  const cls = "size-4 shrink-0 text-muted-foreground"
+  const cls = "size-3.5 shrink-0 text-muted-foreground"
   switch (screen) {
     case "canvas":
-      return <NetworkIcon aria-hidden className={cls} />
+      return <NetworkIcon aria-hidden strokeWidth={1.5} className={cls} />
     case "capabilities":
-      return <BotIcon aria-hidden className={cls} />
+      return <BotIcon aria-hidden strokeWidth={1.5} className={cls} />
     case "library":
-      return <LibraryIcon aria-hidden className={cls} />
+      return <LibraryIcon aria-hidden strokeWidth={1.5} className={cls} />
     case "skills":
-      return <BlocksIcon aria-hidden className={cls} />
+      return <BlocksIcon aria-hidden strokeWidth={1.5} className={cls} />
     case "onboarding":
-      return <SparklesIcon aria-hidden className={cls} />
+      return <SparklesIcon aria-hidden strokeWidth={1.5} className={cls} />
     default:
-      return <MessageSquareIcon aria-hidden className={cls} />
+      return <MessageSquareIcon aria-hidden strokeWidth={1.5} className={cls} />
   }
 }
 
-/** 复用 Agent 工作台模板的八瓣星芒标识，按智能体色阶区分板块 Preset。 */
+/** 为不同垂直科研分身提供语义线性图标；仅总控 Auto 保留品牌八瓣星芒。 */
+function ResearchAgentGlyph({
+  agent,
+  tone,
+  selected = false,
+  className,
+}: {
+  agent?: Pick<ResearchAgent, "id" | "name" | "role" | "kind"> | undefined
+  tone: ResearchAgentTone
+  selected?: boolean
+  className?: string
+}) {
+  if (!agent || agent.kind === "auto") {
+    return <AgentMark tone={tone} className={cn("size-3.5", className)} />
+  }
+  const key = `${agent.id} ${agent.name} ${agent.role}`.toLowerCase()
+  const iconClass = cn(
+    "size-3.5 shrink-0 transition-colors",
+    selected ? "text-info" : "text-muted-foreground",
+    className
+  )
+  if (key.includes("literature") || key.includes("文献") || key.includes("survey")) {
+    return <BookOpenIcon aria-hidden strokeWidth={1.5} className={iconClass} />
+  }
+  if (key.includes("ideation") || key.includes("选题") || key.includes("构想")) {
+    return <LightbulbIcon aria-hidden strokeWidth={1.5} className={iconClass} />
+  }
+  if (key.includes("experiment") || key.includes("实验")) {
+    return <FlaskConicalIcon aria-hidden strokeWidth={1.5} className={iconClass} />
+  }
+  if (key.includes("writing") || key.includes("写作") || key.includes("论文")) {
+    return <PenLineIcon aria-hidden strokeWidth={1.5} className={iconClass} />
+  }
+  if (key.includes("patent") || key.includes("专利")) {
+    return <ScaleIcon aria-hidden strokeWidth={1.5} className={iconClass} />
+  }
+  if (key.includes("ppt") || key.includes("presentation") || key.includes("汇报")) {
+    return <PresentationIcon aria-hidden strokeWidth={1.5} className={iconClass} />
+  }
+  if (key.includes("note") || key.includes("笔记") || agent.kind === "custom") {
+    return <NotebookPenIcon aria-hidden strokeWidth={1.5} className={iconClass} />
+  }
+  return <SparklesIcon aria-hidden strokeWidth={1.5} className={iconClass} />
+}
+
+/** 复用 Agent 工作台模板的八瓣星芒标识，仅用于总控 Auto 形成核心锚点。 */
 function AgentMark({
   tone,
   running = false,
@@ -78,7 +130,7 @@ function AgentMark({
       viewBox="0 0 32 32"
       {...(running ? { style: { animationDuration: "6s" } } : {})}
       className={cn(
-        "size-5 shrink-0",
+        "size-4 shrink-0",
         running && "motion-safe:animate-spin motion-reduce:animate-none",
         className
       )}
@@ -89,26 +141,15 @@ function AgentMark({
           key={index}
           cx="16"
           cy="7.5"
-          rx="2.1"
-          ry="5.2"
+          rx="1.75"
+          ry="4.9"
           className={TONE_FILL[tone]}
           transform={`rotate(${index * 45} 16 16)`}
         />
       ))}
     </svg>
   )
-  if (!running) return svg
-  return (
-    <span className="relative inline-flex shrink-0 items-center justify-center">
-      {svg}
-      <span
-        role="img"
-        aria-label="有会话在运行"
-        data-slot="research-agent-running-badge"
-        className="pointer-events-none absolute -top-0.5 -right-0.5 size-2 rounded-full bg-info ring-1 ring-background motion-safe:animate-pulse motion-reduce:animate-none"
-      />
-    </span>
-  )
+  return svg
 }
 
 /**
@@ -211,7 +252,7 @@ function ResearchAgentRow({
               data-slot="research-header-navigation"
               onClick={onOpenNavigation}
             >
-              <MenuIcon aria-hidden />
+              <MenuIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
             </Button>
           ) : showSidebarToggle && onToggleSidebar ? (
             <Button
@@ -223,7 +264,7 @@ function ResearchAgentRow({
               data-slot="research-header-sidebar-toggle"
               onClick={onToggleSidebar}
             >
-              <SidebarToggleIcon aria-hidden />
+              <SidebarToggleIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
             </Button>
           ) : null}
 
@@ -237,7 +278,7 @@ function ResearchAgentRow({
               data-slot="research-header-exit-compact"
               onClick={onExit}
             >
-              <CornerUpLeftIcon aria-hidden />
+              <CornerUpLeftIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
             </Button>
           ) : null}
 
@@ -253,7 +294,7 @@ function ResearchAgentRow({
                 onClick={() => onReturnToParent?.(lineage.parentSessionId)}
                 className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-border/80 bg-card px-2 text-xs font-medium text-foreground shadow-2xs outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50"
               >
-                <CornerUpLeftIcon aria-hidden className="size-3.5 text-primary" />
+                <CornerUpLeftIcon aria-hidden strokeWidth={1.5} className="size-3 text-primary" />
                 <span>回总控</span>
               </button>
               <span className="hidden truncate text-muted-foreground @xl/agents:inline">
@@ -261,7 +302,8 @@ function ResearchAgentRow({
               </span>
               <ChevronRightIcon
                 aria-hidden
-                className="hidden size-3.5 shrink-0 text-muted-foreground @xl/agents:inline"
+                strokeWidth={1.5}
+                className="hidden size-3 shrink-0 text-muted-foreground @xl/agents:inline"
               />
               <span className="truncate font-medium text-foreground">
                 {lineage.currentLabel}
@@ -342,7 +384,7 @@ function ResearchAgentRow({
               data-slot="research-agent-detail"
               onClick={() => onDetailOpenChange(true)}
             >
-              <PanelRightOpenIcon aria-hidden />
+              <PanelRightOpenIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
             </Button>
           ) : null}
         </div>
@@ -353,7 +395,10 @@ function ResearchAgentRow({
       {showPresets ? (
         <div
           data-slot="research-agent-toolbar"
-          className="flex h-10 w-full min-w-0 items-center justify-between gap-2 px-4 pb-1"
+          className={cn(
+            "flex h-11 w-full min-w-0 items-center justify-between gap-2 border-b border-border/50 px-3",
+            presetsOnly ? "pt-1" : "pb-1"
+          )}
         >
           <div className="relative min-w-0 flex-1">
             <div
@@ -381,14 +426,22 @@ function ResearchAgentRow({
                     className={cn(
                       "relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
                       selected
-                        ? "border-border/80 bg-card font-medium text-card-foreground shadow-2xs"
+                        ? "border-border/60 bg-muted/75 font-medium text-foreground dark:border-border/80 dark:bg-accent dark:text-accent-foreground"
                         : isRunning
                           ? "border-transparent text-foreground hover:bg-accent/60"
                           : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
                     )}
                   >
-                    <AgentMark tone={tone} running={isRunning} className="size-4" />
+                    <ResearchAgentGlyph agent={agent} tone={tone} selected={selected} />
                     <span className="max-w-32 truncate">{agent.name}</span>
+                    {isRunning ? (
+                      <span
+                        role="img"
+                        aria-label="有会话在运行"
+                        data-slot="research-agent-running-badge"
+                        className="ml-0.5 size-1.5 shrink-0 rounded-full bg-success motion-safe:animate-pulse motion-reduce:animate-none"
+                      />
+                    ) : null}
                   </button>
                 )
               })}
@@ -403,13 +456,13 @@ function ResearchAgentRow({
                 onClick={onAddAgent}
                 className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2.5 text-xs text-muted-foreground whitespace-nowrap outline-none transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
               >
-                <PlusIcon aria-hidden className="size-3.5" />
+                <PlusIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
                 <span>添加</span>
               </button>
             </div>
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-background to-transparent"
+              className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-card to-transparent"
             />
           </div>
 
@@ -425,7 +478,7 @@ function ResearchAgentRow({
                   title="用当前选中的智能体新开一个会话"
                   onClick={() => onNewSession?.(activeAgentId)}
                 >
-                  <PlusIcon aria-hidden />
+                  <PlusIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
                   新会话
                 </Button>
               )}
@@ -437,4 +490,4 @@ function ResearchAgentRow({
   )
 }
 
-export { AgentMark, ResearchAgentRow }
+export { AgentMark, ResearchAgentGlyph, ResearchAgentRow }

@@ -7,16 +7,24 @@ import { Switch as SwitchPrimitive } from "radix-ui"
 function Switch({
   className,
   size = "default",
+  tone = "default",
   ...props
 }: React.ComponentProps<typeof SwitchPrimitive.Root> & {
   size?: "sm" | "default"
+  tone?: "default" | "accent" | "destructive"
 }) {
   return (
     <SwitchPrimitive.Root
       data-slot="switch"
       data-size={size}
+      data-tone={tone}
       className={cn(
-        "peer group/switch inline-flex shrink-0 items-center rounded-full border border-transparent shadow-xs transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-[1.15rem] data-[size=default]:w-8 data-[size=sm]:h-3.5 data-[size=sm]:w-6 data-[state=checked]:bg-primary data-[state=unchecked]:bg-input dark:data-[state=unchecked]:bg-input/80",
+        "peer group/switch inline-flex shrink-0 items-center rounded-full border border-transparent shadow-xs transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-[1.15rem] data-[size=default]:w-8 data-[size=sm]:h-3.5 data-[size=sm]:w-6 data-[state=unchecked]:bg-input dark:data-[state=unchecked]:bg-input/80",
+        tone === "accent"
+          ? "data-[state=checked]:bg-info"
+          : tone === "destructive"
+            ? "data-[state=checked]:bg-destructive/80"
+            : "data-[state=checked]:bg-primary",
         className
       )}
       {...props}

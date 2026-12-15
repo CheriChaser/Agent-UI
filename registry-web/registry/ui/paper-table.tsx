@@ -742,7 +742,7 @@ function PaperTable(props: PaperTableProps) {
                             </span>
                           ) : null}
                           {meta !== "" ? (
-                            <span className="min-w-0 truncate">{meta}</span>
+                            <span className="min-w-0 truncate @3xl/papers:hidden">{meta}</span>
                           ) : null}
                           {item.jcr ? (
                             <span className="shrink-0 rounded-full border px-1.5 text-xs text-muted-foreground @3xl/papers:hidden">

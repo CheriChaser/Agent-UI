@@ -9,7 +9,6 @@ import {
 } from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
-import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
 import { Collapsible, CollapsibleContent } from "@/registry/ui/collapsible"
 import {
@@ -32,7 +31,7 @@ import type { Readiness } from "./research-types"
 
 export function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="ps-5 text-xs font-medium text-muted-foreground">
+    <p className="ps-1 text-xs font-medium text-muted-foreground">
       {children}
     </p>
   )
@@ -49,7 +48,7 @@ export function SettingsCard({
     <div
       data-slot="settings-card"
       className={cn(
-        "flex w-full flex-col rounded-2xl bg-muted ps-5",
+        "flex w-full flex-col rounded-xl border border-border/75 bg-card ps-4",
         className
       )}
     >
@@ -74,7 +73,7 @@ export function SettingsRow({
     <div
       data-slot="settings-row"
       className={cn(
-        "flex gap-4 border-b border-border/80 py-3 pe-5 last:border-b-0",
+        "flex gap-4 border-b border-border/60 py-3 pe-4 last:border-b-0",
         stacked ? "flex-col" : "min-h-12 flex-wrap items-center justify-between"
       )}
     >
@@ -106,9 +105,28 @@ export function StatusDot({ status, className }: { status: Readiness; className?
 }
 
 export function ReadinessBadge({ status }: { status: Readiness }) {
-  if (status === "ready") return <Badge variant="secondary">已就绪</Badge>
-  if (status === "missing") return <Badge variant="outline">降级运行</Badge>
-  return <Badge variant="destructive">异常</Badge>
+  if (status === "ready") {
+    return (
+      <span className="inline-flex h-5 items-center gap-1.5 rounded-full bg-secondary px-2 text-xs text-foreground">
+        <StatusDot status="ready" />
+        已就绪
+      </span>
+    )
+  }
+  if (status === "missing") {
+    return (
+      <span className="inline-flex h-5 items-center gap-1.5 rounded-full border border-warning/40 bg-warning/8 px-2 text-xs text-warning">
+        <StatusDot status="missing" />
+        降级运行
+      </span>
+    )
+  }
+  return (
+    <span className="inline-flex h-5 items-center gap-1.5 rounded-full border border-destructive/40 bg-destructive/8 px-2 text-xs text-destructive">
+      <StatusDot status="failed" />
+      异常
+    </span>
+  )
 }
 
 export function SegmentedSetting<T extends string>({
@@ -304,7 +322,7 @@ export function ServiceAccordionCard({
     <Collapsible open={open} onOpenChange={setOpen}>
       <div
         data-slot="service-accordion-card"
-        className="rounded-2xl bg-muted px-3"
+        className="rounded-xl border border-border/75 bg-card px-3.5"
       >
         <div className="flex items-center gap-3 py-3">
           <button

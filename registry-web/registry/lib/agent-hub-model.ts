@@ -86,8 +86,8 @@ export const BUILTIN_AGENT_SEALS: Readonly<Record<string, string>> = {
   "werden-presentation": "演",
   "werden-design": "实",
   "werden-math": "数",
-  "werden-math-explorer": "数",
-  "werden-math-referee": "数",
+  "werden-math-explorer": "探",
+  "werden-math-referee": "审",
 }
 
 export function agentSeal(agent: Pick<HubAgent, "id" | "name">): string {

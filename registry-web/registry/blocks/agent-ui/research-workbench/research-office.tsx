@@ -105,9 +105,9 @@ const ACTIVITY_LABEL: Record<OfficeActivity, string> = {
 }
 
 const ACTIVITY_DOT: Record<OfficeActivity, string> = {
-  idle: "bg-muted-foreground",
-  literature: "bg-chart-2",
-  coding: "bg-chart-3",
+  idle: "bg-muted-foreground/55",
+  literature: "bg-info",
+  coding: "bg-success",
   visualizing: "bg-chart-1",
   reviewing: "bg-chart-4",
   waiting_approval: "bg-warning",
@@ -116,11 +116,11 @@ const ACTIVITY_DOT: Record<OfficeActivity, string> = {
 
 const ACTIVITY_PILL: Record<OfficeActivity, string> = {
   idle: "bg-muted text-muted-foreground",
-  literature: "bg-chart-2/15 text-foreground",
-  coding: "bg-chart-3/15 text-foreground",
-  visualizing: "bg-chart-1/20 text-foreground",
+  literature: "bg-info/12 text-info",
+  coding: "bg-success/12 text-success",
+  visualizing: "bg-chart-1/15 text-foreground",
   reviewing: "bg-chart-4/15 text-foreground",
-  waiting_approval: "bg-warning/18 text-warning",
+  waiting_approval: "bg-warning/15 text-warning",
   error: "bg-destructive/15 text-destructive",
 }
 
@@ -134,29 +134,23 @@ function formatMetric(value: number | null): string | null {
 function Sprite({
   agent,
   sprite,
-  index,
 }: {
   agent: OfficeAgent
   sprite: OfficeSprite | undefined
-  index: number
 }) {
-  const avatarBg = [
-    "bg-chart-1/20 text-chart-4",
-    "bg-chart-2/20 text-chart-2",
-    "bg-chart-3/20 text-chart-3",
-    "bg-chart-4/20 text-chart-4",
-    "bg-chart-5/20 text-chart-5",
-  ][index % 5]
-
   if (!sprite) {
     return (
       <span
         aria-hidden="true"
         className={cn(
-          "relative grid size-9 place-items-center rounded-xl border border-border/60 font-semibold text-sm shadow-2xs",
+          "relative grid size-9 shrink-0 place-items-center rounded-lg border font-semibold text-sm shadow-2xs",
           agent.activity === "error"
-            ? "bg-destructive/15 text-destructive"
-            : avatarBg
+            ? "border-destructive/35 bg-destructive/12 text-destructive"
+            : agent.activity === "waiting_approval"
+              ? "border-warning/35 bg-warning/10 text-warning"
+              : agent.activity !== "idle"
+                ? "border-info/35 bg-info/10 text-info"
+                : "border-border/75 bg-muted/65 text-foreground/80"
         )}
       >
         {agent.name.slice(0, 1)}
@@ -312,13 +306,16 @@ function StatCard({
 }) {
   const formatted = formatMetric(value)
   return (
-    <div className="flex flex-col gap-1 rounded-xl border border-border/60 bg-muted/40 p-3">
+    <div className="flex flex-col gap-1.5 rounded-xl border border-border/65 bg-muted/30 p-3.5">
       <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Icon aria-hidden="true" className="size-3.5 text-chart-2" />
+        <Icon aria-hidden="true" strokeWidth={1.5} className="size-3.5 text-muted-foreground" />
         {label}
       </span>
       {formatted === null ? (
-        <span className="text-sm font-normal text-muted-foreground">未提供</span>
+        <span className="flex items-baseline gap-1.5">
+          <span className="text-xl font-semibold tabular-nums text-muted-foreground">—</span>
+          <span className="text-2xs text-muted-foreground">未统计</span>
+        </span>
       ) : (
         <span className="text-xl font-semibold tabular-nums text-card-foreground">
           {formatted}
@@ -366,30 +363,36 @@ function ResearchOffice({
     )
   }
 
+  const seatedCount = manifest.desks.filter((d) => d.agentId && byId.has(d.agentId)).length
+  const activeCount = agents.filter(
+    (a) => a.activity !== "idle" && a.activity !== "waiting_approval" && a.activity !== "error"
+  ).length
+  const waitingCount = agents.filter((a) => a.activity === "waiting_approval").length
+
   return (
     <div
       data-slot="research-office"
       className={cn(
-        "grid min-h-0 grid-cols-1 gap-4 @4xl/agents:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]",
+        "grid h-full min-h-0 flex-1 grid-cols-1 gap-4 @4xl/agents:grid-cols-[minmax(0,68fr)_minmax(0,32fr)] @4xl/agents:grid-rows-[minmax(0,1fr)]",
         className
       )}
     >
-      {/* 左侧：工位平面底板（支持像素精灵表无缝热替换） */}
-      <div className="relative flex min-h-[440px] flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/35 px-4 py-2.5">
+      {/* 左侧：工位平面底板（自适应网格布局，不裁切文案与休息区） */}
+      <div className="relative flex h-full min-h-96 flex-1 flex-col overflow-hidden rounded-xl border border-border/80 bg-card shadow-2xs">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/25 px-4 py-2.5">
           <div className="flex items-center gap-2">
-            <MonitorIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+            <MonitorIcon aria-hidden="true" strokeWidth={1.5} className="size-3.5 text-muted-foreground" />
             <span className="text-xs font-semibold text-card-foreground">
               科研协同工位图
             </span>
-            <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-              兼容像素精灵包热挂载
+            <span className="rounded-md bg-muted/80 px-2 py-0.5 text-xs text-muted-foreground tabular-nums">
+              {seatedCount} 个在岗 · {activeCount} 个运行中{waitingCount > 0 ? ` · ${waitingCount} 个待确认` : ""}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             {(["literature", "coding", "waiting_approval", "idle"] as const).map(
               (act) => (
-                <span key={act} className="inline-flex items-center gap-1">
+                <span key={act} className="inline-flex items-center gap-1.5">
                   <span
                     aria-hidden="true"
                     className={cn("size-2 rounded-full", ACTIVITY_DOT[act])}
@@ -415,126 +418,122 @@ function ResearchOffice({
         ) : null}
 
         <div
-          className="relative min-h-[392px] flex-1 w-full"
+          className="relative flex min-h-0 flex-1 flex-col justify-between gap-5 overflow-y-auto p-5"
           style={{
             backgroundImage:
-              "radial-gradient(color-mix(in oklab, var(--border) 90%, transparent) 1px, transparent 1px)",
+              "radial-gradient(color-mix(in oklab, var(--border) 75%, transparent) 1px, transparent 1px)",
             backgroundSize: "20px 20px",
           }}
         >
-          {/* 茶水与灵感休息区 */}
-          <div
-            className="absolute flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border bg-muted/55 px-3 py-1.5 text-xs text-muted-foreground"
-            style={{
-              left: `${manifest.restArea.x}%`,
-              top: `${manifest.restArea.y}%`,
-            }}
-          >
-            <CoffeeIcon aria-hidden="true" className="size-3.5 shrink-0" />
-            <span className="font-medium">茶水休息区</span>
-            {resting.map((agent) => (
-              <button
-                key={agent.id}
-                type="button"
-                onClick={() => {
-                  setOpenId(agent.id)
-                  onSelect?.(agent.id)
-                }}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border/70 bg-card px-2 py-0.5 text-xs text-card-foreground hover:bg-accent"
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn("size-1.5 rounded-full", ACTIVITY_DOT[agent.activity])}
-                />
-                {agent.name}
-              </button>
-            ))}
-          </div>
+          <div className="grid grid-cols-1 content-start gap-4 @lg/agents:grid-cols-2 @3xl/agents:grid-cols-3">
+            {manifest.desks.map((desk) => {
+              const agent = desk.agentId ? byId.get(desk.agentId) : undefined
+              const active = Boolean(agent && (agent.id === selectedId || agent.id === openId))
+              return (
+                <div key={desk.id} className="relative">
+                  {agent ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenId((prev) => (prev === agent.id ? null : agent.id))
+                        onSelect?.(agent.id)
+                      }}
+                      aria-label={`${agent.name} · ${ACTIVITY_LABEL[agent.activity]}`}
+                      aria-expanded={openId === agent.id}
+                      className={cn(
+                        "group/desk flex h-full w-full cursor-pointer flex-col gap-2.5 rounded-xl border bg-card p-3.5 text-left shadow-xs outline-none transition-all hover:border-border hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring/50",
+                        active ? "border-info/60 ring-2 ring-info/15 shadow-sm" : "border-border/80"
+                      )}
+                    >
+                      <span className="flex w-full items-center justify-between border-b border-border/50 pb-2">
+                        <span className="font-mono text-2xs uppercase tracking-wide text-muted-foreground">
+                          {desk.id.replace("desk-", "D0")}
+                        </span>
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium",
+                            ACTIVITY_PILL[agent.activity]
+                          )}
+                        >
+                          <span aria-hidden="true" className={cn("size-1.5 rounded-full", ACTIVITY_DOT[agent.activity])} />
+                          {ACTIVITY_LABEL[agent.activity]}
+                        </span>
+                      </span>
 
-          {manifest.desks.map((desk, deskIdx) => {
-            const agent = desk.agentId ? byId.get(desk.agentId) : undefined
-            const active = Boolean(agent && (agent.id === selectedId || agent.id === openId))
-            return (
-              <div
-                key={desk.id}
-                className="absolute"
-                style={{ left: `${desk.x}%`, top: `${desk.y}%` }}
-              >
-                {agent ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOpenId((prev) => (prev === agent.id ? null : agent.id))
-                      onSelect?.(agent.id)
-                    }}
-                    aria-label={`${agent.name} · ${ACTIVITY_LABEL[agent.activity]}`}
-                    aria-expanded={openId === agent.id}
-                    className={cn(
-                      "group/desk flex w-36 cursor-pointer flex-col gap-2 rounded-2xl border bg-card p-3 text-left shadow-xs outline-none transition-all hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring/50",
-                      active ? "border-primary ring-2 ring-primary/20" : "border-border/80"
-                    )}
-                  >
-                    {/* 工位桌面屏幕指示条 */}
-                    <span className="flex w-full items-center justify-between border-b border-border/50 pb-1.5">
-                      <span className="font-mono text-xs uppercase text-muted-foreground">
+                      <span className="flex items-start gap-2.5">
+                        <Sprite
+                          agent={agent}
+                          sprite={manifest.sprites?.[agent.id]}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-card-foreground">
+                            {agent.name}
+                          </span>
+                          <span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                            {agent.summary ?? "工位待命中，随时可派活"}
+                          </span>
+                        </span>
+                      </span>
+                    </button>
+                  ) : (
+                    <div
+                      aria-hidden="true"
+                      className="flex h-full min-h-28 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border/80 bg-muted/25 px-3 py-5 text-xs text-muted-foreground"
+                    >
+                      <span>空闲工位</span>
+                      <span className="font-mono uppercase">
                         {desk.id.replace("desk-", "D0")}
                       </span>
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0.5 text-xs font-medium",
-                          ACTIVITY_PILL[agent.activity]
-                        )}
-                      >
-                        {ACTIVITY_LABEL[agent.activity]}
-                      </span>
-                    </span>
+                    </div>
+                  )}
 
-                    <span className="flex items-center gap-2.5">
-                      <Sprite
-                        agent={agent}
-                        sprite={manifest.sprites?.[agent.id]}
-                        index={deskIdx}
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-semibold text-card-foreground">
-                          {agent.name}
-                        </span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {agent.summary ?? "工位待命中"}
-                        </span>
-                      </span>
-                    </span>
-                  </button>
-                ) : (
-                  <div
+                  {selected && selectedDesk?.id === desk.id ? (
+                    <OfficePopover
+                      agent={selected}
+                      onClose={() => setOpenId(null)}
+                      {...(onOpenChat ? { onOpenChat } : {})}
+                      {...(onOpenLog ? { onOpenLog } : {})}
+                      {...(onApprove ? { onApprove } : {})}
+                      {...(onReject ? { onReject } : {})}
+                    />
+                  ) : null}
+                </div>
+              )
+            })}
+          </div>
+
+          {/* 固定贴底的茶水与灵感休息区：永不超出画布被裁切 */}
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border/80 bg-card/85 px-3.5 py-2.5 text-xs text-muted-foreground backdrop-blur-xs">
+            <CoffeeIcon aria-hidden="true" strokeWidth={1.5} className="size-3.5 shrink-0 text-muted-foreground" />
+            <span className="font-medium text-foreground/80">茶水与灵感休息区</span>
+            <span aria-hidden="true" className="text-border">|</span>
+            {resting.length === 0 ? (
+              <span>全员在岗协同中</span>
+            ) : (
+              resting.map((agent) => (
+                <button
+                  key={agent.id}
+                  type="button"
+                  onClick={() => {
+                    setOpenId(agent.id)
+                    onSelect?.(agent.id)
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border/75 bg-card px-2.5 py-0.5 text-xs text-card-foreground transition-colors hover:bg-accent"
+                >
+                  <span
                     aria-hidden="true"
-                    className="flex w-36 flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-border/80 bg-muted/25 px-3 py-5 text-xs text-muted-foreground"
-                  >
-                    <span>空闲工位</span>
-                    <span className="font-mono uppercase">
-                      {desk.id.replace("desk-", "D0")}
-                    </span>
-                  </div>
-                )}
-
-                {selected && selectedDesk?.id === desk.id ? (
-                  <OfficePopover
-                    agent={selected}
-                    onClose={() => setOpenId(null)}
-                    {...(onOpenChat ? { onOpenChat } : {})}
-                    {...(onOpenLog ? { onOpenLog } : {})}
-                    {...(onApprove ? { onApprove } : {})}
-                    {...(onReject ? { onReject } : {})}
+                    className={cn("size-1.5 rounded-full", ACTIVITY_DOT[agent.activity])}
                   />
-                ) : null}
-              </div>
-            )
-          })}
+                  {agent.name}
+                </button>
+              ))
+            )}
+          </div>
         </div>
       </div>
 
       {/* 右侧：办公室实时统计与任务流 */}
-      <aside className="flex min-h-0 flex-col gap-3.5 rounded-2xl border border-border/80 bg-card p-4 text-card-foreground shadow-2xs">
+      <aside className="flex h-full min-h-0 flex-col gap-4 rounded-xl border border-border/80 bg-card p-4 text-card-foreground shadow-2xs">
         <div className="grid grid-cols-2 gap-2.5">
           <StatCard
             label="今日消耗 Token"
@@ -581,8 +580,8 @@ function ResearchOffice({
                       )}
                     />
                   </span>
-                  <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                    {day.date.slice(8)}
+                  <span className="font-mono text-2xs tabular-nums text-muted-foreground">
+                    {day.date.length >= 10 ? day.date.slice(8) : day.date}
                   </span>
                 </li>
               )

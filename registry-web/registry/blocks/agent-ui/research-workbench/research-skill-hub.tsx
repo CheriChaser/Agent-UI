@@ -1,7 +1,18 @@
 "use client"
 
 import * as React from "react"
-import { ArrowUpRightIcon, SearchIcon } from "lucide-react"
+import {
+  ArrowUpRightIcon,
+  BlocksIcon,
+  BookOpenIcon,
+  DatabaseIcon,
+  FileSearchIcon,
+  FlaskConicalIcon,
+  PenLineIcon,
+  SearchIcon,
+  ShieldCheckIcon,
+  TerminalIcon,
+} from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
@@ -15,19 +26,38 @@ import { Switch } from "@/registry/ui/switch"
 
 import type {
   Readiness,
-  ResearchAgentTone,
   ResearchSkillEntry,
   ResearchSkillHubProps,
 } from "./research-types"
 
 const CATEGORIES = ["全部", "文献检索", "证据审计", "实验与代码", "写作与排版"] as const
 
-const TONE_SOFT: Record<ResearchAgentTone, string> = {
-  1: "bg-chart-1/15 text-chart-1",
-  2: "bg-chart-2/15 text-chart-2",
-  3: "bg-chart-3/15 text-chart-3",
-  4: "bg-chart-4/15 text-chart-4",
-  5: "bg-chart-5/15 text-chart-5",
+function SkillGlyph({ item }: { item: ResearchSkillEntry }) {
+  const nameKey = `${item.id} ${item.name}`.toLowerCase()
+  const catKey = item.category.toLowerCase()
+  const cls = "size-4 shrink-0"
+  if (nameKey.includes("pdf") || nameKey.includes("解析") || nameKey.includes("mineru") || nameKey.includes("版面")) {
+    return <FileSearchIcon aria-hidden strokeWidth={1.5} className={cls} />
+  }
+  if (nameKey.includes("多模态") || nameKey.includes("素材") || nameKey.includes("rag") || nameKey.includes("本地") || nameKey.includes("digup")) {
+    return <DatabaseIcon aria-hidden strokeWidth={1.5} className={cls} />
+  }
+  if (nameKey.includes("audit") || nameKey.includes("审计") || nameKey.includes("出处") || catKey.includes("审计")) {
+    return <ShieldCheckIcon aria-hidden strokeWidth={1.5} className={cls} />
+  }
+  if (nameKey.includes("experiment") || nameKey.includes("实验") || nameKey.includes("矩阵") || nameKey.includes("python")) {
+    return <FlaskConicalIcon aria-hidden strokeWidth={1.5} className={cls} />
+  }
+  if (nameKey.includes("latex") || nameKey.includes("写作") || nameKey.includes("排版") || catKey.includes("写作")) {
+    return <PenLineIcon aria-hidden strokeWidth={1.5} className={cls} />
+  }
+  if (nameKey.includes("code") || nameKey.includes("mcp") || nameKey.includes("cli") || nameKey.includes("代码")) {
+    return <TerminalIcon aria-hidden strokeWidth={1.5} className={cls} />
+  }
+  if (nameKey.includes("arxiv") || nameKey.includes("scholar") || nameKey.includes("文献") || catKey.includes("文献")) {
+    return <BookOpenIcon aria-hidden strokeWidth={1.5} className={cls} />
+  }
+  return <BlocksIcon aria-hidden strokeWidth={1.5} className={cls} />
 }
 
 function kindBadge(kind: ResearchSkillEntry["kind"]): string {
@@ -241,8 +271,13 @@ function ResearchSkillHub({
                         }
                       }}
                       className={cn(
-                        "flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-4 text-card-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                        onOpenSkill ? "cursor-pointer transition-colors hover:bg-accent/40" : undefined,
+                        "flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-2xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                        item.status === "failed"
+                          ? "border-destructive/30"
+                          : item.status === "missing"
+                            ? "border-warning/35"
+                            : "border-border/80",
+                        onOpenSkill ? "cursor-pointer transition-colors hover:border-border hover:bg-accent/35" : undefined,
                       )}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -250,16 +285,20 @@ function ResearchSkillHub({
                           <span
                             aria-hidden
                             className={cn(
-                              "flex size-9 shrink-0 items-center justify-center rounded-xl text-sm font-semibold",
-                              TONE_SOFT[item.tone]
+                              "flex size-9 shrink-0 items-center justify-center rounded-lg border",
+                              item.status === "failed"
+                                ? "border-destructive/30 bg-destructive/10 text-destructive"
+                                : item.status === "missing"
+                                  ? "border-warning/30 bg-warning/10 text-warning"
+                                  : "border-border/70 bg-muted/45 text-foreground/80"
                             )}
                           >
-                            {item.name.slice(0, 1)}
+                            <SkillGlyph item={item} />
                           </span>
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium">{item.name}</p>
                             <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                              <span className="rounded-sm bg-secondary px-1.5 py-0.5 text-secondary-foreground">
+                              <span className="rounded-sm bg-muted px-1.5 py-0.5 text-2xs font-medium text-foreground/80">
                                 {kindBadge(item.kind)}
                               </span>
                               <span className="truncate">{item.category}</span>
@@ -268,6 +307,8 @@ function ResearchSkillHub({
                         </div>
                         <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
                           <Switch
+                            size="sm"
+                            tone={item.status === "failed" ? "destructive" : "accent"}
                             checked={enabled}
                             onCheckedChange={(checked) => toggle(item, checked)}
                             aria-label={`启用或停用 ${item.name}`}
@@ -282,7 +323,13 @@ function ResearchSkillHub({
                           <span className={cn("size-1.5 rounded-full", meta.dot)} />
                           {meta.label}
                         </span>
-                        <span>{enabled ? "已装配" : "未启用"}</span>
+                        {item.status === "failed" ? (
+                          <span className="font-medium text-destructive">排查异常 →</span>
+                        ) : item.status === "missing" ? (
+                          <span className="font-medium text-warning">去配置 →</span>
+                        ) : (
+                          <span>{enabled ? "已装配" : "未启用"}</span>
+                        )}
                       </div>
                     </li>
                   )

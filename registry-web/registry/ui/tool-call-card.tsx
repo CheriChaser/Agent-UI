@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import {
+  ArrowUpRightIcon,
   ChevronDownIcon,
   BookOpenIcon,
   FileCode2Icon,
@@ -820,10 +821,11 @@ export function ToolCallCard({
         {onOpenSession ? (
           <button
             type="button"
-            className="shrink-0 cursor-pointer text-xs text-foreground underline decoration-dotted underline-offset-4"
+            className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-border/75 bg-card px-2 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             onClick={onOpenSession}
           >
-            进入子会话
+            <span>进入子会话</span>
+            <ArrowUpRightIcon aria-hidden strokeWidth={1.5} className="size-3 text-muted-foreground" />
           </button>
         ) : null}
         </div>

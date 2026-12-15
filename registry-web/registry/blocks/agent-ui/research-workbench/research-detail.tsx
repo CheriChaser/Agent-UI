@@ -5,6 +5,7 @@ import {
   ArrowLeftIcon,
   BookOpenTextIcon,
   CheckIcon,
+  ChevronRightIcon,
   CompassIcon,
   CopyIcon,
   FileIcon,
@@ -139,57 +140,89 @@ function GuidePage({
   guides: ResearchDetailGuide[]
   onPick: (guide: ResearchDetailGuide) => void
 }) {
-  const showDescriptions = guides.length > 0 && guides.length <= 4
+  const workspaceGuides = guides.filter((g) =>
+    ["files", "writing", "paper", "paper-search"].includes(g.kind)
+  )
+  const objectGuides = guides.filter(
+    (g) => !["files", "writing", "paper", "paper-search"].includes(g.kind)
+  )
+  const groups =
+    workspaceGuides.length > 0 && objectGuides.length > 0
+      ? [
+          { title: "研究对象与产物", items: objectGuides },
+          { title: "工作区与精读", items: workspaceGuides },
+        ]
+      : [{ title: "", items: guides }]
+
   return (
     <div
       data-slot="research-detail-guide"
-      className="mx-auto flex w-full max-w-sm min-w-0 flex-col items-center gap-6 px-4 py-10"
+      className="mx-auto flex w-full max-w-lg min-w-0 flex-col gap-5 px-5 py-7"
     >
-      <span
-        aria-hidden
-        className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground"
-      >
-        <CompassIcon className="size-6" />
-      </span>
-      <div className="flex flex-col items-center gap-1 text-center">
-        <h2 className="text-base font-semibold">从这里开始</h2>
-        <p className="text-sm text-muted-foreground">
-          选一项，在这个页签里打开。
-        </p>
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden
+          className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted/75 text-muted-foreground"
+        >
+          <CompassIcon strokeWidth={1.5} className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-foreground">新页签</h2>
+          <p className="text-xs text-muted-foreground">
+            选择一项对象或工具，在当前右侧页签中打开对照。
+          </p>
+        </div>
       </div>
-      <ul className="flex w-full min-w-0 flex-col gap-2">
-        {guides.map((guide) => {
-          const Icon = guideIcon(guide.iconName)
-          return (
-            <li key={guide.id} className="list-none">
-              <button
-                type="button"
-                data-slot="research-detail-guide-item"
-                data-guide-id={guide.id}
-                onClick={() => onPick(guide)}
-                className="flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl border bg-card/60 px-3 py-2.5 text-left outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
-              >
-                <span
-                  aria-hidden
-                  className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
-                >
-                  <Icon className="size-4" />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm font-medium">
-                    {guide.label}
-                  </span>
-                  {showDescriptions && guide.description ? (
-                    <span className="truncate text-xs text-muted-foreground">
-                      {guide.description}
-                    </span>
-                  ) : null}
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      <div className="flex flex-col gap-4">
+        {groups.map((group) => (
+          <div key={group.title || "all"} className="flex flex-col gap-2">
+            {group.title ? (
+              <p className="px-0.5 text-xs font-medium text-muted-foreground">
+                {group.title}
+              </p>
+            ) : null}
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {group.items.map((guide) => {
+                const Icon = guideIcon(guide.iconName)
+                return (
+                  <li key={guide.id} className="list-none">
+                    <button
+                      type="button"
+                      data-slot="research-detail-guide-item"
+                      data-guide-id={guide.id}
+                      title={guide.description}
+                      onClick={() => onPick(guide)}
+                      className="group/guide flex h-12 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border border-border/70 bg-card/70 px-3 text-left outline-none transition-colors hover:border-border hover:bg-accent/50 hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                    >
+                      <span
+                        aria-hidden
+                        className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted/70 text-muted-foreground transition-colors group-hover/guide:text-foreground"
+                      >
+                        <Icon strokeWidth={1.5} className="size-3.5" />
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate text-xs font-medium text-foreground">
+                          {guide.label}
+                        </span>
+                        {guide.description ? (
+                          <span className="truncate text-xs text-muted-foreground/80">
+                            {guide.description}
+                          </span>
+                        ) : null}
+                      </span>
+                      <ChevronRightIcon
+                        aria-hidden
+                        strokeWidth={1.5}
+                        className="size-3.5 shrink-0 text-muted-foreground/40 opacity-0 transition-all group-hover/guide:translate-x-0.5 group-hover/guide:opacity-100"
+                      />
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
@@ -710,9 +743,17 @@ export function ResearchDetail({
     root.querySelector<HTMLElement>('[role="tab"][aria-selected="true"], [data-slot="research-detail-add"]')?.focus()
   }, [open, isFull, temporary])
 
+  const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0]
+  React.useEffect(() => {
+    if (!open || !activeTab?.id) return
+    const activeEl = tabListRef.current?.querySelector<HTMLElement>(
+      '[data-slot="research-detail-tab"][data-state="active"]'
+    )
+    activeEl?.scrollIntoView({ inline: "nearest", block: "nearest" })
+  }, [open, activeTab?.id, tabs.length])
+
   if (!open) return null
 
-  const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0]
   const hasGuide = tabs.some((tab) => tab.kind === "guide")
   const parentWidth = () => rootRef.current?.parentElement?.clientWidth || availableWidth || MIN_WIDTH * 2
   const sideWidth = availableWidth === undefined ? width : clampWidth(width ?? availableWidth / 2, availableWidth)
@@ -916,14 +957,15 @@ export function ResearchDetail({
 
       <header
         data-slot="research-detail-header"
-        className="flex h-9.5 min-w-0 shrink-0 items-center gap-1 border-b border-border/70 px-1.5"
+        className="flex h-10 min-w-0 shrink-0 items-center gap-1 border-b border-border/70 px-2"
       >
+        <div className="relative min-w-0 flex-1">
         <div
           ref={tabListRef}
           role="tablist"
           aria-label="详情页签"
           data-hide-scrollbar=""
-          className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
+          className="flex min-w-0 items-center gap-1 overflow-x-auto pr-4"
         >
           {tabs.map((tab, index) => {
             const selected = tab.id === activeTab?.id
@@ -947,7 +989,7 @@ export function ResearchDetail({
                     closeTabs([tab.id])
                   }}
                   className={cn(
-                    "group relative flex h-7 max-w-48 min-w-20 shrink-0 items-center rounded-full text-xs transition-colors motion-reduce:transition-none",
+                    "group relative flex h-7 max-w-36 min-w-20 shrink-0 items-center rounded-full text-xs transition-colors motion-reduce:transition-none",
                     selected
                       ? "bg-accent text-accent-foreground"
                       : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
@@ -965,13 +1007,13 @@ export function ResearchDetail({
                     onKeyDown={(event) => handleTabKeyDown(event, index)}
                     className={cn(
                       "flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-full pl-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                      soleGuide ? "pr-2.5" : "pr-6",
+                      soleGuide ? "pr-2.5" : "pr-7",
                     )}
                   >
                     {tab.kind === "guide" ? (
-                      <CompassIcon aria-hidden className="size-3.5 shrink-0" />
+                      <CompassIcon aria-hidden strokeWidth={1.5} className="size-3.5 shrink-0" />
                     ) : null}
-                    <span className="min-w-0 truncate [mask-image:linear-gradient(to_left,transparent,black_12px)]">{tab.title}</span>
+                    <span className="min-w-0 truncate">{tab.title}</span>
                   </button>
                   {soleGuide ? null : (
                     <button
@@ -983,7 +1025,7 @@ export function ResearchDetail({
                         selected ? "opacity-100" : "opacity-0 group-hover:opacity-100",
                       )}
                     >
-                      <XIcon className="size-3" aria-hidden />
+                      <XIcon strokeWidth={1.5} className="size-3" aria-hidden />
                     </button>
                   )}
                 </div>
@@ -1000,6 +1042,11 @@ export function ResearchDetail({
             )
           })}
         </div>
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-0 w-4 bg-linear-to-l from-card to-transparent"
+        />
+        </div>
         <div className="flex shrink-0 items-center">
           {hasGuide ? null : (
             <button
@@ -1010,12 +1057,12 @@ export function ResearchDetail({
               onClick={onOpenGuide}
               className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
             >
-              <PlusIcon className="size-4" aria-hidden />
+              <PlusIcon strokeWidth={1.5} className="size-3.5" aria-hidden />
             </button>
           )}
           {back ? (
             <Button type="button" variant="ghost" size="xs" data-slot="research-detail-return" aria-label={back.label} onClick={back.onReturn}>
-              <ArrowLeftIcon aria-hidden />{back.label}
+              <ArrowLeftIcon strokeWidth={1.5} className="size-3.5" aria-hidden />{back.label}
             </Button>
           ) : (
             <>
@@ -1026,7 +1073,7 @@ export function ResearchDetail({
                 onClick={() => onModeChange(mode === "full" ? "side" : "full")}
                 className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
               >
-                {mode === "full" ? <Minimize2Icon className="size-4" aria-hidden /> : <Maximize2Icon className="size-4" aria-hidden />}
+                {mode === "full" ? <Minimize2Icon strokeWidth={1.5} className="size-3.5" aria-hidden /> : <Maximize2Icon strokeWidth={1.5} className="size-3.5" aria-hidden />}
               </button>
               <button
                 type="button"
@@ -1036,7 +1083,7 @@ export function ResearchDetail({
                 onClick={onClose}
                 className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
               >
-                <PanelRightCloseIcon className="size-4" aria-hidden />
+                <PanelRightCloseIcon strokeWidth={1.5} className="size-3.5" aria-hidden />
               </button>
             </>
           )}

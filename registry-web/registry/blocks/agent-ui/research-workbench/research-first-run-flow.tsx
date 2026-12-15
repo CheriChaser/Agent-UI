@@ -14,6 +14,7 @@ import {
   Loader2Icon,
   Maximize2Icon,
   MessageSquarePlusIcon,
+  PencilIcon,
   PlayIcon,
   RefreshCwIcon,
   Settings2Icon,
@@ -58,20 +59,433 @@ import {
   type ToolProbePayload,
 } from "./research-first-run-data"
 import { formatMicroCnyYuan } from "./research-account-dialog"
-import {
-  PROFILE_CARDS,
-  ResearchProfileRailContent,
-  profileItems,
-  type ProfileRailStepId,
-} from "./research-onboarding"
+import { WerdenLogo } from "./research-topbar"
 import type {
+  ProfileAssistInput,
+  ProfileAssistResult,
   ProfileExtras,
   ResearchAccountActions,
   ResearchAccountState,
   ResearchFirstRun,
+  ResearchProfileAnswer,
   ResearchProfileAnswers,
   SetupModelPick,
 } from "./research-types"
+
+/** These are long-lived researcher attributes, not a prompt for the current project. */
+export const PROFILE_CARDS = [
+  { id: "background", label: "研究背景", question: "你现在处于哪个科研阶段？", hint: "可以多选，也可以用自己的话介绍研究背景。", tags: ["本科生", "硕士研究生", "博士研究生", "博士后", "高校教师", "工程师"], example: "例如，我刚加入实验室，正在学习怎么读论文。" },
+  { id: "fields", label: "研究领域", question: "你长期关注哪些研究方向？", hint: "选择常接触的领域，不用填写具体课题。", tags: ["数学与统计", "计算机科学", "工程技术", "自然科学", "生命科学", "人文社科"], example: "例如，城市气候、空间数据分析。" },
+  { id: "skills", label: "经验与能力", question: "哪些研究方法或工具你已经很熟悉？", hint: "选出能独立完成的工作，也可以写下常用工具。", tags: ["文献调研", "实验设计", "数据分析", "编程建模", "访谈与田野调查", "论文写作"], example: "例如，我常用 Python 清理数据和绘图。" },
+  { id: "knowledge", label: "知识基础", question: "哪些知识你希望小准讲得更细？", hint: "标出想补强的部分，或说明已经掌握的基础。", tags: ["基础概念", "数学推导", "统计方法", "代码实现", "实验原理", "英文术语"], example: "例如，熟悉微积分，但还不太了解贝叶斯统计。" },
+  { id: "collaboration", label: "协作方式", question: "你希望小准怎样和你讨论问题？", hint: "选出适合你的沟通方式。", tags: ["先讲结论", "逐步推导", "列出选项再决定", "边问边做", "用例子解释", "主动质疑假设"], example: "例如，先告诉我关键分歧，再讲细节。" },
+  { id: "rhythm", label: "工作节奏", question: "你通常什么时候能专心做研究？", hint: "用来描述习惯，不会创建日程或定时提醒。", tags: ["清晨", "上午", "下午", "工作日晚上", "深夜", "周末整段时间"], example: "例如，平日只有零散时间，周六可以集中写作。" },
+  { id: "goals", label: "长期目标", question: "接下来一两年，你更想实现什么？", hint: "不用给出期限，选出你在意的方向就好。", tags: ["打好科研基础", "发表论文", "完成学位", "继续深造", "进入研究机构", "推动成果落地"], example: "例如，我想能独立设计并完成一项小研究。" },
+  { id: "boundaries", label: "偏好与边界", question: "有哪些习惯或边界需要小准记住？", hint: "这些是协作偏好，不会改变文件、网络或工具权限。", tags: ["使用中文", "保留英文术语", "标出不确定性", "引用定位到页", "修改前先问我", "少用缩写"], example: "例如，不要未经确认就改动我的原始数据。" },
+] as const
+
+const emptyProfileAnswer = (): ResearchProfileAnswer => ({ selected: [], lines: [] })
+
+export function profileItems(answer?: ResearchProfileAnswer) {
+  if (!answer) return []
+  return [...new Set([...answer.selected, ...answer.lines].map((line) => line.trim()).filter(Boolean))]
+}
+
+function ProfileProgress({ count }: { count: number }) {
+  return (
+    <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground tabular-nums" role="status">
+      已填 {count} / {PROFILE_CARDS.length}
+      <svg aria-hidden viewBox="0 0 24 24" className="size-7 -rotate-90 fill-none" strokeWidth="2.5">
+        <circle cx="12" cy="12" r="9" className="stroke-muted" />
+        <circle cx="12" cy="12" r="9" pathLength={PROFILE_CARDS.length} strokeDasharray={`${count} ${PROFILE_CARDS.length}`} strokeLinecap="round" className="stroke-chart-1" />
+      </svg>
+    </div>
+  )
+}
+
+function ProfileQuestion({ card, answer, disabled, onChange }: {
+  card: (typeof PROFILE_CARDS)[number]
+  answer: ResearchProfileAnswer
+  disabled: boolean
+  onChange: (answer: ResearchProfileAnswer) => void
+}) {
+  return (
+    <fieldset disabled={disabled} data-slot="research-profile-question" className="grid min-w-0 grid-cols-1 gap-5">
+      <legend className="sr-only">{card.question}</legend>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={`${card.label}，可多选`}>
+        {card.tags.map((tag) => {
+          const selected = answer.selected.includes(tag)
+          return (
+            <Button key={tag} type="button" variant={selected ? "default" : "outline"} size="sm" aria-pressed={selected}
+              onClick={() => onChange({ ...answer, selected: selected ? answer.selected.filter((item) => item !== tag) : [...answer.selected, tag] })}>
+              {selected ? <CheckIcon aria-hidden /> : null}{tag}
+            </Button>
+          )
+        })}
+      </div>
+      <label className="grid min-w-0 gap-2 text-sm">
+        <span>自己补充 <span className="text-xs text-muted-foreground">（选填，每行一条）</span></span>
+        <Textarea rows={3} maxLength={3600} className="max-h-40 resize-none" value={answer.lines.join("\n")} placeholder={card.example}
+          onChange={(event) => onChange({ ...answer, lines: event.target.value.split("\n") })} />
+      </label>
+    </fieldset>
+  )
+}
+
+export type ProfileRailStepId = (typeof PROFILE_CARDS)[number]["id"] | "review"
+
+export interface ResearchProfileRailContentProps {
+  readonly setup: ResearchFirstRun
+  readonly activeStep: ProfileRailStepId
+  readonly answers: ResearchProfileAnswers
+  readonly extras: ProfileExtras
+  readonly onAnswersChange: (next: ResearchProfileAnswers) => void
+  readonly onExtrasChange: (next: ProfileExtras) => void
+  readonly onSelectStep: (step: ProfileRailStepId) => void
+  readonly busy?: boolean
+}
+
+/**
+ * Rail-embedded M4 researcher profile content: strips duplicate outer steppers
+ * so the unified 4-stage shell's left vertical rail owns all navigation.
+ */
+export function ResearchProfileRailContent({
+  setup,
+  activeStep,
+  answers,
+  extras,
+  onAnswersChange,
+  onExtrasChange,
+  onSelectStep,
+  busy: externalBusy = false,
+}: ResearchProfileRailContentProps) {
+  const { model } = setup
+  const [assistantPick, setAssistantPick] = React.useState<SetupModelPick>()
+  const [followIndex, setFollowIndex] = React.useState<number | null>(null)
+  const [result, setResult] = React.useState<ProfileAssistResult>()
+  const [generating, setGenerating] = React.useState<ProfileAssistInput["kind"]>()
+  const [aiError, setAiError] = React.useState("")
+  const requestRef = React.useRef<AbortController | null>(null)
+
+  React.useEffect(() => () => { requestRef.current?.abort() }, [])
+
+  const card = PROFILE_CARDS.find((item) => item.id === activeStep)
+  const isReview = activeStep === "review"
+  const count = PROFILE_CARDS.filter((item) => profileItems(answers[item.id]).length).length
+  const answer = card ? answers[card.id] ?? emptyProfileAnswer() : emptyProfileAnswer()
+  const baseline = { key: model.current, effort: model.effort }
+  const aiModel = assistantPick ?? baseline
+  const freeText = answer.lines.join("\n").trim()
+  const showAssist = Boolean(setup.onAssist && (isReview ? count > 0 : card && freeText.length >= 4))
+  const canGenerate = model.state === "available" && model.options.some((item) => item.id === aiModel.key)
+  const answered = extras.followups?.filter((item) => item.answer.trim()) ?? []
+  const supplement = followIndex === null ? undefined : extras.followups?.[followIndex]
+  const busy = externalBusy || Boolean(generating)
+
+  function cancelAssist() {
+    requestRef.current?.abort()
+    requestRef.current = null
+    setGenerating(undefined)
+    setAiError("")
+    setResult(undefined)
+  }
+
+  React.useEffect(() => {
+    cancelAssist()
+    setFollowIndex(null)
+  }, [activeStep])
+
+  async function ask(input: ProfileAssistInput) {
+    if (!setup.onAssist || !canGenerate || requestRef.current || externalBusy) return
+    const controller = new AbortController()
+    requestRef.current = controller
+    setGenerating(input.kind)
+    setAiError("")
+    setResult(undefined)
+    try {
+      const response = await setup.onAssist(input, aiModel, controller.signal)
+      if (controller.signal.aborted || requestRef.current !== controller) return
+      if (response.kind !== input.kind) throw new Error("模型返回的内容不匹配，请重试。")
+      if (response.kind === "summary") {
+        onExtrasChange({ ...extras, summary: response.summary })
+      } else if (response.kind === "questions" && response.questions.length) {
+        const rows = response.questions.map((question) => ({
+          question,
+          answer: extras.followups?.find((old) => old.question === question)?.answer ?? "",
+        }))
+        onExtrasChange({ ...extras, followups: rows })
+        setFollowIndex(0)
+      } else {
+        setResult(response)
+      }
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        setAiError(cause instanceof Error ? cause.message : "画像助手暂不可用，仍可手动填写。")
+      }
+    } finally {
+      if (requestRef.current === controller) {
+        requestRef.current = null
+        setGenerating(undefined)
+      }
+    }
+  }
+
+  function changeAnswer(value: ResearchProfileAnswer) {
+    if (!card) return
+    cancelAssist()
+    onAnswersChange({ ...answers, [card.id]: value })
+    onExtrasChange(extras.followups ? { followups: extras.followups } : {})
+  }
+
+  function acceptAdditions(additions: Record<string, string[]>) {
+    const next = { ...answers }
+    for (const { id } of PROFILE_CARDS) {
+      const rows = additions[id]
+      if (!rows?.length) continue
+      const old = next[id] ?? emptyProfileAnswer()
+      const lines = [...new Set([...old.lines, ...rows])].filter((line) => !old.selected.includes(line))
+      if (lines.length <= 12) next[id] = { ...old, lines }
+    }
+    onAnswersChange(next)
+    onExtrasChange({})
+    setResult(undefined)
+  }
+
+  const heading = supplement?.question ?? card?.question ?? "这样介绍你，合适吗？"
+  const description = supplement
+    ? "补充回答先保存在草稿里，整理并采纳后才会进入画像。"
+    : card?.hint ?? "确认后，这份画像会随科研对话发给所选模型；只有你填过的内容会被使用。"
+
+  return (
+    <div data-slot="research-profile-rail" className="flex min-w-0 flex-col gap-5">
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">{heading}</h2>
+          <p className="text-sm text-muted-foreground">{description}</p>
+        </div>
+        <ProfileProgress count={count} />
+      </div>
+
+      {supplement && followIndex !== null ? (
+        <div className="flex flex-col gap-3">
+          <Textarea
+            aria-label="补充回答"
+            placeholder="写下你的想法，也可以先跳过。"
+            rows={4}
+            maxLength={2000}
+            disabled={busy}
+            value={supplement.answer}
+            onChange={(event) => {
+              const text = event.target.value
+              onExtrasChange({
+                ...extras,
+                followups: extras.followups!.map((item, i) => (i === followIndex ? { ...item, answer: text } : item)),
+              })
+            }}
+          />
+          <div className="flex items-center justify-between gap-2">
+            <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setFollowIndex(null)}>
+              返回复核
+            </Button>
+            <div className="flex items-center gap-2">
+              {followIndex > 0 ? (
+                <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setFollowIndex(followIndex - 1)}>
+                  上一问
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                size="sm"
+                disabled={busy}
+                onClick={() => setFollowIndex(followIndex + 1 < extras.followups!.length ? followIndex + 1 : null)}
+              >
+                {followIndex + 1 === extras.followups!.length ? "完成补问" : supplement.answer.trim() ? "下一问" : "跳过这问"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : card ? (
+        <ProfileQuestion card={card} answer={answer} disabled={busy} onChange={changeAnswer} />
+      ) : (
+        <ul aria-label="画像内容" className="min-w-0 divide-y rounded-xl border bg-card px-4">
+          {PROFILE_CARDS.map((item) => {
+            const lines = profileItems(answers[item.id])
+            return (
+              <li key={item.id} className="flex min-w-0 items-start justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground">{item.label}</p>
+                  <p className="break-words whitespace-pre-line text-xs text-muted-foreground">
+                    {lines.join(" · ") || "未填写"}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  aria-label={`修改${item.label}`}
+                  disabled={busy}
+                  onClick={() => onSelectStep(item.id)}
+                >
+                  <PencilIcon aria-hidden />
+                  {lines.length ? "修改" : "补充"}
+                </Button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      {showAssist && !supplement ? (
+        <div data-slot="profile-assistant" className="grid min-w-0 grid-cols-1 gap-2 rounded-xl border bg-muted/30 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <SparklesIcon aria-hidden className="size-4 text-primary" />
+              画像助手
+            </span>
+            {model.state === "available" && model.renderPicker ? (
+              <div className="min-w-0 max-w-full" inert={busy}>
+                {model.renderPicker(aiModel, (next) => {
+                  cancelAssist()
+                  setAssistantPick(next)
+                })}
+              </div>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                {model.state === "loading" ? "读取模型中…" : "先在阶段 2 配通模型后可用"}
+              </span>
+            )}
+          </div>
+          {generating ? (
+            <div className="flex items-center justify-between gap-2 text-sm" role="status">
+              <span>
+                {generating === "polish"
+                  ? "正在润色…"
+                  : generating === "questions"
+                    ? "正在准备补问…"
+                    : generating === "organize"
+                      ? "正在整理草稿…"
+                      : "正在写画像速写…"}
+              </span>
+              <Button type="button" size="sm" variant="outline" onClick={cancelAssist}>
+                取消
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              {card ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!canGenerate || externalBusy}
+                  onClick={() => void ask({ kind: "polish", section: card.id, text: freeText })}
+                >
+                  帮我理成一条
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!canGenerate || externalBusy}
+                    onClick={() => void ask({ kind: "summary", answers })}
+                  >
+                    {extras.summary ? "重写速写" : "生成画像速写"}
+                  </Button>
+                  {extras.followups?.length ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={externalBusy}
+                      onClick={() => {
+                        cancelAssist()
+                        setFollowIndex(0)
+                      }}
+                    >
+                      继续补问（{answered.length}/{extras.followups.length}）
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!canGenerate || externalBusy}
+                      onClick={() => void ask({ kind: "questions", answers })}
+                    >
+                      让小准再问几个问题
+                    </Button>
+                  )}
+                  {answered.length > 0 ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!canGenerate || externalBusy}
+                      onClick={() => void ask({ kind: "organize", answers, followups: answered })}
+                    >
+                      整理补问为草稿
+                    </Button>
+                  ) : null}
+                </>
+              )}
+            </div>
+          )}
+          {aiError ? (
+            <p role="alert" className="text-xs text-destructive">
+              {aiError}
+            </p>
+          ) : null}
+          {result?.kind === "polish" ? (
+            <div className="grid min-w-0 gap-2 text-sm">
+              {result.bullets.map((line) => (
+                <div key={line} className="flex min-w-0 items-center justify-between gap-2">
+                  <p className="min-w-0 break-words">{line}</p>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    disabled={answer.lines.length >= 12 || profileItems(answer).includes(line)}
+                    onClick={() => changeAnswer({ ...answer, lines: [...answer.lines, line] })}
+                  >
+                    用这句
+                  </Button>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {result?.kind === "organize" && Object.keys(result.additions).length > 0 ? (
+            <div className="grid gap-2 rounded-lg bg-card p-3 text-sm">
+              <p className="font-medium">建议追加的内容</p>
+              {PROFILE_CARDS.map((item) =>
+                result.additions[item.id]?.map((line) => (
+                  <p key={`${item.id}:${line}`} className="break-words text-xs text-muted-foreground">
+                    {item.label}：{line}
+                  </p>
+                )),
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" size="sm" variant="outline" onClick={() => acceptAdditions(result.additions)}>
+                  加入待确认稿
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={cancelAssist}>
+                  不用
+                </Button>
+              </div>
+            </div>
+          ) : null}
+          {isReview && extras.summary ? (
+            <div className="space-y-1 rounded-lg bg-card p-3">
+              <p className="text-xs font-medium text-muted-foreground">画像速写 · 不替代原回答</p>
+              <p className="break-words whitespace-pre-line text-sm leading-6">{extras.summary}</p>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
+}
 
 const STAGES: readonly StageStepperItem[] = [
   { id: "showcase", title: "认识工作台" },
@@ -895,16 +1309,41 @@ export function ResearchFirstRunModal({
         <SideRays origin="top-right" dust={0.22} />
       </div>
 
-      {/* Subtle top-right safety escape bar over the dusk cloud sea */}
-      {onExitToHost ? (
-        <div className="absolute top-3 right-4 z-20 flex items-center gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={onExitToHost}>
-            返回 DSH 会话
-          </Button>
+      {/* Top overlay chrome inside fixed-dark carbon scope so buttons never leak light-mode surface */}
+      <div
+        data-theme="carbon"
+        style={{ colorScheme: "dark" }}
+        className="dark pointer-events-none absolute inset-x-5 top-4 z-20 flex items-center justify-between gap-4 text-foreground"
+      >
+        <div className="flex items-center gap-2 opacity-85">
+          <WerdenLogo className="size-4.5" />
+          <span className="text-xs font-semibold tracking-tight text-foreground/90">
+            Werden Science
+          </span>
         </div>
-      ) : null}
+        <div className="pointer-events-auto flex items-center gap-2">
+          {onDefer ? (
+            <button
+              type="button"
+              onClick={onDefer}
+              className="inline-flex h-7 cursor-pointer items-center rounded-lg border border-border/45 bg-background/45 px-2.5 text-xs font-medium text-foreground/90 backdrop-blur-md transition-colors hover:bg-background/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              稍后继续
+            </button>
+          ) : null}
+          {onExitToHost ? (
+            <button
+              type="button"
+              onClick={onExitToHost}
+              className="inline-flex h-7 cursor-pointer items-center rounded-lg border border-border/70 bg-background/65 px-2.5 text-xs font-medium text-foreground/90 backdrop-blur-md transition-colors hover:bg-background/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              返回 DSH 会话
+            </button>
+          ) : null}
+        </div>
+      </div>
 
-      {/* Compact focused obsidian composition: unboxed floating stepper + unboxed floating vertical progress + tighter glass island */}
+      {/* True centered obsidian composition: floating stepper + tight 16:10 glass island sharing exact center axis */}
       <div
         role="dialog"
         aria-modal="true"
@@ -913,10 +1352,10 @@ export function ResearchFirstRunModal({
         data-theme="carbon"
         data-visual-variant={visualVariant}
         style={{ colorScheme: "dark" }}
-        className="dark relative z-10 flex h-[min(660px,90dvh)] w-[min(780px,94vw)] flex-col gap-4 text-foreground"
+        className="dark relative z-10 flex h-[min(672px,88dvh)] w-[min(740px,92vw)] flex-col gap-4 text-foreground"
       >
-        {/* Unboxed Floating Top Stepper (@ss-components/stepper-11) — zero box, zero background */}
-        <header className="relative flex shrink-0 items-center justify-center px-8 pt-1">
+        {/* Unboxed Floating Top Stepper (@ss-components/stepper-11) — 100% centered and symmetric */}
+        <header className="relative flex shrink-0 items-center justify-center px-4 pt-1">
           <StageStepper
             steps={STAGES}
             activeIndex={stageIndex}
@@ -928,9 +1367,8 @@ export function ResearchFirstRunModal({
             className="w-full max-w-xl"
           />
 
-          {allBackgroundTasks.length > 0 || onDefer ? (
+          {allBackgroundTasks.length > 0 ? (
             <div className="absolute top-1 right-0 flex items-center gap-2">
-              {allBackgroundTasks.length > 0 ? (
                 <div className="relative">
                   <Button
                     type="button"
@@ -977,47 +1415,12 @@ export function ResearchFirstRunModal({
                     </div>
                   ) : null}
                 </div>
-              ) : null}
-
-              {onDefer ? (
-                <Button type="button" variant="ghost" size="xs" onClick={onDefer}>
-                  稍后继续
-                </Button>
-              ) : null}
             </div>
           ) : null}
         </header>
 
-        {/* Unboxed Floating Left Vertical Progress + Fixed-Dimension Main Content Area */}
-        <div
-          className={cn(
-            "flex min-h-0 flex-1 items-stretch",
-            visualVariant === "obsidian-framed" ? "gap-3.5" : "gap-5",
-          )}
-        >
-          {/* Unboxed Floating Left Vertical Large Top-to-Bottom Progress (@ss-components/progress-12) */}
-          <aside
-            aria-label="当前阶段进度"
-            className="flex w-12 shrink-0 flex-col items-center justify-between gap-3 py-3"
-          >
-            <span className="font-mono text-xs font-semibold tabular-nums text-foreground drop-shadow-sm">
-              {subProgress.percent}%
-            </span>
-            <div className="flex min-h-0 flex-1 items-stretch py-1">
-              <Progress
-                orientation="vertical"
-                fillDirection="top-to-bottom"
-                size="large"
-                value={subProgress.percent}
-                aria-label={`当前阶段进度 ${subProgress.percent}%`}
-              />
-            </div>
-            <span className="font-mono text-xs font-medium tabular-nums text-foreground/80 drop-shadow-sm">
-              {subProgress.index + 1}/{subProgress.total}
-            </span>
-          </aside>
-
-          {/* Main Stage Column (tight, zero wasted horizontal whitespace, zero bottom footer bar) */}
+        {/* Centered Main Stage Column (zero asymmetric side rail) */}
+        <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div
               data-slot="research-first-run-panel"
@@ -1030,9 +1433,25 @@ export function ResearchFirstRunModal({
                     : "rounded-3xl border border-border/60 bg-background/82 shadow-2xl ring-1 ring-border/35 backdrop-blur-2xl",
               )}
             >
-              {/* Unified Panel Top Row: Heading on left + Skip & Prev/Next arrows on right (replaces bottom footer!) */}
-              <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-4 pb-2.5">
-                <h3 className="min-w-0 truncate text-sm font-semibold text-foreground">{panelHeading}</h3>
+              {/* Slim hairline progress bar integrated into modal top edge (matches Carbon warm-gold primary) */}
+              <div
+                aria-label={`当前阶段进度 ${subProgress.percent}%`}
+                className="h-0.5 w-full shrink-0 bg-muted/40"
+              >
+                <div
+                  className="h-full bg-primary transition-all duration-300"
+                  style={{ width: `${subProgress.percent}%` }}
+                />
+              </div>
+
+              {/* Unified Panel Top Row: Heading + step counter on left, Skip & Prev/Next arrows on right */}
+              <div className="flex shrink-0 items-center justify-between gap-3 px-6 pt-3.5 pb-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <h3 className="min-w-0 truncate text-sm font-semibold text-foreground">{panelHeading}</h3>
+                  <span className="shrink-0 rounded-full bg-muted/60 px-2 py-0.5 font-mono text-2xs font-medium tabular-nums text-muted-foreground">
+                    {subProgress.index + 1} / {subProgress.total}
+                  </span>
+                </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   {stage === "showcase" ? (
                     <Button
@@ -1096,9 +1515,9 @@ export function ResearchFirstRunModal({
                 </div>
               </div>
 
-              {/* STAGE 1 (M1): 7-Slide Native Thumbnail Carousel (full-bleed edge-to-edge GIF, zero bottom footer) */}
+              {/* STAGE 1 (M1): 7-Slide Native Thumbnail Carousel (full-bleed edge-to-edge GIF, zero scrollbar) */}
               {stage === "showcase" ? (
-                <div className="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto px-5 pb-4">
+                <div className="flex min-h-0 flex-1 flex-col justify-between overflow-hidden px-6 pb-5">
                   {(() => {
                     const slide = activeSlide
                     const activeIdx = Math.max(
@@ -1107,77 +1526,80 @@ export function ResearchFirstRunModal({
                     )
                     const currentClip = slide.clips[activeIdx] ?? slide.clips[0]!
                     return (
-                      <div key={slide.id} className="flex min-h-0 flex-1 flex-col justify-between gap-3">
-                        <Carousel
-                          aria-label={slide.railLabel}
-                          index={activeIdx}
-                          onIndexChange={(nextIndex) => {
-                            const nextClip = slide.clips[nextIndex]
-                            if (nextClip) setActiveClipId(nextClip.id)
-                          }}
-                          showArrows={false}
-                          showDots={false}
-                          align="center"
-                          gap={12}
-                        >
-                          {slide.clips.map((clip, clipIdx) => {
-                            const isCurrent = clipIdx === activeIdx
-                            const clipMedia = resolveOnboardingMedia(
-                              mediaBaseUrl,
-                              clip.code,
-                              clip.mediaUrl,
-                              clip.posterUrl,
-                            )
-                            const resolvedSrc =
-                              isCurrent && shouldAnimate
-                                ? (clipMedia.mediaUrl ?? clipMedia.posterUrl)
-                                : (clipMedia.posterUrl ?? clipMedia.mediaUrl)
-                            return (
-                              <CarouselItem key={clip.id}>
-                                <div className="relative flex h-98 w-full items-center justify-center overflow-hidden rounded-2xl border border-border/55 bg-background">
-                                  {resolvedSrc ? (
-                                    <img
-                                      src={resolvedSrc}
-                                      alt={clip.title}
-                                      loading="eager"
-                                      className="size-full object-contain"
-                                    />
-                                  ) : (
-                                    <ClipVisualStage
-                                      clip={clip}
-                                      isPlaying={isCurrent}
-                                      shouldAnimate={shouldAnimate}
-                                    />
-                                  )}
-                                  {resolvedSrc ? (
-                                    <Button
-                                      type="button"
-                                      size="icon-xs"
-                                      variant="secondary"
-                                      onClick={() =>
-                                        setLightbox({
-                                          title: clip.title,
-                                          subtitle: clip.caption,
-                                          src:
-                                            (shouldAnimate ? clipMedia.mediaUrl : clipMedia.posterUrl) ??
-                                            resolvedSrc,
-                                        })
-                                      }
-                                      className="absolute top-2.5 right-2.5"
-                                      aria-label={`放大预览 ${clip.title}`}
-                                    >
-                                      <Maximize2Icon />
-                                    </Button>
-                                  ) : null}
-                                </div>
-                              </CarouselItem>
-                            )
-                          })}
-                        </Carousel>
+                      <div key={slide.id} className="flex min-h-0 flex-1 flex-col justify-between gap-3.5">
+                        <div className="min-h-0 flex-1">
+                          <Carousel
+                            aria-label={slide.railLabel}
+                            index={activeIdx}
+                            onIndexChange={(nextIndex) => {
+                              const nextClip = slide.clips[nextIndex]
+                              if (nextClip) setActiveClipId(nextClip.id)
+                            }}
+                            showArrows={false}
+                            showDots={false}
+                            align="center"
+                            gap={12}
+                            className="h-full"
+                          >
+                            {slide.clips.map((clip, clipIdx) => {
+                              const isCurrent = clipIdx === activeIdx
+                              const clipMedia = resolveOnboardingMedia(
+                                mediaBaseUrl,
+                                clip.code,
+                                clip.mediaUrl,
+                                clip.posterUrl,
+                              )
+                              const resolvedSrc =
+                                isCurrent && shouldAnimate
+                                  ? (clipMedia.mediaUrl ?? clipMedia.posterUrl)
+                                  : (clipMedia.posterUrl ?? clipMedia.mediaUrl)
+                              return (
+                                <CarouselItem key={clip.id}>
+                                  <div className="relative mx-auto flex h-92 w-full items-center justify-center overflow-hidden rounded-xl bg-background/95 ring-1 ring-border/45">
+                                    {resolvedSrc ? (
+                                      <img
+                                        src={resolvedSrc}
+                                        alt={clip.title}
+                                        loading="eager"
+                                        className="size-full object-cover"
+                                      />
+                                    ) : (
+                                      <ClipVisualStage
+                                        clip={clip}
+                                        isPlaying={isCurrent}
+                                        shouldAnimate={shouldAnimate}
+                                      />
+                                    )}
+                                    {resolvedSrc ? (
+                                      <Button
+                                        type="button"
+                                        size="icon-xs"
+                                        variant="secondary"
+                                        onClick={() =>
+                                          setLightbox({
+                                            title: clip.title,
+                                            subtitle: clip.caption,
+                                            src:
+                                              (shouldAnimate ? clipMedia.mediaUrl : clipMedia.posterUrl) ??
+                                              resolvedSrc,
+                                          })
+                                        }
+                                        className="absolute top-2.5 right-2.5"
+                                        aria-label={`放大预览 ${clip.title}`}
+                                      >
+                                        <Maximize2Icon />
+                                      </Button>
+                                    ) : null}
+                                  </div>
+                                </CarouselItem>
+                              )
+                            })}
+                          </Carousel>
+                        </div>
 
-                        {/* Clean active clip title + properly proportioned 16:10 filmstrip thumbnails */}
-                        <div className="flex flex-col items-center gap-2">
-                          <p className="max-w-full truncate text-xs font-medium text-muted-foreground">
+                        {/* Clean active clip title + labeled 16:10 filmstrip thumbnails */}
+                        <div className="flex shrink-0 flex-col items-center gap-2">
+                          <p className="max-w-full truncate text-xs font-medium text-foreground/85">
                             {currentClip.title}
                           </p>
                           <div className="flex w-full items-center justify-center gap-2.5">
@@ -1198,24 +1620,29 @@ export function ResearchFirstRunModal({
                                   aria-current={selected}
                                   onClick={() => setActiveClipId(clip.id)}
                                   className={cn(
-                                    "relative h-16 w-28 shrink-0 cursor-pointer overflow-hidden rounded-lg border bg-background transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                    "group/thumb relative flex w-30 shrink-0 cursor-pointer flex-col overflow-hidden rounded-lg border bg-background/90 transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                     selected
-                                      ? "border-primary ring-1 ring-primary"
-                                      : "border-border/65 opacity-60 hover:opacity-100",
+                                      ? "border-primary ring-1 ring-primary/50"
+                                      : "border-border/60 opacity-65 hover:opacity-100",
                                   )}
                                 >
-                                  {thumbSrc ? (
-                                    <img
-                                      src={thumbSrc}
-                                      alt=""
-                                      loading="eager"
-                                      className="size-full object-contain"
-                                    />
-                                  ) : (
-                                    <span className="flex size-full items-center justify-center px-1 text-xs text-muted-foreground">
-                                      {clip.tag}
-                                    </span>
-                                  )}
+                                  <span className="relative flex h-14 w-full items-center justify-center overflow-hidden bg-muted/30">
+                                    {thumbSrc ? (
+                                      <img
+                                        src={thumbSrc}
+                                        alt=""
+                                        loading="eager"
+                                        className="size-full object-cover"
+                                      />
+                                    ) : (
+                                      <span className="px-1 text-2xs text-muted-foreground">
+                                        {clip.tag}
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span className="truncate px-1.5 py-1 text-center text-2xs font-medium text-foreground/85">
+                                    {clip.tag}
+                                  </span>
                                 </button>
                               )
                             })}

@@ -142,6 +142,7 @@ function toSentenceEntry(entry: ResearchExperimentEntry): ResearchTextMaterialEn
 export interface ExperimentLibraryPanelProps {
   experiments?: readonly ResearchExperimentEntry[]
   landscape?: ResearchExperimentLandscape
+  statusPill?: React.ReactNode
   onSelectProvenance?: (payload: ResearchSentenceDetailPayload) => void
   onCreateExperiment?: (input: ResearchExperimentCreateInput) => Promise<ResearchExperimentEntry>
   onUpdateExperimentTags?: (entryId: string, tags: readonly string[]) => Promise<ResearchExperimentEntry>
@@ -151,6 +152,7 @@ export interface ExperimentLibraryPanelProps {
 export function ExperimentLibraryPanel({
   experiments = [],
   landscape,
+  statusPill,
   onSelectProvenance,
   onCreateExperiment,
   onUpdateExperimentTags,
@@ -345,9 +347,9 @@ export function ExperimentLibraryPanel({
   }
 
   return (
-    <div data-slot="experiment-library-panel" data-subview={subView} className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="实验库视图" data-slot="experiment-subview-tabs" className="inline-flex items-center rounded-lg border border-border bg-muted/70 p-0.5">
+    <div data-slot="experiment-library-panel" data-subview={subView} className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-1.5">
+        <div role="tablist" aria-label="实验库视图" data-slot="experiment-subview-tabs" className="inline-flex items-center rounded-lg bg-muted/65 p-0.5 ring-1 ring-border/60">
           {([
             { id: "landscape", label: "总览", icon: LayersIcon },
             { id: "metrics", label: "查指标", icon: BarChart3Icon },
@@ -364,21 +366,26 @@ export function ExperimentLibraryPanel({
                 data-experiment-view={tab.id}
                 onClick={() => setSubView(tab.id)}
                 className={cn(
-                  "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-xs transition-colors",
+                  "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs transition-colors",
                   active ? "bg-card font-medium text-card-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Icon className="size-3.5" aria-hidden />
+                <Icon strokeWidth={1.5} className="size-3.5" aria-hidden />
                 {tab.label}
               </button>
             )
           })}
         </div>
-        <Button type="button" variant="outline" size="sm" data-slot="experiment-quick-add-toggle" onClick={() => setQuickAddOpen((v) => !v)}>
-          {quickAddOpen ? <XIcon aria-hidden /> : <PlusIcon aria-hidden />}
-          + 快速录入
-        </Button>
+        <div className="flex items-center gap-2">
+          {statusPill}
+          <Button type="button" variant="outline" size="sm" data-slot="experiment-quick-add-toggle" onClick={() => setQuickAddOpen((v) => !v)}>
+            {quickAddOpen ? <XIcon strokeWidth={1.5} className="size-3.5" aria-hidden /> : <PlusIcon strokeWidth={1.5} className="size-3.5" aria-hidden />}
+            快速录入
+          </Button>
+        </div>
       </div>
+
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5">
 
       {panelError ? (
         <p role="alert" data-slot="experiment-error-alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-foreground">
@@ -421,34 +428,53 @@ export function ExperimentLibraryPanel({
       ) : null}
 
       {subView === "landscape" ? (
-        <div data-slot="experiment-landscape-view" className="flex flex-col gap-4">
+        <div data-slot="experiment-landscape-view" className="flex flex-col gap-6">
           {effectiveLandscape.domains.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">暂无实验条目，可点击右上角「+ 快速录入」或解析论文自动抽取。</p>
+            <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">暂无实验条目，可点击右上角「快速录入」或解析论文自动抽取。</p>
           ) : (
             effectiveLandscape.domains.map((dom) => (
-              <section key={dom.taskDomain} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-foreground">{dom.taskDomain}</h3>
-                  <span className="text-xs text-muted-foreground">{dom.datasets.length} 个基准数据集</span>
+              <section
+                key={dom.taskDomain}
+                className={cn("flex flex-col gap-3", dom.datasets.length === 1 && "max-w-2xl")}
+              >
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <h3 className="text-xs font-semibold tracking-wide text-muted-foreground">{dom.taskDomain}</h3>
+                  <span className="text-xs text-muted-foreground tabular-nums">{dom.datasets.length} 个基准数据集</span>
                 </div>
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div
+                  className={cn(
+                    "grid grid-cols-1 gap-3",
+                    dom.datasets.length > 1 && "@2xl/library:grid-cols-2"
+                  )}
+                >
                   {dom.datasets.map((ds) => (
-                    <div key={ds.dataset} className="flex flex-col gap-2.5 rounded-xl border border-border/70 bg-background p-3.5">
+                    <div key={ds.dataset} className="flex flex-col gap-3 rounded-xl border border-border/75 bg-card p-4 transition-colors hover:border-border">
                       <div className="flex items-center justify-between gap-2">
-                        <strong className="text-sm text-foreground">{ds.dataset}</strong>
-                        <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">{ds.latestYm || "近期"} · {ds.entryCount} 条</span>
+                        <strong className="truncate text-sm font-semibold text-foreground">{ds.dataset}</strong>
+                        <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">{ds.latestYm || "近期"} · {ds.entryCount} 条</span>
                       </div>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {ds.topMetrics.map((tm) => (
-                          <span key={tm.metricName} className="rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-foreground">
-                            {tm.metricName} {directionSymbol(tm.direction)} {tm.bestValue}{tm.unit ? ` ${tm.unit}` : ""} · {tm.methodName}
-                          </span>
+                          <div key={tm.metricName} className="flex flex-col gap-1 rounded-lg bg-muted/45 px-3 py-2">
+                            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                              <span className="truncate">{tm.metricName}</span>
+                              <span className={cn("font-mono", tm.direction === "lower_better" ? "text-info" : tm.direction === "higher_better" ? "text-success" : "text-muted-foreground")}>
+                                {directionSymbol(tm.direction)}
+                              </span>
+                            </span>
+                            <span className="flex items-baseline justify-between gap-2">
+                              <span className="text-base font-semibold tracking-tight text-foreground tabular-nums">
+                                {tm.bestValue}{tm.unit ? ` ${tm.unit}` : ""}
+                              </span>
+                              <span className="truncate text-xs text-muted-foreground">{tm.methodName}</span>
+                            </span>
+                          </div>
                         ))}
                       </div>
-                      <div className="flex flex-wrap gap-1.5 text-xs text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-1.5 border-t border-border/50 pt-2.5 text-xs">
                         {ds.representativeMethods.map((m) => (
-                          <button key={m.entryId} type="button" onClick={() => handleOpenProvenance(m)} className="cursor-pointer rounded-md border border-border px-2 py-0.5 text-foreground hover:bg-accent">
-                            {m.methodName} ({m.publishedYm})
+                          <button key={m.entryId} type="button" onClick={() => handleOpenProvenance(m)} className="cursor-pointer rounded-md bg-muted/60 px-2 py-0.5 text-foreground/85 transition-colors hover:bg-accent hover:text-accent-foreground">
+                            {m.methodName} <span className="text-muted-foreground tabular-nums">({m.publishedYm})</span>
                           </button>
                         ))}
                       </div>
@@ -580,6 +606,7 @@ export function ExperimentLibraryPanel({
           ) : null}
         </div>
       ) : null}
+      </div>
     </div>
   )
 }

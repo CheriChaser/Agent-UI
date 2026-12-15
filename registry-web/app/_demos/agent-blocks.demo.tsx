@@ -12,7 +12,6 @@ import {
 import { ResearchQuestionCanvas } from "@/registry/blocks/agent-ui/research-canvas/research-question-canvas"
 import { TeamHubDemo } from "@/app/research-workbench/team-hub-demo"
 import { ResearchWorkbenchDemo } from "@/app/research-workbench/research-demo"
-import { ResearchReadingDemo } from "@/app/research-workbench/reading-demo"
 import { TopicCreateWizard } from "@/registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard"
 import {
   DEFAULT_DRAFT,
@@ -21,11 +20,8 @@ import {
   type DraftSession,
   type TopicDraft,
 } from "@/registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard-data"
-import { FirstRunDemo } from "@/app/research-workbench/first-run-demo"
 import { TexVisualEditor } from "@/registry/blocks/agent-ui/tex-visual-editor"
-import { PaperDetailDrawerDemo } from "@/app/_demos/paper-detail-drawer-demo"
 import { CreateCardSchemes } from "@/registry/blocks/agent-ui/screens/create-card-schemes"
-import { SettingsModal } from "@/registry/blocks/agent-ui/screens/settings-modal"
 import { SignInShowcase } from "@/registry/blocks/agent-ui/screens/sign-in-showcase"
 import { UploadDocuments } from "@/registry/blocks/agent-ui/screens/upload-documents"
 import { DshSkeletonThread } from "@/app/_demos/dsh-skeleton-thread"
@@ -361,22 +357,6 @@ const SCREEN_ENTRIES: ShowcaseEntry[] = [
 
 <CreateCardSchemes />`,
     render: () => <CreateCardSchemes />,
-  },
-  {
-    id: "block-settings-modal",
-    group: "L2 · 工作台屏幕",
-    navTitle: "设置",
-    title: "设置窗 (Settings Modal)",
-    badge: "屏幕",
-    sourceOrigin: "custom-block",
-    registryName: "block-settings-modal",
-    sourcePath: "registry-web/registry/blocks/agent-ui/screens/settings-modal.tsx",
-    description: "左侧分组导航，右侧换页面。改资料后底部会短暂显示已保存。",
-    keywords: "settings modal profile appearance billing 设置 资料 外观 账单",
-    usageSnippet: `import { SettingsModal } from "@/components/blocks/agent-ui/screens/settings-modal"
-
-<SettingsModal embedded />`,
-    render: () => <SettingsModal embedded />,
   },
   {
     id: "block-upload-documents",
@@ -722,31 +702,6 @@ export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
 />`,
     render: () => <TexVisualDemo />,
   },
-  {
-    id: "block-paper-detail-drawer",
-    group: "L2 · 文献阅读与写作",
-    navTitle: "论文详情抽屉",
-    title: "论文详情抽屉 (右侧贴边)",
-    badge: "文献",
-    sourceOrigin: "custom-block",
-    registryName: "block-paper-detail-drawer",
-    sourcePath: "registry-web/registry/blocks/agent-ui/paper-detail-drawer.tsx",
-    description:
-      "贴右缘、无遮罩、无圆角。题录可改，四步管线，期刊、引用、笔记、附件和标签都在抽屉里。点外部或按 Esc 收起；引文弹层开着时 Esc 先关弹层。左侧滚轮仍滚动列表。",
-    keywords:
-      "paper detail drawer literature citation notes tags 论文 详情 抽屉 引用 笔记 标签",
-    usageSnippet: `import { PaperDetailDrawer } from "@/components/blocks/agent-ui/paper-detail-drawer"
-
-<div className="relative h-[720px]">
-  <PaperDetailDrawer
-    open={open}
-    onOpenChange={setOpen}
-    paper={paper}
-    onTitleChange={setTitle}
-  />
-</div>`,
-    render: () => <PaperDetailDrawerDemo />,
-  },
   ...SCREEN_ENTRIES,
   {
     id: "block-agent-workspace",
@@ -780,66 +735,17 @@ import { ComposerPanel } from "@/components/blocks/agent-ui/composer-panel"
     render: () => <AgentTemplate />,
   },
   {
-    id: "block-research-reading",
-    group: "L2 · 智能体复合块",
-    navTitle: "对象阅读",
-    title: "对象阅读 · 可核对的选段与原文",
-    badge: "工作台",
-    sourceOrigin: "custom-block",
-    registryName: "block-research-reading",
-    sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/research-reading.tsx",
-    description: "方向键切换页签，检查样本列头，在正文中选择文字或点开不同位置的同一条引文。仅使用本地演示数据。",
-    keywords: "research reading object detail evidence tabs 对象 阅读 选段 证据",
-    usageSnippet: `import { StageTabs } from "@/components/blocks/agent-ui/research-workbench/research-reading"
-
-<StageTabs label="实验内容" panelId={panelId} value={stage} options={stages} onChange={setStage} />`,
-    render: () => <ResearchReadingDemo />,
-  },
-  {
-    id: "block-research-onboarding",
-    group: "L2 · 智能体复合块",
-    navTitle: "科研首启引导",
-    title: "科研首启引导 · 研究者画像与逐项设置",
-    badge: "首启",
-    sourceOrigin: "custom-block",
-    registryName: "block-research-onboarding",
-    sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/research-onboarding.tsx",
-    description: "连接应用面板中的八张研究者画像问答卡。逐题保存草稿，确认后在原位选择模型和偏好。",
-    keywords: "onboarding connect-app-dialog 科研 首启 引导 画像 问答卡 偏好",
-    usageSnippet: `import { ResearchSetup } from "@/components/blocks/agent-ui/research-workbench/research-onboarding"
-
-<ResearchSetup setup={setup} />`,
-    render: () => <div className="h-[42rem] w-full"><FirstRunDemo /></div>,
-  },
-  {
-    id: "block-research-first-run-flow",
-    group: "L2 · 智能体复合块",
-    navTitle: "四阶段首启流",
-    title: "四阶段统一首启流 · SideRays 光束背景与固定视口模态框",
-    badge: "首启 v2",
-    sourceOrigin: "custom-block",
-    registryName: "block-research-first-run-flow",
-    sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/research-first-run-flow.tsx",
-    description:
-      "暗色 SideRays 体积光束背景上的聚焦玻璃模态壳：无框悬浮分段进度条与左侧竖向进度柱，串联七帧滚播缩略图、AuthCard 登录与原地校验保存配置、八题研究者画像以及新建第一个课题。",
-    keywords: "first-run onboarding side-rays stepper progress carousel 科研 首启 光束 引导",
-    usageSnippet: `import { ResearchFirstRunModal } from "@/components/blocks/agent-ui/research-workbench/research-first-run-flow"
-
-<ResearchFirstRunModal setup={setup} onCreateTopic={createTopic} />`,
-    render: () => <div className="h-[46rem] w-full"><FirstRunDemo /></div>,
-  },
-  {
     id: "block-research-workbench",
     group: "L2 · 智能体复合块",
     navTitle: "科研工作台模板",
-    title: "科研工作台模板 (课题 · 对话 · 画布)",
+    title: "科研工作台模板 (课题 · 对话 · 画布 · 详情 · 设置 · 首启)",
     badge: "旗舰拼装",
     sourceOrigin: "custom-block",
     registryName: "block-research-workbench",
     sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/research-workbench.tsx",
     description:
-      "在多课题总览中查看关联对象，在单课题画布中预览外部引用、共享对象和导出交付物。对话使用演示数据。",
-    keywords: "research workbench science canvas detail 科研 工作台 课题 画布 详情",
+      "一体化 Werden Science 科研工作台：内置顶栏与左栏、课题与会话列表、7 类对象右侧详情面板、设置弹窗以及四阶段 SideRays 首启引导流。对话使用演示数据。",
+    keywords: "research workbench science canvas detail settings onboarding first-run 科研 工作台 课题 画布 详情 设置 首启",
     usageSnippet: `import { ResearchWorkbench } from "@/components/blocks/agent-ui/research-workbench/research-workbench"
 import { ComposerPanel } from "@/components/blocks/agent-ui/composer-panel"
 import { AgentChatThread } from "@/components/blocks/agent-ui/agent-chat-thread"

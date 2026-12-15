@@ -50,9 +50,9 @@ test("每个资产的 files[].path 都真实存在", () => {
 })
 
 test("展位总数、去重与 approval-panel 的双展位", () => {
-  assert.equal(snapshot.stats.placements.total, 193)
-  assert.equal(snapshot.stats.placements.uniqueAssets, 192)
-  assert.deepEqual(snapshot.stats.placements.bySurface, { batch: 72, page: 121 })
+  assert.equal(snapshot.stats.placements.total, 188)
+  assert.equal(snapshot.stats.placements.uniqueAssets, 187)
+  assert.deepEqual(snapshot.stats.placements.bySurface, { batch: 72, page: 116 })
 
   assert.equal(snapshot.duplicates.length, 1)
   assert.deepEqual(snapshot.duplicates[0], {
@@ -185,18 +185,14 @@ test("三个板块覆盖全部展位：单一组件 / 组合组件 / 设计底�
 
   const pageBooths = booths.filter((p) => p.surface === "page")
   const batchBooths = booths.filter((p) => p.surface === "batch")
-  assert.equal(pageBooths.length, 26, "总览页 25 个复合块 + 1 个令牌底座")
-  assert.deepEqual(
-    pageBooths.filter((p) => p.asset === "block-research-reading").map((p) => p.slice),
-    ["compounds"],
-    "对象阅读应有唯一的组合组件展位"
-  )
+  assert.equal(pageBooths.length, 21, "总览页 20 个复合块 + 1 个令牌底座（设置、右侧栏、首启均已整合进科研工作台）")
   assert.ok(pageBooths.some((entry) => entry.asset === "block-topic-create-wizard"))
-  const onboarding = pageBooths.filter((p) => p.asset === "block-research-onboarding")
-  assert.deepEqual(onboarding.map((p) => p.slice), ["compounds"])
-  assert.ok(snapshot.assets.find((a) => a.name === "block-research-onboarding")?.dependencies.includes("connect-app-dialog"))
-  const firstRunFlow = pageBooths.filter((p) => p.asset === "block-research-first-run-flow")
-  assert.deepEqual(firstRunFlow.map((p) => p.slice), ["compounds"])
+  const workbenchBooth = pageBooths.filter((p) => p.asset === "block-research-workbench")
+  assert.deepEqual(workbenchBooth.map((p) => p.slice), ["compounds"])
+  const workbenchDeps = snapshot.assets.find((a) => a.name === "block-research-workbench")?.dependencies ?? []
+  assert.ok(workbenchDeps.includes("block-research-settings"))
+  assert.ok(workbenchDeps.includes("block-research-detail"))
+  assert.ok(workbenchDeps.includes("block-research-first-run-flow"))
   const firstRunDeps = snapshot.assets.find((a) => a.name === "block-research-first-run-flow")?.dependencies ?? []
   assert.ok(firstRunDeps.includes("stage-stepper"))
   assert.ok(firstRunDeps.includes("fx-side-rays"))

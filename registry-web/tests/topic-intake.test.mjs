@@ -40,25 +40,23 @@ const { agentBrandTone } = require('../registry/lib/agent-brands.ts')
 const render = (component, props) => renderToStaticMarkup(React.createElement(component, props))
 const sidebar = { collapsed: false, screen: 'canvas', topics: [], userName: '研究者', showHeaderToggle: true }
 
-test('without topic actions the original four entries and narrow rail are unchanged', () => {
+test('without topic actions the original four entries remain and collapsed hides sidebar completely', () => {
   const html = render(ResearchSidebar, sidebar)
   assert.deepEqual([...html.matchAll(/data-screen="(.*?)"/g)].map(m => m[1]), ['home', 'capabilities', 'library', 'skills'])
   assert.doesNotMatch(html, /research-sidebar-topic|会话库/)
   assert.match(html, /aria-label="对话" aria-current="page"/)
-  const rail = render(ResearchSidebar, { ...sidebar, collapsed: true })
-  assert.doesNotMatch(rail, /research-sidebar-item|research-sidebar-topic/)
-  assert.match(rail, /research-sidebar-exit/)
+  const hidden = render(ResearchSidebar, { ...sidebar, collapsed: true })
+  assert.equal(hidden, '', 'collapsed sidebar hides all content completely without leaving an icon rail')
 })
 
 test('topic library follows agents, is not a global screen and owns the only active state', () => {
-  for (const collapsed of [false, true]) {
-    const html = render(ResearchSidebar, { ...sidebar, collapsed, workspaceHint: '工作区说明', onOpenTopics() {},
-      topicSessionLibrary: { active: true, onOpen() {} } })
-    assert.match(html, /research-sidebar-topics/)
-    assert.match(html, /data-screen="capabilities".*aria-label="会话库" aria-current="page".*research-sidebar-topic-session-library.*data-screen="library"/s)
-    assert.equal(html.match(/research-sidebar-item/g).length, 4)
-    assert.equal(html.match(/aria-current="page"/g).length, 1)
-  }
+  const html = render(ResearchSidebar, { ...sidebar, collapsed: false, workspaceHint: '工作区说明', onOpenTopics() {},
+    topicSessionLibrary: { active: true, onOpen() {} } })
+  assert.match(html, /research-sidebar-topics/)
+  assert.match(html, /data-screen="capabilities".*aria-label="会话库" aria-current="page".*research-sidebar-topic-session-library.*data-screen="library"/s)
+  assert.equal(html.match(/research-sidebar-item/g).length, 4)
+  assert.equal(html.match(/aria-current="page"/g).length, 1)
+  assert.equal(render(ResearchSidebar, { ...sidebar, collapsed: true, onOpenTopics() {}, topicSessionLibrary: { active: true, onOpen() {} } }), '')
   const inactive = render(ResearchSidebar, { ...sidebar, topicSessionLibrary: { active: false, label: '只读历史', onOpen() {} } })
   assert.match(inactive, /aria-label="对话" aria-current="page"/)
   assert.match(inactive, /aria-label="只读历史"/)
@@ -73,7 +71,8 @@ test('host content replaces the stage, not navigation or exit, and the original 
     })
     const active = page(true)
     assert.match(active, /data-slot="research-stage-surface" hidden="" inert="".*name="draft".*data-slot="research-topic-session-library".*只读历史来源/s)
-    assert.match(active, /data-slot="research-topbar-exit"/)
+    assert.match(active, /data-slot="research-sidebar-user-trigger"/)
+    assert.match(active, /data-slot="research-window-close"/)
     assert.match(active, /data-slot="research-sidebar-topic-session-library"/)
     const inactive = page(false)
     assert.doesNotMatch(inactive, /research-topic-session-library|只读历史来源|research-stage-surface" hidden/)

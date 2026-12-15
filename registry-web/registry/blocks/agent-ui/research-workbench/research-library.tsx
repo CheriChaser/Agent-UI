@@ -14,7 +14,14 @@ import {
 
 import { libraryViews, type LibraryView } from "./library-contract"
 import { DerivedLibrary } from "./derived-library"
-import { IngestBanner } from "./ingest-queue"
+import { IngestStatusPill } from "./ingest-queue"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/registry/ui/select"
 import { Skeleton } from "@/registry/ui/skeleton"
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
@@ -257,20 +264,21 @@ function MaterialPreview({
       className="size-full"
       preserveAspectRatio="xMidYMid meet"
     >
-      {[22, 56, 90].map((y, step) => (
+      {[24, 56, 88].map((y, step) => (
         <g key={y}>
           {step < 2 ? (
-            <line x1="26" y1={y + 8} x2="26" y2={y + 26} className="stroke-border" strokeWidth="1.5" />
+            <line x1="28" y1={y + 7} x2="28" y2={y + 25} className="stroke-border" strokeWidth="1.2" />
           ) : null}
-          <circle cx="26" cy={y} r="7" className="fill-primary/15 stroke-primary" strokeWidth="1.4" />
-          <circle cx="26" cy={y} r="2.5" className="fill-primary" />
+          <circle cx="28" cy={y} r="5.5" className="fill-chart-2/15 stroke-chart-2/70" strokeWidth="1.2" />
+          <circle cx="28" cy={y} r="1.8" className="fill-chart-2" />
           <rect
             x="44"
-            y={y - 5}
-            width={step === 1 ? 82 : 98}
-            height="10"
-            rx="4"
-            className="fill-muted-foreground/25"
+            y={y - 4.5}
+            width={step === 1 ? 78 : 94}
+            height="9"
+            rx="4.5"
+            className="fill-muted-foreground/15 stroke-border/70"
+            strokeWidth="0.8"
           />
         </g>
       ))}
@@ -320,7 +328,7 @@ export function ResearchLibrary({
   onCompareExperiments,
   autoOrganize,
   onTriggerAutoOrganize,
-  onOpenWritingPanel,
+  onOpenWritingPanel: _onOpenWritingPanel,
   className,
 }: ResearchLibraryProps) {
   const libraryData = providedLibrary ?? {}
@@ -512,19 +520,25 @@ export function ResearchLibrary({
         </div>
       ) : null}
 
-      {/* 四视图核心入口：扫主图 / 扫结果基准图 / 自定义扫图 / 对比看图 + 资产类型与检索 */}
+      {/* 统一单行主工具栏（四视图各自收敛为清爽的一行筛选 + 搜索 + 紧凑入库状态胶囊） */}
       {(() => {
-        const hasExperimentWorkspace = !providedLibrary || experiments.length > 0 || experimentLandscape !== undefined || onCreateExperiment !== undefined || onCompareExperiments !== undefined || onUpdateExperimentTags !== undefined
-        return (view !== "experiments" || libraryData.experiments !== undefined || !hasExperimentWorkspace)
+        const hasExperimentWorkspace =
+          !providedLibrary ||
+          experiments.length > 0 ||
+          experimentLandscape !== undefined ||
+          onCreateExperiment !== undefined ||
+          onCompareExperiments !== undefined ||
+          onUpdateExperimentTags !== undefined
+        return view !== "experiments" || !hasExperimentWorkspace
       })() ? (
-      <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3 py-1.5">
+      <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-1.5">
         {view === "materials" ? (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <div
               role="tablist"
               aria-label="图表库扫图视图"
               data-slot="figure-view-modes"
-              className="inline-flex items-center rounded-lg border bg-muted/70 p-0.5"
+              className="inline-flex items-center rounded-lg bg-muted/65 p-0.5 ring-1 ring-border/60"
             >
               {MATERIAL_VIEW_MODES.map((m) => {
                 const active = mode === m.key
@@ -549,7 +563,7 @@ export function ResearchLibrary({
                 )
               })}
             </div>
-            <div role="tablist" aria-label="素材类型" className="flex min-w-0 items-center gap-1 overflow-x-auto">
+            <div role="tablist" aria-label="素材类型" className="flex min-w-0 items-center gap-0.5 overflow-x-auto">
               {FILTERS.map((option) => {
                 const active = filter === option.key
                 return (
@@ -560,14 +574,14 @@ export function ResearchLibrary({
                     aria-selected={active}
                     onClick={() => setFilter(option.key)}
                     className={cn(
-                      "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2 text-xs whitespace-nowrap outline-none transition-colors",
+                      "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 text-xs whitespace-nowrap outline-none transition-colors",
                       active
-                        ? "border-border/80 bg-card font-medium text-card-foreground shadow-2xs"
-                        : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                        ? "bg-accent/80 font-medium text-foreground"
+                        : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
                     )}
                   >
                     <span>{option.label}</span>
-                    <span className="text-muted-foreground tabular-nums">{materialCount(option.key)}</span>
+                    <span className="text-muted-foreground/80 tabular-nums">{materialCount(option.key)}</span>
                   </button>
                 )
               })}
@@ -577,7 +591,7 @@ export function ResearchLibrary({
           <div
             role="tablist"
             aria-label="论文状态"
-            className="flex min-w-0 items-center gap-1 overflow-x-auto"
+            className="inline-flex min-w-0 items-center overflow-x-auto rounded-lg bg-muted/65 p-0.5 ring-1 ring-border/60"
           >
             {(
               [
@@ -596,28 +610,62 @@ export function ResearchLibrary({
                   aria-selected={active}
                   onClick={() => setPaperFilter(option.key)}
                   className={cn(
-                    "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                    "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
                     active
-                      ? "border-border/80 bg-card font-medium text-card-foreground shadow-2xs"
-                      : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                      ? "bg-card font-medium text-card-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
                   )}
                 >
                   <span>{option.label}</span>
-                  <span className="text-muted-foreground tabular-nums">
+                  <span className="text-muted-foreground/80 tabular-nums">
                     {paperCount(option.key)}
                   </span>
                 </button>
               )
             })}
           </div>
-        ) : view === "sentences" ? <div className="flex min-w-0 flex-wrap gap-2">{([['section','章节',section,setSection],['intent','写作意图',intent,setIntent]] as const).map(([key,label,value,setValue]) => <select key={key} aria-label={label} className="max-w-full rounded-md border bg-background p-1 text-xs" value={value} onChange={e => setValue(e.target.value)}><option value="">全部{label}</option>{Array.from(new Set([value,...(libraryData.sentences ?? []).map(s => s[key])])).filter(Boolean).map(v => <option key={v} value={v}>{v}</option>)}</select>)}</div> : <span className="text-xs text-muted-foreground">实验指标</span>}
+        ) : view === "sentences" ? (
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {(
+              [
+                ["section", "章节", section, setSection],
+                ["intent", "写作意图", intent, setIntent],
+              ] as const
+            ).map(([key, label, value, setValue]) => {
+              const options = Array.from(
+                new Set([value, ...(libraryData.sentences ?? []).map((s) => s[key])])
+              ).filter(Boolean)
+              return (
+                <Select
+                  key={key}
+                  value={value || "__all__"}
+                  onValueChange={(next) => setValue(next === "__all__" ? "" : next)}
+                >
+                  <SelectTrigger size="sm" aria-label={label} className="w-auto min-w-28">
+                    <SelectValue placeholder={`全部${label}`} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">全部{label}</SelectItem>
+                    {options.map((v) => (
+                      <SelectItem key={v} value={v}>
+                        {v}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )
+            })}
+          </div>
+        ) : (
+          <span className="text-xs font-medium text-muted-foreground">实验指标</span>
+        )}
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 @3xl/library:flex-none">
           <label
             data-slot="research-library-search"
-            className="flex h-8 w-44 items-center gap-2 rounded-md border border-border/80 bg-card px-2.5 text-xs transition-colors focus-within:ring-2 focus-within:ring-ring/40 @lg/library:w-64"
+            className="flex h-8 min-w-36 flex-1 items-center gap-2 rounded-lg border border-border/75 bg-card px-2.5 text-xs transition-colors focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/30 @3xl/library:w-60 @3xl/library:flex-none"
           >
-            <SearchIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+            <SearchIcon aria-hidden strokeWidth={1.5} className="size-3.5 shrink-0 text-muted-foreground" />
             <span className="sr-only">搜索</span>
             <input
               type="search"
@@ -625,22 +673,31 @@ export function ResearchLibrary({
               onChange={(event) => setQuery(event.target.value)}
               placeholder={
                 view === "materials"
-                  ? "检索中文标签、图注、论文…"
-                  : view === "papers" ? "按标题或作者找论文…" : view === "sentences" ? "描述要找的原句…" : "检索实验指标…"
+                  ? "检索标签、图注、论文…"
+                  : view === "papers"
+                    ? "按标题或作者找论文…"
+                    : view === "sentences"
+                      ? "描述要找的原句…"
+                      : "检索实验指标…"
               }
-              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/70"
             />
           </label>
-          {view === "papers" && onOpenWritingPanel ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              data-slot="research-library-open-writing"
-              onClick={onOpenWritingPanel}
+          {providedLibrary ? (
+            <IngestStatusPill
+              data={libraryData}
+              retrieval={retrieval}
+              {...(onModels ? { onModels } : {})}
+            />
+          ) : retrieval.degraded ? (
+            <span
+              role="status"
+              data-slot="research-library-degraded"
+              title={retrieval.reason ?? "检索已降级，当前结果可能不完整"}
+              className="inline-flex h-8 shrink-0 items-center rounded-lg border border-warning/30 bg-warning/10 px-2.5 text-xs text-warning"
             >
-              论文写作与句级溯源
-            </Button>
+              关键词降级
+            </span>
           ) : null}
           {view === "papers" && onImport ? (
             <Button
@@ -650,7 +707,7 @@ export function ResearchLibrary({
               data-slot="research-library-import"
               onClick={onImport}
             >
-              <UploadIcon aria-hidden />
+              <UploadIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
               导入文献
             </Button>
           ) : null}
@@ -661,12 +718,11 @@ export function ResearchLibrary({
       {view === "materials" && recentSurveys.length > 0 ? (
         <div
           data-slot="recent-surveys-banner"
-          className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/40 px-4 py-2 text-xs"
+          className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 bg-muted/25 px-4 py-1.5 text-xs"
         >
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <BookOpenIcon className="size-3.5 shrink-0 text-primary" aria-hidden />
-            <span className="font-medium">近期优质综述（共 {recentSurveys.length} 篇）：</span>
-            <span className="text-muted-foreground">综述不建议零散刷单图，推荐进入论文库沉浸式精读</span>
+            <BookOpenIcon strokeWidth={1.5} className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="text-muted-foreground">含 {recentSurveys.length} 篇综述：</span>
             {recentSurveys.slice(0, 2).map((s) => (
               <button
                 key={s.id}
@@ -678,7 +734,7 @@ export function ResearchLibrary({
                   setSelectedPaperId(s.id)
                   onOpenPaper?.(s.id)
                 }}
-                className="cursor-pointer rounded-full border bg-card px-2 py-0.5 font-medium hover:bg-accent"
+                className="max-w-xs cursor-pointer truncate rounded-md bg-card px-2 py-0.5 font-medium text-foreground ring-1 ring-border/70 transition-colors hover:bg-accent"
               >
                 精读《{s.title}》
               </button>
@@ -690,7 +746,12 @@ export function ResearchLibrary({
               aria-pressed={includeSurveyFigures}
               data-slot="toggle-include-surveys"
               onClick={() => setIncludeSurveyFigures((v) => !v)}
-              className="shrink-0 cursor-pointer rounded-full border bg-card px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+              className={cn(
+                "shrink-0 cursor-pointer rounded-md px-2 py-0.5 text-xs ring-1 transition-colors",
+                includeSurveyFigures
+                  ? "bg-primary/10 font-medium text-foreground ring-primary/40"
+                  : "bg-card text-muted-foreground ring-border/70 hover:bg-accent hover:text-foreground"
+              )}
             >
               {includeSurveyFigures ? "隐藏综述单图" : "包含综述图"}
             </button>
@@ -744,19 +805,17 @@ export function ResearchLibrary({
         </div>
       ) : null}
 
-      {providedLibrary && <IngestBanner data={libraryData} retrieval={retrieval} {...(onModels ? { onModels } : {})} />}
-      {libraryData.feedback && <p role="status" className="px-3 py-1.5 text-xs text-foreground">{libraryData.feedback}</p>}
-      {retrieval.degraded ? (
-        <div
-          role="status"
-          data-slot="research-library-degraded"
-          className="border-b border-warning/35 bg-warning/10 px-4 py-2 text-xs/relaxed text-foreground"
-        >
-          {retrieval.reason ?? "检索已降级，当前结果可能不完整"}
-        </div>
-      ) : null}
+      {libraryData.feedback && <p role="status" className="border-b border-border/50 px-4 py-1.5 text-xs text-foreground">{libraryData.feedback}</p>}
 
-      <div className={cn("min-h-0 flex-1 p-5", view === "papers" && selectedPaper !== undefined && paperSurface === "pdf" ? "flex flex-col overflow-hidden" : "overflow-y-auto")}>
+      <div
+        className={cn(
+          "min-h-0 flex-1",
+          view === "experiments" ? "flex flex-col overflow-hidden" : "p-5",
+          view === "papers" && selectedPaper !== undefined && paperSurface === "pdf"
+            ? "flex flex-col overflow-hidden"
+            : view !== "experiments" && "overflow-y-auto"
+        )}
+      >
         {libraryData.renderView?.(view, query) ?? (libraryData.loading ? (
           <div aria-label="正在加载素材" role="status"><Skeleton className="h-20 w-full" /></div>
         ) : view === "sentences" || (view === "experiments" && ((!providedLibrary || experiments.length > 0 || experimentLandscape !== undefined || onCreateExperiment !== undefined || onCompareExperiments !== undefined || onUpdateExperimentTags !== undefined) ? (query.trim() !== "" && libraryData.experiments !== undefined) : true)) ? (
@@ -786,132 +845,159 @@ export function ResearchLibrary({
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
-          ) : (
-            <div data-slot="research-library-wall">
-              <Masonry
-                fresh
-                columns={{ xs: 1, sm: 2, md: 3, xl: 4 }}
-                gutter={12}
-                items={shownMaterials.map((material, index) => ({
-                  key: material.id,
-                  data: { material, index },
-                }))}
-                itemRender={({ data }) => {
-                  if (!data) return null
-                  const { material, index } = data
-                  const checked = compareIds.includes(material.id)
-                  const displayTag = material.summaryTagZh ?? material.title
-                  const displayCaption = material.captionZh ?? material.caption
-                  return (
-                    <div className="group/material relative">
-                      <button
-                        type="button"
-                        data-slot="research-library-card"
-                        data-material-id={material.id}
-                        data-kind={material.kind}
-                        onClick={() => setLightboxId(material.id)}
-                        className="flex w-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border bg-card text-left text-card-foreground shadow-xs outline-none transition-colors hover:border-ring/50 hover:bg-accent/30 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
-                      >
-                        <span
-                          data-slot="research-library-preview"
-                          className={cn(
-                            "flex w-full items-center justify-center overflow-hidden bg-muted/50",
-                            material.imageSrc ? "min-h-28" : previewHeightClass(material.aspect, index),
-                            material.imageSrc ? "" : "p-2.5"
-                          )}
-                        >
-                          <MaterialPreview material={material} index={index} />
+          ) : (() => {
+            const renderMaterialCard = (material: ResearchMaterial, index: number) => {
+              const checked = compareIds.includes(material.id)
+              const displayTag = material.summaryTagZh ?? material.title
+              const displayCaption = material.captionZh ?? material.caption
+              return (
+                <div className="group/material relative">
+                  <button
+                    type="button"
+                    data-slot="research-library-card"
+                    data-material-id={material.id}
+                    data-kind={material.kind}
+                    onClick={() => setLightboxId(material.id)}
+                    className="flex w-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border bg-card text-left text-card-foreground shadow-xs outline-none transition-colors hover:border-ring/50 hover:bg-accent/30 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                  >
+                    <span
+                      data-slot="research-library-preview"
+                      className={cn(
+                        "flex w-full items-center justify-center overflow-hidden bg-muted/45",
+                        material.imageSrc ? "min-h-28" : previewHeightClass(material.aspect, index)
+                      )}
+                    >
+                      <MaterialPreview material={material} index={index} />
+                    </span>
+                    <span className="flex min-w-0 flex-col gap-1.5 p-3">
+                      <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                        <span data-slot="research-library-kind" className="font-medium text-foreground/75">
+                          {materialKindLabel(material.kind)}
                         </span>
-                        <span className="flex min-w-0 flex-col gap-1.5 p-3">
-                          <span className="flex min-w-0 items-center gap-1.5">
-                            <span
-                              data-slot="research-library-kind"
-                              className="inline-flex shrink-0 items-center rounded-sm bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground"
-                            >
-                              {materialKindLabel(material.kind)}
-                            </span>
-                            <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-                              {figureTaxonomyLabel(material.figureTaxonomy, material.kind)}
-                            </span>
-                            <span
-                              title={displayTag}
-                              className="min-w-0 flex-1 truncate text-sm font-medium"
-                            >
-                              {displayTag}
-                            </span>
-                          </span>
-                          <span className="line-clamp-3 text-xs/relaxed break-words text-muted-foreground">
-                            {displayCaption}
-                          </span>
-                          {material.manualTags && material.manualTags.length > 0 ? (
-                            <span className="flex flex-wrap gap-1">
-                              {material.manualTags.slice(0, 3).map((t) => (
-                                <span key={t} className="rounded-full bg-primary/10 px-1.5 py-0.5 text-xs">#{t}</span>
-                              ))}
-                            </span>
-                          ) : null}
-                          {material.paperTitle ? (
-                            <span
-                              title={material.paperTitle}
-                              className="line-clamp-1 text-xs text-muted-foreground/85"
-                            >
-                              {material.paperTitle}
-                              {material.page !== undefined
-                                ? ` · P.${material.page}`
-                                : ""}
-                            </span>
-                          ) : null}
+                        <span aria-hidden className="text-muted-foreground/45">·</span>
+                        <span className="truncate">
+                          {figureTaxonomyLabel(material.figureTaxonomy, material.kind)}
                         </span>
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={checked ? "移出对比看图" : "加入对比看图"}
-                        aria-pressed={checked}
-                        data-compare-check={material.id}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          toggleCompare(material.id)
-                        }}
-                        className="absolute top-2 left-2 inline-flex cursor-pointer items-center gap-1 rounded-md border bg-card/90 px-1.5 py-1 text-xs shadow-2xs"
+                      </span>
+                      <span
+                        title={displayTag}
+                        className="line-clamp-1 text-sm font-medium leading-snug text-foreground"
                       >
-                        {checked ? <CheckSquareIcon className="size-3.5 text-primary" aria-hidden /> : <SquareIcon className="size-3.5 text-muted-foreground" aria-hidden />}
-                        <span>对比</span>
-                      </button>
-                      {onImitate || onPin ? (
-                        <span className="absolute top-2 right-2 flex gap-1 opacity-0 transition-opacity group-focus-within/material:opacity-100 group-hover/material:opacity-100 motion-reduce:transition-none">
-                          {onImitate ? (
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="xs"
-                              onClick={() => onImitate(material.id)}
-                            >
-                              <CopyPlusIcon aria-hidden />
-                              参考模仿
-                            </Button>
-                          ) : null}
-                          {onPin ? (
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="xs"
-                              onClick={() => onPin(material.id)}
-                            >
-                              <PinIcon aria-hidden />
-                              挂入课题
-                            </Button>
-                          ) : null}
+                        {displayTag}
+                      </span>
+                      <span className="line-clamp-3 text-xs/relaxed break-words text-muted-foreground">
+                        {displayCaption}
+                      </span>
+                      {material.manualTags && material.manualTags.length > 0 ? (
+                        <span className="flex flex-wrap gap-1 pt-0.5">
+                          {material.manualTags.slice(0, 3).map((t) => (
+                            <span key={t} className="rounded-md bg-muted/75 px-1.5 py-0.5 text-xs text-muted-foreground">#{t}</span>
+                          ))}
                         </span>
                       ) : null}
-                    </div>
-                  )
-                }}
-              />
-            </div>
-          )
+                      {material.paperTitle ? (
+                        <span
+                          title={material.paperTitle}
+                          className="line-clamp-1 pt-0.5 text-xs text-muted-foreground/75"
+                        >
+                          {material.paperTitle}
+                          {material.page !== undefined
+                            ? ` · P.${material.page}`
+                            : ""}
+                        </span>
+                      ) : null}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={checked ? "移出对比看图" : "加入对比看图"}
+                    aria-pressed={checked}
+                    data-compare-check={material.id}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      toggleCompare(material.id)
+                    }}
+                    className={cn(
+                      "absolute top-2 left-2 inline-flex cursor-pointer items-center gap-1 rounded-md border border-border/80 bg-card/90 px-2 py-1 text-xs shadow-2xs backdrop-blur-xs transition-opacity motion-reduce:transition-none",
+                      checked || mode === "compare"
+                        ? "opacity-100"
+                        : "opacity-0 group-focus-within/material:opacity-100 group-hover/material:opacity-100"
+                    )}
+                  >
+                    {checked ? <CheckSquareIcon strokeWidth={1.5} className="size-3.5 text-info" aria-hidden /> : <SquareIcon strokeWidth={1.5} className="size-3.5 text-muted-foreground" aria-hidden />}
+                    <span>对比</span>
+                  </button>
+                  {onImitate || onPin ? (
+                    <span className="absolute top-2 right-2 flex gap-1 opacity-0 transition-opacity group-focus-within/material:opacity-100 group-hover/material:opacity-100 motion-reduce:transition-none">
+                      {onImitate ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="xs"
+                          onClick={() => onImitate(material.id)}
+                        >
+                          <CopyPlusIcon aria-hidden />
+                          参考模仿
+                        </Button>
+                      ) : null}
+                      {onPin ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="xs"
+                          onClick={() => onPin(material.id)}
+                        >
+                          <PinIcon aria-hidden />
+                          挂入课题
+                        </Button>
+                      ) : null}
+                    </span>
+                  ) : null}
+                </div>
+              )
+            }
+            if (shownMaterials.length <= 2) {
+              return (
+                <div
+                  data-slot="research-library-wall"
+                  className="grid max-w-4xl grid-cols-1 gap-3.5 @lg/library:grid-cols-2"
+                >
+                  {shownMaterials.map((material, index) => (
+                    <React.Fragment key={material.id}>
+                      {renderMaterialCard(material, index)}
+                    </React.Fragment>
+                  ))}
+                </div>
+              )
+            }
+            return (
+              <div data-slot="research-library-wall">
+                <Masonry
+                  fresh
+                  columns={{ xs: 1, sm: 2, md: 3, lg: 3, xl: 4 }}
+                  gutter={14}
+                  items={shownMaterials.map((material, index) => ({
+                    key: material.id,
+                    data: { material, index },
+                  }))}
+                  itemRender={({ data }) => {
+                    if (!data) return null
+                    return renderMaterialCard(data.material, data.index)
+                  }}
+                />
+              </div>
+            )
+          })()
         ) : view === "experiments" ? (
           <ExperimentLibraryPanel
             experiments={experiments}
+            {...(providedLibrary ? { statusPill: (
+              <IngestStatusPill
+                data={libraryData}
+                retrieval={retrieval}
+                {...(onModels ? { onModels } : {})}
+              />
+            ) } : {})}
             {...(experimentLandscape ? { landscape: experimentLandscape } : {})}
             {...(onSelectSentence ? { onSelectProvenance: onSelectSentence } : {})}
             {...(onCreateExperiment ? { onCreateExperiment } : {})}
@@ -942,11 +1028,13 @@ export function ResearchLibrary({
               )
             ) : (
             <>
-            <LibraryAutoOrganizeBar
-              papers={papers}
-              {...(autoOrganize ? { status: autoOrganize } : {})}
-              {...(onTriggerAutoOrganize ? { onTrigger: onTriggerAutoOrganize } : {})}
-            />
+            {!providedLibrary ? (
+              <LibraryAutoOrganizeBar
+                papers={papers}
+                {...(autoOrganize ? { status: autoOrganize } : {})}
+                {...(onTriggerAutoOrganize ? { onTrigger: onTriggerAutoOrganize } : {})}
+              />
+            ) : null}
             {shownPapers.length === 0 ? (
               <Empty>
                 <EmptyHeader>

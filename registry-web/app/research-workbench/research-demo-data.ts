@@ -172,6 +172,7 @@ export const DEMO_EDGES: ResearchEdge[] = [
   { id: "edge-derives", source: "node-survey", target: "node-idea", kind: "derives" },
   { id: "edge-evidences", source: "node-survey", target: "node-experiment", kind: "evidences" },
   { id: "edge-tests", source: "node-experiment", target: "node-idea", kind: "tests" },
+  { id: "edge-manuscript", source: "node-idea", target: "node-manuscript", kind: "derives" },
   { id: "edge-cross-inspires", source: "node-idea", target: "node-dataset", kind: "inspires" },
   { id: "edge-topic-inspires", source: "topic-aero", target: "topic-thermal", kind: "inspires", label: "共享 1 项 · 启发 1 项", objectIds: ["node-survey", "node-idea", "node-dataset"] },
 ]
@@ -185,7 +186,7 @@ export const DEMO_GRAPH_NODES: ResearchGraphNode[] = [
     state: "running",
     sessionCount: 4,
     x: 120,
-    y: 80,
+    y: 120,
   },
   {
     id: "topic-empty",
@@ -194,8 +195,8 @@ export const DEMO_GRAPH_NODES: ResearchGraphNode[] = [
     kind: "topic",
     state: "idle",
     sessionCount: 0,
-    x: 840,
-    y: 80,
+    x: 880,
+    y: 120,
   },
   {
     id: "node-survey",
@@ -206,7 +207,7 @@ export const DEMO_GRAPH_NODES: ResearchGraphNode[] = [
     placementRevision: 0,
     sharedTopics: SHARED_SURVEY_TOPICS,
     x: 80,
-    y: 60,
+    y: 140,
   },
   {
     id: "node-idea",
@@ -215,8 +216,8 @@ export const DEMO_GRAPH_NODES: ResearchGraphNode[] = [
     kind: "idea",
     state: "attention",
     placementRevision: 0,
-    x: 320,
-    y: 40,
+    x: 420,
+    y: 50,
   },
   {
     id: "node-experiment",
@@ -225,8 +226,8 @@ export const DEMO_GRAPH_NODES: ResearchGraphNode[] = [
     kind: "experiment",
     state: "running",
     placementRevision: 0,
-    x: 200,
-    y: 220,
+    x: 420,
+    y: 250,
   },
   {
     id: "node-manuscript",
@@ -235,14 +236,14 @@ export const DEMO_GRAPH_NODES: ResearchGraphNode[] = [
     kind: "manuscript",
     state: "idle",
     placementRevision: 0,
-    x: 440,
-    y: 120,
+    x: 760,
+    y: 100,
   },
-  { id: "topic-thermal", topicId: "topic-thermal", title: "热流试验数据复核", kind: "topic", state: "idle", x: 480, y: 170 },
-  { id: "node-survey", topicId: "topic-thermal", title: "乘波体前缘文献调研", kind: "survey", state: "done", x: 260, y: 60, sharedTopics: SHARED_SURVEY_TOPICS, placementRevision: 0 },
-  { id: "node-dataset", topicId: "topic-thermal", title: "前缘温升重复试验数据", kind: "dataset", state: "done", x: 300, y: 220, placementRevision: 0, preview: { summary: "同一工况三次重复试验的温升记录。" } },
-  { id: "node-dataset", topicId: "topic-aero", title: "前缘温升重复试验数据", kind: "dataset", state: "done", x: 565, y: 220, ghost: { topicId: "topic-thermal", topicTitle: "热流试验数据复核" }, preview: { summary: "同一工况三次重复试验的温升记录。" } },
-  { id: "node-idea", topicId: "topic-thermal", title: "小半径钝化猜想", kind: "idea", state: "attention", x: 0, y: 210, ghost: { topicId: "topic-aero", topicTitle: "临近空间乘波体前缘" }, preview: { markdown: "先缩小局部钝化半径，再验证温升和测量重复性。" } },
+  { id: "topic-thermal", topicId: "topic-thermal", title: "热流试验数据复核", kind: "topic", state: "idle", x: 500, y: 120 },
+  { id: "node-survey", topicId: "topic-thermal", title: "乘波体前缘文献调研", kind: "survey", state: "done", x: 420, y: 80, sharedTopics: SHARED_SURVEY_TOPICS, placementRevision: 0 },
+  { id: "node-dataset", topicId: "topic-thermal", title: "前缘温升重复试验数据", kind: "dataset", state: "done", x: 420, y: 260, placementRevision: 0, preview: { summary: "同一工况三次重复试验的温升记录。" } },
+  { id: "node-dataset", topicId: "topic-aero", title: "前缘温升重复试验数据", kind: "dataset", state: "done", x: 760, y: 270, ghost: { topicId: "topic-thermal", topicTitle: "热流试验数据复核" }, preview: { summary: "同一工况三次重复试验的温升记录。" } },
+  { id: "node-idea", topicId: "topic-thermal", title: "小半径钝化猜想", kind: "idea", state: "attention", x: 80, y: 260, ghost: { topicId: "topic-aero", topicTitle: "临近空间乘波体前缘" }, preview: { markdown: "先缩小局部钝化半径，再验证温升和测量重复性。" } },
 ]
 
 export const DEMO_QUICK_ACTIONS: ResearchQuickAction[] = [

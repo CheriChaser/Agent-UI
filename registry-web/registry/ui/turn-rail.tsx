@@ -18,7 +18,7 @@ export interface TurnRailProps {
 }
 
 export function TurnRail({ items, activeId, onSelect, className }: TurnRailProps) {
-  if (items.length === 0) return null
+  if (items.length < 2) return null
 
   return (
     <nav

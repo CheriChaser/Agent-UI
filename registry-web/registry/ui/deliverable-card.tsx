@@ -4,6 +4,7 @@ import * as React from "react"
 import {
   BookOpenTextIcon,
   ChevronDownIcon,
+  ChevronRightIcon,
   ChevronUpIcon,
   FileCheck2Icon,
   FileCode2Icon,
@@ -168,19 +169,19 @@ function TurnDeliverableCard({
           if (canOpen) onOpen(item)
         }}
         className={cn(
-          "flex w-full min-w-0 items-center gap-3 rounded-lg border bg-card p-2 pe-4 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
-          canOpen ? "cursor-pointer hover:bg-muted/50" : "cursor-default",
+          "group/deliv flex w-full min-w-0 items-center gap-3 rounded-xl border border-border/80 bg-card/90 px-3 py-2.5 text-left shadow-2xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+          canOpen ? "cursor-pointer hover:border-border hover:bg-muted/45" : "cursor-default",
           className
         )}
       >
         <span
           aria-hidden
           className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-md",
+            "flex size-9 shrink-0 items-center justify-center rounded-lg",
             config.iconWrap
           )}
         >
-          <Icon className="size-4" />
+          <Icon strokeWidth={1.5} className="size-4" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-card-foreground">
@@ -188,12 +189,31 @@ function TurnDeliverableCard({
           </span>
           <span
             className={cn(
-              "block truncate text-xs",
+              "mt-0.5 block truncate text-xs",
               item.degradedReason ? "text-warning" : "text-muted-foreground"
             )}
           >
             {subtitle}
           </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+          {item.version !== undefined ? (
+            <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-2xs font-medium tabular-nums text-foreground/80">
+              v{item.version}
+            </span>
+          ) : null}
+          {item.verifiedCount !== undefined && item.verifiedCount > 0 ? (
+            <span className="hidden rounded-md bg-success/12 px-1.5 py-0.5 text-2xs font-medium tabular-nums text-success sm:inline-flex">
+              核实 {item.verifiedCount}
+            </span>
+          ) : null}
+          {canOpen ? (
+            <ChevronRightIcon
+              aria-hidden
+              strokeWidth={1.5}
+              className="size-4 text-muted-foreground/70 transition-transform group-hover/deliv:translate-x-0.5 group-hover/deliv:text-foreground"
+            />
+          ) : null}
         </span>
       </button>
     </DocumentHoverCard>

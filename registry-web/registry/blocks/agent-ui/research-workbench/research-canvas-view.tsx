@@ -109,26 +109,27 @@ function ResearchCanvasView({
           <Button type="button" onClick={onStartConversation}>开始第一轮对话</Button>
         ) : null}
       />
-      <div data-slot="research-canvas-scope" className="absolute inset-x-3 top-3 flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="画布范围" className="inline-flex items-center rounded-full border bg-background/90 p-0.5 shadow-xs">
+      <div data-slot="research-canvas-scope" className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="画布范围" className="pointer-events-auto inline-flex items-center rounded-lg border border-border/80 bg-card/90 p-0.5 shadow-xs backdrop-blur-md">
           {([ { key: "global", label: "多课题总览" }, { key: "topic", label: "单课题画布" } ] as const).map((option) => (
             <button key={option.key} type="button" aria-pressed={scope === option.key}
               onClick={() => { setSelectedId(undefined); setCreateOpen(false); setNotice(""); onScopeChange(option.key) }}
-              className={cn("inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                scope === option.key ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:text-foreground")}
+              className={cn("inline-flex h-7 cursor-pointer items-center rounded-md px-3 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+                scope === option.key ? "bg-secondary text-secondary-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground")}
             >{option.label}</button>
           ))}
         </div>
-        {canWrite ? (
-          <>
-            <span className="hidden min-w-0 truncate rounded-full border bg-background/90 px-3 py-1 text-xs text-muted-foreground @lg:block">{activeTopic.title}</span>
-            {onCreateObject ? <Button type="button" size="sm" variant="outline" aria-expanded={createOpen} onClick={() => setCreateOpen(!createOpen)}>新建对象</Button> : null}
-            {onExportTopic ? <Button type="button" size="sm" variant="outline" disabled={pending !== undefined} onClick={() => void runAction("export", () => onExportTopic(activeTopic.id))}>{pending === "export" ? "正在导出…" : "导出课题交付物"}</Button> : null}
-          </>
-        ) : null}
-        {scope === "global" && selected && nodeMap.has(selected) && onEnterTopic ? (
-          <Button type="button" size="sm" variant="outline" onClick={() => drill(selected)}>进入课题</Button>
-        ) : null}
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          {canWrite ? (
+            <>
+              {onCreateObject ? <Button type="button" size="sm" variant="outline" aria-expanded={createOpen} onClick={() => setCreateOpen(!createOpen)}>+ 新建对象</Button> : null}
+              {onExportTopic ? <Button type="button" size="sm" variant="outline" disabled={pending !== undefined} onClick={() => void runAction("export", () => onExportTopic(activeTopic.id))}>{pending === "export" ? "正在导出…" : "导出课题交付物"}</Button> : null}
+            </>
+          ) : null}
+          {scope === "global" && selected && nodeMap.has(selected) && onEnterTopic ? (
+            <Button type="button" size="sm" variant="outline" onClick={() => drill(selected)}>进入课题</Button>
+          ) : null}
+        </div>
       </div>
       {createOpen && canWrite && onCreateObject ? (
         <form className="absolute inset-x-3 top-24 z-20 flex max-w-xs flex-col gap-3 rounded-lg border bg-card p-4 text-sm shadow-sm @lg:top-14" onSubmit={(event) => {

@@ -10,7 +10,10 @@ import {
   type AgentChildSession,
   type TurnDeliverableItem,
 } from "@/registry/blocks/agent-ui/agent-chat-thread"
-import { ComposerPanel } from "@/registry/blocks/agent-ui/composer-panel"
+import {
+  ComposerModelPicker,
+  ComposerPanel,
+} from "@/registry/blocks/agent-ui/composer-panel"
 import type { ToolCallDecision } from "@/registry/ui/tool-call-card"
 import { useMotionConfig } from "@/registry/hooks/use-motion-config"
 import { useThemeConfig } from "@/registry/hooks/use-theme-config"
@@ -44,31 +47,143 @@ import {
   DEMO_TOPICS,
 } from "./research-demo-data"
 import { splitFileLocation } from "@/registry/blocks/agent-ui/research-workbench/document-source"
+import {
+  PROFILE_CARDS,
+  profileItems,
+} from "@/registry/blocks/agent-ui/research-workbench/research-first-run-flow"
+import type { FirstRunTopicDraft } from "@/registry/blocks/agent-ui/research-workbench/research-first-run-data"
 import { ResearchWorkbench } from "@/registry/blocks/agent-ui/research-workbench/research-workbench"
 import { createDemoDocumentReader } from "@/app/research-workbench/demo-documents"
 import { focusPaperTab, upsertDetailTab } from "@/registry/blocks/agent-ui/research-workbench/research-types"
 import type {
+  ProfileExtras,
   ResearchDetailGuide,
   ResearchDetailTab,
+  ResearchFirstRun,
   ResearchGraphNode,
+  ResearchProfileAnswers,
   ResearchScreen,
   ResearchSessionLineage,
   ResearchTopic,
 } from "@/registry/blocks/agent-ui/research-workbench/research-types"
+import {
+  DEMO_OBJECTS,
+  toDetailTab,
+  type DemoObjectId,
+} from "./reading-demo-catalog"
+import { ObjectDetailStage } from "./object-detail-stage"
 
-/** 演示：插件经贡献点注册的「开始」入口（文献子插件的三枚胶囊）。 */
+/** 演示：插件经贡献点注册的「开始」入口（完整 7 类对象详情面板 + 文献精读/检索）。 */
 const SUPERVISOR_SESSION = "session-supervisor"
 const LITERATURE_SESSION = "session-literature"
 const documentReader = createDemoDocumentReader()
+const GALLERY_BASE = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "")
+const ONBOARDING_MEDIA_BASE = `${GALLERY_BASE}/gallery/onboarding`
+
+const FIRST_RUN_MODEL_OPTIONS = ["V4 Flash", "V4 Pro"].map((name) => ({
+  id: name,
+  label: `DeepSeek · ${name}`,
+}))
+const FIRST_RUN_PROVIDERS = [
+  {
+    id: "deepseek-official",
+    name: "DeepSeek",
+    models: FIRST_RUN_MODEL_OPTIONS.map(({ id }) => ({
+      id,
+      name: id,
+      reasoning: {
+        efforts: [
+          { id: "high", name: "高" },
+          { id: "max", name: "最高" },
+        ],
+      },
+    })),
+  },
+]
+
+const previewFirstRunAssist: ResearchFirstRun["onAssist"] = async (input) => {
+  if (input.kind === "polish") {
+    const label = PROFILE_CARDS.find((card) => card.id === input.section)?.label ?? "回答"
+    return { kind: "polish", bullets: [`我的${label}：${input.text.replace(/\s+/g, " ").slice(0, 48)}`] }
+  }
+  if (input.kind === "summary") {
+    const notes = PROFILE_CARDS.flatMap((card) => {
+      const items = profileItems(input.answers[card.id])
+      return items.length ? [`${card.label}：${items.join(" / ").slice(0, 40)}`] : []
+    })
+    return { kind: "summary", summary: notes.join("\n") }
+  }
+  const examples = [
+    { section: "collaboration", question: "遇到有争议的结论，你希望小准怎样呈现不同观点？" },
+    { section: "knowledge", question: "学习新方法时，你最希望补足哪些基础知识？" },
+  ]
+  if (input.kind === "organize") {
+    const additions: Record<string, string[]> = {}
+    for (const row of input.followups) {
+      const example = examples.find((item) => item.question === row.question)
+      if (example) additions[example.section] = [row.answer.trim().slice(0, 120)]
+    }
+    return { kind: "organize", additions }
+  }
+  return { kind: "questions", questions: examples.map((item) => item.question) }
+}
 
 const DEMO_PLUGIN_GUIDES: ResearchDetailGuide[] = [
   {
-    id: "lit:survey",
+    id: "survey-whale-1",
     kind: "survey",
-    label: "文献调研",
-    description: "打开最近的调研综述与结论对照表",
+    label: "文献调研 · 鲸吞全景",
+    description: "领域地图、调研报告与 42 篇引文溯源表",
     iconName: "survey",
     order: 20,
+  },
+  {
+    id: "idea-refine-1",
+    kind: "idea",
+    label: "科研构想 · 独立打磨",
+    description: "构想推演、R2 质疑评审与证据链",
+    iconName: "idea",
+    order: 21,
+  },
+  {
+    id: "exp-conf-1",
+    kind: "experiment",
+    label: "实验 · 验证性主实验",
+    description: "结果与证据、方案、12 路运行终端监控",
+    iconName: "file",
+    order: 22,
+  },
+  {
+    id: "tbl-main-1",
+    kind: "dataset",
+    label: "数据表 · 主结果对照",
+    description: "多工况指标表、LaTeX 交付与溯源引用",
+    iconName: "file",
+    order: 23,
+  },
+  {
+    id: "fig-live-1",
+    kind: "chart",
+    label: "科学图表 · Fig.2 精修",
+    description: "图面预检、3 子板溯源与 Tavotto 精修页",
+    iconName: "material",
+    order: 24,
+  },
+  {
+    id: "ds-clean-1",
+    kind: "dataset",
+    label: "数据集 · 边界层基准",
+    description: "数据概览、质检报告与 18 个文件树",
+    iconName: "files",
+    order: 25,
+  },
+  {
+    id: "ms-clean-1",
+    kind: "manuscript",
+    label: "论文手稿 · JFM 投稿稿",
+    description: "规划/正文/核查/导出四组菜单与可视化 TeX",
+    iconName: "file",
+    order: 26,
   },
   {
     id: "lit:paper",
@@ -76,30 +191,6 @@ const DEMO_PLUGIN_GUIDES: ResearchDetailGuide[] = [
     label: "论文精读",
     description: "资料卡，全文阅读可滚到解析稿的行",
     iconName: "paper",
-    order: 25,
-  },
-  {
-    id: "lit:idea",
-    kind: "idea",
-    label: "选题",
-    description: "打分和原因，以及这条 Idea 的内容",
-    iconName: "idea",
-    order: 26,
-  },
-  {
-    id: "lit:experiment",
-    kind: "experiment",
-    label: "实验",
-    description: "方案、过程、结果",
-    iconName: "file",
-    order: 27,
-  },
-  {
-    id: "lit:manuscript",
-    kind: "manuscript",
-    label: "写论文",
-    description: "故事线、选刊、写作",
-    iconName: "file",
     order: 28,
   },
   {
@@ -113,6 +204,9 @@ const DEMO_PLUGIN_GUIDES: ResearchDetailGuide[] = [
 ]
 
 function resolveDemoGuide(guide: ResearchDetailGuide): ResearchDetailTab | undefined {
+  if (guide.id in DEMO_OBJECTS) {
+    return toDetailTab(guide.id as DemoObjectId)
+  }
   const preset = DEMO_DETAIL_TABS.find((tab) => tab.kind === guide.kind)
   if (preset !== undefined) return preset
   return {
@@ -375,8 +469,12 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
   const [graphNodes, setGraphNodes] = React.useState<ResearchGraphNode[]>(DEMO_GRAPH_NODES)
   const createdObjectSequence = React.useRef(0)
   const [activeTopicId, setActiveTopicId] = React.useState<string | undefined>(undefined)
-  const [tabs, setTabs] = React.useState<ResearchDetailTab[]>([])
-  const [activeTabId, setActiveTabId] = React.useState<string | undefined>(undefined)
+  const [tabs, setTabs] = React.useState<ResearchDetailTab[]>(() => [
+    toDetailTab("exp-conf-1"),
+    toDetailTab("idea-refine-1"),
+    toDetailTab("survey-whale-1"),
+  ])
+  const [activeTabId, setActiveTabId] = React.useState<string | undefined>("exp-conf-1")
   const [detailOpen, setDetailOpen] = React.useState(false)
   const [sessionId, setSessionId] = React.useState(SUPERVISOR_SESSION)
   const [pendingFile, setPendingFile] = React.useState<{ nonce: number; address: string; line?: number } | undefined>(undefined)
@@ -384,6 +482,11 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
   const [knowledgeOverride, setKnowledgeOverride] = React.useState<boolean | null>(null)
   const knowledgeEnabled = knowledgeOverride ?? true
   const [settingsRequest, setSettingsRequest] = React.useState<{ nonce: number; tab: "models" } | undefined>(undefined)
+  const [firstRunDraft, setFirstRunDraft] = React.useState<ResearchProfileAnswers>({})
+  const [firstRunAccepted, setFirstRunAccepted] = React.useState<ResearchProfileAnswers>()
+  const [firstRunModel, setFirstRunModel] = React.useState("V4 Flash")
+  const [firstRunEffort, setFirstRunEffort] = React.useState<string>()
+  const [firstRunExtras, setFirstRunExtras] = React.useState<ProfileExtras>({})
   const timers = React.useRef<number[]>([])
 
   const activeMessages = lineage ? childMessages : supervisorMessages
@@ -404,6 +507,59 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
     setActiveTabId(tab.id)
     setDetailOpen(true)
   }
+
+  const handleOpenDemoObject = React.useCallback(
+    (id: DemoObjectId, opts?: { newTab?: boolean }) => {
+      setDetailOpen(true)
+      if (tabs.some((t) => t.id === id)) {
+        setActiveTabId(id)
+        return
+      }
+      const nextTab = toDetailTab(id)
+      if (opts?.newTab) {
+        setTabs((prev) => [...prev, nextTab])
+      } else {
+        setTabs((prev) => {
+          const idx = prev.findIndex((t) => t.id === activeTabId)
+          if (idx < 0) return [...prev, nextTab]
+          const copy = [...prev]
+          copy[idx] = nextTab
+          return copy
+        })
+      }
+      setActiveTabId(id)
+    },
+    [tabs, activeTabId]
+  )
+
+  const handleAskObjectRef = React.useCallback((refLabel: string, prompt?: string) => {
+    const next = prompt ? `@${refLabel} ${prompt}` : `@${refLabel} `
+    setDraft((prev) => (prev.trim() ? `${prev.trim()} ${next}` : next))
+  }, [])
+
+  const handleFirstRunCreateTopic = React.useCallback((draftTopic: FirstRunTopicDraft) => {
+    const title = draftTopic.title.trim() || "未命名科研课题"
+    const id = `topic-onboard-${Date.now()}`
+    setTopics((prev) => [
+      {
+        id,
+        title,
+        summary: draftTopic.coreQuestion.trim() || "由首启引导新建的科研课题",
+        nodes: [],
+        sessions: [
+          {
+            id: `sess-${id}`,
+            title: `${title} · 首轮对话`,
+            updatedLabel: "刚刚",
+            agentId: DEMO_AGENTS[0]?.id ?? "werden-supervisor",
+          },
+        ],
+      },
+      ...prev,
+    ])
+    setActiveTopicId(id)
+    setTransferNote(`已从首启引导创建课题「${title}」（演示）`)
+  }, [])
 
   function openHref(href: string) {
     const file = splitFileLocation(href)
@@ -632,6 +788,53 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
       }}
       onDensityChange={setDensity}
       onSkinChange={setSkin}
+      firstRunMediaBaseUrl={ONBOARDING_MEDIA_BASE}
+      onFirstRunCreateTopic={handleFirstRunCreateTopic}
+      firstRun={{
+        preview: true,
+        answers: firstRunDraft,
+        profileConfirmed: Boolean(firstRunAccepted),
+        extras: firstRunExtras,
+        onAssist: previewFirstRunAssist,
+        model: {
+          state: "available",
+          options: FIRST_RUN_MODEL_OPTIONS,
+          current: firstRunModel,
+          effort: firstRunEffort,
+          renderPicker: (pick, change) => (
+            <ComposerModelPicker
+              catalogMode
+              providers={FIRST_RUN_PROVIDERS}
+              modelId={pick.key}
+              reasoningEffort={pick.effort}
+              onModelChange={(key) => change({ key })}
+              onReasoningEffortChange={(next) => change({ key: pick.key, effort: next })}
+            />
+          ),
+          onSave: async (key, next) => {
+            setFirstRunModel(key)
+            setFirstRunEffort(next)
+          },
+        },
+        settings: [],
+        onDraft: async (answers, _next, value) => {
+          setFirstRunDraft(answers)
+          setFirstRunExtras(value ?? {})
+        },
+        onConfirm: async (answers) => {
+          setFirstRunDraft(answers)
+          setFirstRunAccepted(answers)
+        },
+        onSkipProfile: async () => {
+          const retained = firstRunAccepted ?? {}
+          setFirstRunDraft(retained)
+          setFirstRunExtras({})
+          return retained
+        },
+        onFinish: async () => {
+          setTransferNote("已完成四阶段首启引导（演示）")
+        },
+      }}
       userName={DEMO_USER_NAME}
       userRole={DEMO_USER_ROLE}
       agents={DEMO_AGENTS}
@@ -727,6 +930,17 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
       detailGuides={DEMO_PLUGIN_GUIDES}
       resolveGuide={resolveDemoGuide}
       renderDetailBody={renderDemoPluginBody}
+      renderEmbeddedDetail={(active, context) =>
+        active.id in DEMO_OBJECTS ? (
+          <ObjectDetailStage
+            objectId={active.id as DemoObjectId}
+            openTabIds={tabs.map((t) => t.id)}
+            actions={context.actions}
+            onOpenObject={handleOpenDemoObject}
+            onAsk={handleAskObjectRef}
+          />
+        ) : undefined
+      }
       threadActivityKey={activeMessages.length}
       onNewSession={handleNewSession}
       onCreateTopic={handleCreateTopic}

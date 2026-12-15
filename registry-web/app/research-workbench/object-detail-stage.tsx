@@ -10,27 +10,21 @@ import {
   LightbulbIcon,
   PenLineIcon,
   Table2Icon,
-  XIcon,
 } from "lucide-react"
 
-import { useThemeConfig } from "@/registry/hooks/use-theme-config"
 import { Breadcrumb, BreadcrumbItem } from "@/registry/ui/breadcrumb"
 import { Button } from "@/registry/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/registry/ui/popover"
-import { ResearchWorkbench } from "@/registry/blocks/agent-ui/research-workbench/research-workbench"
 import { StageTabs, type StageTabOption } from "@/registry/blocks/agent-ui/research-workbench/research-reading"
-import type { ResearchDetailTab } from "@/registry/blocks/agent-ui/research-workbench/research-types"
 import {
   ObjectFinderPopover,
   RecordBar,
   RecordBody,
   VersionReadonlyBanner,
 } from "@/registry/blocks/agent-ui/research-workbench/research-surface"
-import { DEMO_AGENTS, DEMO_GRAPH_NODES, DEMO_TOPICS } from "./research-demo-data"
 import {
   DEMO_OBJECTS,
   buildFinderRoots,
-  toDetailTab,
   type DemoObjectId,
   type DemoObjectKind,
 } from "./reading-demo-catalog"
@@ -81,7 +75,7 @@ function defaultStageFor(id: DemoObjectId): string {
   return "main"
 }
 
-function ObjectDetailStage({
+export function ObjectDetailStage({
   objectId,
   openTabIds,
   actions,
@@ -381,162 +375,5 @@ function ObjectDetailStage({
         )}
       </RecordBody>
     </>
-  )
-}
-
-export function ResearchReadingDemo({ className }: { className?: string }) {
-  const { skin, mode, density } = useThemeConfig()
-  const [open, setOpen] = React.useState(true)
-  const [tabs, setTabs] = React.useState<ResearchDetailTab[]>(() => [
-    toDetailTab("exp-conf-1"),
-    toDetailTab("idea-refine-1"),
-    toDetailTab("survey-whale-1"),
-  ])
-  const [activeId, setActiveId] = React.useState<string>("exp-conf-1")
-  const [refs, setRefs] = React.useState<string[]>([])
-  const [draft, setDraft] = React.useState("")
-  const [lastSent, setLastSent] = React.useState<string | null>(null)
-
-  const addRef = React.useCallback((label: string, prompt?: string) => {
-    setRefs((prev) => (prev.includes(label) ? prev : [...prev, label]))
-    if (prompt) setDraft(prompt)
-  }, [])
-
-  const handleOpenObject = React.useCallback(
-    (id: DemoObjectId, opts?: { newTab?: boolean }) => {
-      setOpen(true)
-      if (tabs.some((t) => t.id === id)) {
-        setActiveId(id)
-        return
-      }
-      const nextTab = toDetailTab(id)
-      if (opts?.newTab) {
-        setTabs((prev) => [...prev, nextTab])
-      } else {
-        setTabs((prev) => {
-          const idx = prev.findIndex((t) => t.id === activeId)
-          if (idx < 0) return [...prev, nextTab]
-          const copy = [...prev]
-          copy[idx] = nextTab
-          return copy
-        })
-      }
-      setActiveId(id)
-    },
-    [tabs, activeId],
-  )
-
-  const handleSend = () => {
-    const clean = draft.trim()
-    if (!refs.length && !clean) return
-    const head = refs.map((r) => `@${r}`).join(" ")
-    setLastSent(`${head}${head && clean ? " " : ""}${clean}`)
-    setRefs([])
-    setDraft("")
-  }
-
-  return (
-    <ResearchWorkbench
-      {...(className ? { className } : {})}
-      demo
-      collapsed
-      screen="stream"
-      colorMode={mode}
-      density={density}
-      skin={skin === "caffeine" || skin === "mono" ? skin : "studio"}
-      agents={DEMO_AGENTS}
-      topics={DEMO_TOPICS}
-      graphNodes={DEMO_GRAPH_NODES}
-      detailOpen={open}
-      onDetailOpenChange={setOpen}
-      detailTabs={tabs}
-      activeDetailTabId={activeId}
-      onActiveDetailTabChange={(id) => {
-        if (id) setActiveId(id)
-      }}
-      onDetailTabsChange={setTabs}
-      onAskWithReference={(_, reference) => addRef(reference.title)}
-      thread={
-        <div className="flex flex-col gap-3 p-4">
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                ["survey-whale-1", "调研 · 鲸吞"],
-                ["idea-refine-1", "构想 · 打磨"],
-                ["idea-explore-1", "构想 · 选题"],
-                ["exp-conf-1", "实验 · 验证性"],
-                ["exp-run-1", "实验 · 实时监控"],
-                ["tbl-main-1", "表格 · Tab.1"],
-              ] as const
-            ).map(([id, label]) => (
-              <Button key={id} type="button" variant="outline" size="xs" onClick={() => handleOpenObject(id, { newTab: true })}>
-                {label}
-              </Button>
-            ))}
-          </div>
-          {lastSent ? (
-            <div className="rounded-lg border bg-card p-3 text-xs">
-              <p className="font-medium text-foreground">已发送给小准：{lastSent}</p>
-              <p className="mt-1 text-muted-foreground">小准已收到结构化引用（画廊演示回执）。</p>
-            </div>
-          ) : null}
-        </div>
-      }
-      composer={
-        <div className="flex flex-col gap-2 rounded-xl border bg-card p-2.5">
-          {refs.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {refs.map((r) => (
-                <span
-                  key={r}
-                  className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground"
-                >
-                  <span>@{r}</span>
-                  <button
-                    type="button"
-                    aria-label={`移除引用 ${r}`}
-                    onClick={() => setRefs((prev) => prev.filter((item) => item !== r))}
-                    className="inline-flex size-3.5 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:text-foreground"
-                  >
-                    <XIcon className="size-3" aria-hidden />
-                  </button>
-                </span>
-              ))}
-            </div>
-          ) : null}
-          <div className="flex items-end gap-2">
-            <textarea
-              rows={2}
-              aria-label="提问草稿"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault()
-                  handleSend()
-                }
-              }}
-              placeholder="点击右侧任意动作（提问 / + 加列 / 孵化 / 发起运行 / 请求中止）带入 @引用标签…"
-              className="min-w-0 flex-1 resize-none bg-transparent text-xs outline-none placeholder:text-muted-foreground"
-            />
-            <Button type="button" size="xs" onClick={handleSend}>
-              发送
-            </Button>
-          </div>
-        </div>
-      }
-      miniComposer={<p className="rounded-lg border bg-background p-2 text-xs text-muted-foreground">演示 · 不发送消息</p>}
-      renderEmbeddedDetail={(active, context) =>
-        active.id in DEMO_OBJECTS ? (
-          <ObjectDetailStage
-            objectId={active.id as DemoObjectId}
-            openTabIds={tabs.map((t) => t.id)}
-            actions={context.actions}
-            onOpenObject={handleOpenObject}
-            onAsk={addRef}
-          />
-        ) : undefined
-      }
-    />
   )
 }

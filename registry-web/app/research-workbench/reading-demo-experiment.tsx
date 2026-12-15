@@ -10,7 +10,6 @@ import {
   ComparisonMatrix,
   ExperimentTerminalPanel,
   FindingGroupCard,
-  ProportionBar,
   ProtocolMetaBar,
   ResultCarousel,
   RewriteDiff,
@@ -160,7 +159,7 @@ const RUN_LIST = [
   },
 ] as const
 
-export function MiniHeatChart() {
+export function MiniHeatChart({ compact = false }: { compact?: boolean } = {}) {
   return (
     <svg viewBox="0 0 340 108" role="img" aria-label="等平均半径与相位调制峰值热流对比图" className="h-auto w-full">
       <line x1="34" y1="86" x2="322" y2="86" className="stroke-border" strokeWidth="1" />
@@ -172,16 +171,20 @@ export function MiniHeatChart() {
       <circle cx="138" cy="52" r="3" className="fill-primary" />
       <circle cx="224" cy="74" r="4" className="fill-primary" />
       <circle cx="306" cy="62" r="3" className="fill-primary" />
-      <text x="224" y="64" textAnchor="middle" className="fill-foreground text-3xs font-semibold">−15.2% (90°)</text>
-      <text x="52" y="100" textAnchor="middle" className="fill-muted-foreground text-3xs">0°</text>
-      <text x="138" y="100" textAnchor="middle" className="fill-muted-foreground text-3xs">45°</text>
-      <text x="224" y="100" textAnchor="middle" className="fill-muted-foreground text-3xs">90°</text>
-      <text x="306" y="100" textAnchor="middle" className="fill-muted-foreground text-3xs">135°</text>
+      {!compact ? (
+        <>
+          <text x="224" y="64" textAnchor="middle" className="fill-foreground text-3xs font-semibold">−15.2% (90°)</text>
+          <text x="52" y="100" textAnchor="middle" className="fill-muted-foreground text-3xs">0°</text>
+          <text x="138" y="100" textAnchor="middle" className="fill-muted-foreground text-3xs">45°</text>
+          <text x="224" y="100" textAnchor="middle" className="fill-muted-foreground text-3xs">90°</text>
+          <text x="306" y="100" textAnchor="middle" className="fill-muted-foreground text-3xs">135°</text>
+        </>
+      ) : null}
     </svg>
   )
 }
 
-export function MiniAblationChart() {
+export function MiniAblationChart({ compact = false }: { compact?: boolean } = {}) {
   return (
     <svg viewBox="0 0 340 108" role="img" aria-label="攻角与相位消融边界趋势图" className="h-auto w-full">
       <line x1="34" y1="86" x2="322" y2="86" className="stroke-border" strokeWidth="1" />
@@ -191,10 +194,14 @@ export function MiniAblationChart() {
       <circle cx="130" cy="66" r="3" className="fill-destructive" />
       <circle cx="210" cy="52" r="3" className="fill-destructive" />
       <circle cx="296" cy="28" r="3" className="fill-destructive" />
-      <text x="48" y="100" textAnchor="middle" className="fill-muted-foreground text-3xs">α=0°</text>
-      <text x="130" y="100" textAnchor="middle" className="fill-muted-foreground text-3xs">2°</text>
-      <text x="210" y="100" textAnchor="middle" className="fill-muted-foreground text-3xs">4°</text>
-      <text x="296" y="100" textAnchor="middle" className="fill-muted-foreground text-3xs">6°</text>
+      {!compact ? (
+        <>
+          <text x="48" y="100" textAnchor="middle" className="fill-muted-foreground text-3xs">α=0°</text>
+          <text x="130" y="100" textAnchor="middle" className="fill-muted-foreground text-3xs">2°</text>
+          <text x="210" y="100" textAnchor="middle" className="fill-muted-foreground text-3xs">4°</text>
+          <text x="296" y="100" textAnchor="middle" className="fill-muted-foreground text-3xs">6°</text>
+        </>
+      ) : null}
     </svg>
   )
 }
@@ -248,6 +255,7 @@ export function ExperimentDemoContent({
       objectId: "fig-live-1",
       caption: "取自相连图表对象 fig_11d7 · v2，90° 相位幅值处峰值热流达最低值。",
       preview: <MiniHeatChart />,
+      thumbnail: <MiniHeatChart compact />,
     },
     {
       id: "res-tbl-1",
@@ -305,6 +313,7 @@ export function ExperimentDemoContent({
       stale: true,
       caption: "RUN-11 已更新，建议重绘同步。",
       preview: <MiniAblationChart />,
+      thumbnail: <MiniAblationChart compact />,
     },
   ]
 
@@ -809,7 +818,11 @@ export function ExperimentDemoContent({
                 variant="flat"
                 index={idx + 1}
                 heading="多组相位幅值响应与展向调制机制一致"
-                statusTag={<Badge variant="destructive">措辞待改</Badge>}
+                statusTag={
+                  <span className="inline-flex items-center rounded-full border border-destructive/25 bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+                    措辞待改
+                  </span>
+                }
                 interpretation="A = 0.2 / 0.3 / 0.4 三组幅值呈单调响应趋势，但当前证据尚不足以写「证明」，建议调整为「一致」。"
                 evidenceLabel="查看改写建议与证据"
                 reordering={reordering}

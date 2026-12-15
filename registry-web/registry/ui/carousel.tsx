@@ -284,6 +284,7 @@ export function Carousel({
           ref={trackRef}
           data-slot="carousel-track"
           data-orientation={orientation}
+          data-hide-scrollbar=""
           tabIndex={0}
           className={cn(
             "relative flex w-full outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
@@ -293,7 +294,7 @@ export function Carousel({
               : "overflow-x-auto overscroll-x-contain snap-x snap-mandatory",
             align === "center" && "[&>*]:snap-center",
           )}
-          style={{ gap }}
+          style={{ gap, scrollbarWidth: "none" }}
         >
           {/* The position label is applied here so callers never have to
               hand-number their own slides. */}

@@ -117,8 +117,8 @@ interface EdgeGeometry {
   aggregate: boolean
 }
 
-const NODE_WIDTH = 224
-const NODE_HEIGHT = 88
+const NODE_WIDTH = 228
+const NODE_HEIGHT = 96
 const MIN_SCALE = 0.25
 const MAX_SCALE = 2.5
 const ZOOM_STEP = 1.25
@@ -184,23 +184,23 @@ function nodeKindIcon(kind: GraphCanvasNodeKind): LucideIcon {
   }
 }
 
-/** 节点左侧语义色条。只用图表令牌，三套皮肤自动跟随。 */
+/** 节点左侧语义色条。采用差异化语义令牌，三套皮肤明暗自动跟随。 */
 function nodeKindBar(kind: GraphCanvasNodeKind): string {
   switch (kind) {
     case "topic":
-      return "bg-primary"
+      return "bg-foreground/75"
     case "survey":
-      return "bg-chart-1"
+      return "bg-info"
     case "idea":
-      return "bg-chart-2"
+      return "bg-warning"
     case "experiment":
-      return "bg-chart-3"
+      return "bg-success"
     case "dataset":
-      return "bg-chart-1"
-    case "figure":
       return "bg-chart-2"
-    case "manuscript":
+    case "figure":
       return "bg-chart-4"
+    case "manuscript":
+      return "bg-foreground/65"
     case "patent":
       return "bg-chart-5"
     case "deck":
@@ -609,7 +609,7 @@ function GraphCanvas({
       <div
         aria-hidden
         data-slot="graph-canvas-grid"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-size-[20px_20px] opacity-70"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-size-[20px_20px] opacity-55"
       />
       <div
         ref={setViewport}
@@ -656,34 +656,39 @@ function GraphCanvas({
                     edge.id === selectedEdgeId && "stroke-primary"
                   )}
                 />
-                {(edge.label === undefined || !onEdgeSelect) ? <text
-                  x={edge.labelPoint.x}
-                  y={edge.labelPoint.y}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  paintOrder="stroke"
-                  strokeWidth={4}
-                  strokeLinejoin="round"
-                  className="pointer-events-none fill-muted-foreground stroke-background text-xs"
-                >
-                  {edge.label ?? edgeKindLabel(edge.kind)}
-                </text> : null}
               </g>
             ))}
           </svg>
-          {onEdgeSelect ? geometry.filter((edge) => edge.label !== undefined).map((edge) => (
-            <button
-              key={edge.id}
-              type="button"
-              data-slot="graph-canvas-edge"
-              aria-pressed={edge.id === selectedEdgeId}
-              style={{ left: edge.labelPoint.x, top: edge.labelPoint.y }}
-              className="absolute z-10 -translate-x-1/2 -translate-y-1/2 cursor-pointer whitespace-nowrap rounded-md border bg-background px-2 py-0.5 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:text-primary"
-              onClick={() => onEdgeSelect(edge.id)}
-            >
-              {edge.label}
-            </button>
-          )) : null}
+          {geometry.map((edge) => {
+            const text = edge.label ?? edgeKindLabel(edge.kind)
+            const interactive = Boolean(onEdgeSelect && edge.label !== undefined)
+            if (interactive) {
+              return (
+                <button
+                  key={edge.id}
+                  type="button"
+                  data-slot="graph-canvas-edge"
+                  aria-pressed={edge.id === selectedEdgeId}
+                  style={{ left: edge.labelPoint.x, top: edge.labelPoint.y }}
+                  className="absolute z-10 -translate-x-1/2 -translate-y-1/2 cursor-pointer whitespace-nowrap rounded-full border border-border/75 bg-card/95 px-2.5 py-0.5 text-xs text-muted-foreground shadow-2xs outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-info aria-pressed:text-info"
+                  onClick={() => onEdgeSelect?.(edge.id)}
+                >
+                  {text}
+                </button>
+              )
+            }
+            return (
+              <span
+                key={edge.id}
+                aria-hidden="true"
+                data-slot="graph-canvas-edge-label"
+                style={{ left: edge.labelPoint.x, top: edge.labelPoint.y }}
+                className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-border/65 bg-card/95 px-2 py-0.5 text-2xs font-medium text-muted-foreground shadow-2xs"
+              >
+                {text}
+              </span>
+            )
+          })}
           {drawnNodes.map((node) => {
             const selected = node.id === selectedId
             const highlighted = highlightedIds?.includes(node.id) ?? false
@@ -716,8 +721,8 @@ function GraphCanvas({
                   height: NODE_HEIGHT,
                 }}
                 className={cn(
-                  "absolute flex cursor-pointer flex-col justify-between gap-1 overflow-hidden rounded-lg border bg-card py-3 pr-3 pl-4 text-left text-card-foreground shadow-xs transition-colors outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                  node.ghost && "border-dashed bg-card/65",
+                  "absolute flex cursor-pointer flex-col justify-between gap-1.5 overflow-hidden rounded-xl border border-border/80 bg-card py-3 pr-3.5 pl-4 text-left text-card-foreground shadow-xs transition-all outline-none hover:border-border hover:bg-accent/50 hover:shadow-sm focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                  node.ghost && "border-dashed bg-card/75",
                   draggable && "active:cursor-grabbing",
                   (selected || highlighted) && "border-ring ring-[3px] ring-ring/30"
                 )}
@@ -774,7 +779,7 @@ function GraphCanvas({
                   </span>
                 ) : null}
                 <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                  <KindIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                  <KindIcon aria-hidden="true" strokeWidth={1.5} className="size-3.5 shrink-0" />
                   <span className="shrink-0">{nodeKindLabel(node.kind)}</span>
                   <span aria-hidden="true">·</span>
                   <span
