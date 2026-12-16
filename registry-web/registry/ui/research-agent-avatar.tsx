@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { StarIcon } from "lucide-react"
 
 import {
   getResearchAgentAvatar,
@@ -26,6 +27,8 @@ export interface ResearchAgentAvatarProps
   size?: number
   shape?: ResearchAgentAvatarShape
   status?: ResearchAgentAvatarStatus
+  /** 在头像左上角叠加星标徽标，用于标识「小准 · 课题总控」等核心角色。 */
+  featured?: boolean
   tone?: "auto" | "mono"
   assetBaseUrl?: string
   loading?: "eager" | "lazy"
@@ -85,6 +88,7 @@ export function ResearchAgentAvatar({
   size = 64,
   shape = "circle",
   status = "none",
+  featured = false,
   tone = "auto",
   assetBaseUrl,
   loading,
@@ -158,6 +162,20 @@ export function ResearchAgentAvatar({
           />
         )}
       </span>
+      {featured ? (
+        <span
+          aria-hidden="true"
+          data-slot="research-agent-featured-badge"
+          className={cn(
+            "absolute -top-0.5 -left-0.5 flex items-center justify-center rounded-full bg-warning text-warning-foreground ring-1 ring-background shadow-2xs",
+            pixels <= 24 ? "size-3" : "size-3.5"
+          )}
+        >
+          <StarIcon
+            className={cn("fill-current stroke-none", pixels <= 24 ? "size-2" : "size-2.5")}
+          />
+        </span>
+      ) : null}
       {status !== "none" ? (
         <span
           aria-hidden="true"

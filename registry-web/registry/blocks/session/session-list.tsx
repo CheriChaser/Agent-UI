@@ -468,7 +468,7 @@ export function SessionList({
             ))}
           </div>
         ) : groups.length === 0 ? (
-          <Empty className="border-0 py-8">
+          <Empty className="border-0 py-5">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <InboxIcon aria-hidden="true" strokeWidth={1.5} />

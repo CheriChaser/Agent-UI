@@ -989,12 +989,12 @@ export function ComposerAddMenu({
           variant="ghost"
           size="icon-sm"
           aria-label="添加与指令"
-          className="rounded-full"
+          className="size-8 rounded-full border border-border/75 bg-muted/40 text-foreground/85 hover:bg-muted hover:text-foreground"
         >
           <PlusIcon
-            strokeWidth={1.5}
+            strokeWidth={1.75}
             className={cn(
-              "size-3.5 transition-transform duration-200",
+              "size-4 transition-transform duration-200",
               open && "rotate-45"
             )}
           />
@@ -1160,12 +1160,12 @@ export function ComposerPermissionMenu({
           title={`访问模式：${current.label}`}
           data-slot="composer-permission-trigger"
           className={cn(
-            "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted/80 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
+            "inline-flex size-7.5 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-muted/75 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
             open && "bg-muted/80 text-foreground",
             selected === "danger-full-access" && "text-warning"
           )}
         >
-          <PermissionGlyph mode={current.id} className="size-3.5" />
+          <PermissionGlyph mode={current.id} className="size-4" />
         </button>
       </PopoverTrigger>
 
@@ -1336,17 +1336,17 @@ export function ComposerKnowledgeChip({ data }: { data: ComposerKnowledgeData })
           data-knowledge-state={data.state}
           data-knowledge-distilling={data.distilling ? "true" : undefined}
           className={cn(
-            "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-muted/80 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
-            data.state === "on" && "text-foreground",
-            data.distilling && data.state !== "off" && data.state !== "unavailable" && "text-info",
-            data.state === "pending" && "text-info",
+            "inline-flex size-7.5 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted/75 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
+            data.state === "on" && "bg-info/10 text-info hover:bg-info/15 hover:text-info",
+            data.distilling && data.state !== "off" && data.state !== "unavailable" && "bg-info/10 text-info",
+            data.state === "pending" && "bg-info/10 text-info hover:bg-info/15 hover:text-info",
             data.state === "unavailable" && "text-warning"
           )}
         >
           {data.distilling ? (
-            <Loader2Icon aria-hidden strokeWidth={1.5} className="size-3.5 animate-spin text-info" />
+            <Loader2Icon aria-hidden strokeWidth={1.6} className="size-4 animate-spin text-info" />
           ) : (
-            <LightbulbIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
+            <LightbulbIcon aria-hidden strokeWidth={1.6} className="size-4" />
           )}
         </button>
       </PopoverTrigger>
@@ -2107,7 +2107,7 @@ export function ComposerModelPicker({
           disabled={isCatalogMode && !loading && providers.length === 0 && !accountBanner}
           aria-label={triggerAriaLabel}
           className={cn(
-            "h-8 gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-muted/80 hover:text-foreground",
+            "h-8 gap-1.5 rounded-lg px-2 text-xs text-muted-foreground hover:bg-muted/75 hover:text-foreground",
             open && "bg-muted/80 text-foreground"
           )}
         >
@@ -2694,10 +2694,10 @@ export function ComposerMicButton() {
   const [showHint, setShowHint] = React.useState(false)
   return (
     <div className="relative shrink-0">
-      <Button type="button" variant="ghost" size="icon-sm" aria-label={unavailable} title={unavailable} className="rounded-full"
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={unavailable} title={unavailable} className="size-7.5 rounded-lg text-muted-foreground hover:bg-muted/75 hover:text-foreground"
         onClick={() => setShowHint(value => !value)} onBlur={() => setShowHint(false)}
         onKeyDown={event => { if (event.key === "Escape") setShowHint(false) }}>
-        <MicIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
+        <MicIcon aria-hidden strokeWidth={1.6} className="size-4" />
       </Button>
       <span role="status" className={cn(showHint ? "pointer-events-none absolute right-0 bottom-full z-10 mb-2 w-max max-w-48 rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-sm" : "sr-only")}>
         {showHint ? `${unavailable}，请使用键盘输入。` : null}
@@ -3219,7 +3219,7 @@ export function ComposerPanel({
       {/* 主圆角输入舱卡片（流式生成时呈现克制的 --glow 呼吸边框高亮，深色模式用顶部微高光替代失效阴影） */}
       <div
         className={cn(
-          "relative flex w-full flex-col rounded-2xl border border-border/90 bg-card p-3 text-card-foreground shadow-sm transition-all duration-200 focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20 dark:shadow-none dark:inset-ring-1 dark:inset-ring-foreground/5",
+          "relative flex w-full flex-col rounded-2xl border border-border/90 bg-card px-3.5 pt-3 pb-2.5 text-card-foreground shadow-sm transition-all duration-200 focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20 dark:shadow-none dark:inset-ring-1 dark:inset-ring-foreground/5",
           isStreaming && "border-glow/50 ring-2 ring-glow/15"
         )}
       >
@@ -3269,12 +3269,12 @@ export function ComposerPanel({
         )}
 
         {/* 模块 3：自适应多行文本输入区 */}
-        <div className="relative px-1.5 py-0.5">
+        <div className="relative px-0.5 py-0.5">
           {text.length === 0 ? (
             <div
               aria-hidden
               data-slot="composer-empty-hint"
-              className="pointer-events-none absolute inset-x-1.5 top-0.5 text-sm leading-relaxed text-muted-foreground/65"
+              className="pointer-events-none absolute inset-x-0.5 top-0.5 text-sm leading-relaxed text-muted-foreground/65"
             >
               <ComposerEmptyHint text={placeholder} />
             </div>
@@ -3300,9 +3300,9 @@ export function ComposerPanel({
         </div>
 
         {/* 模块 4 & 5：底部双侧控制工具栏 */}
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-1">
-          {/* 左下：DSH 加号指令菜单 + 权限预设 */}
-          <div className="flex items-center gap-1.5">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          {/* 左下：DSH 加号指令菜单 + 分隔线 + 权限/知识模式切换 */}
+          <div className="flex items-center gap-1">
             <ComposerAddMenu
               {...(mcpServers ? { mcpServers } : {})}
               {...(onToggleMcpServer ? { onToggleMcpServer } : {})}
@@ -3333,23 +3333,29 @@ export function ComposerPanel({
               }}
             />
 
-            {showPermission ? (
-              <ComposerPermissionMenu
-                value={activePermission}
-                open={permissionOpen}
-                onOpenChange={setPermissionOpen}
-                onChange={(mode) => {
-                  setInternalPermission(mode)
-                  onPermissionChange?.(mode)
-                }}
-              />
+            {(showPermission || knowledge) ? (
+              <span aria-hidden className="mx-0.5 h-3.5 w-px shrink-0 bg-border/70" />
             ) : null}
 
-            {knowledge ? <ComposerKnowledgeChip data={knowledge} /> : null}
+            <div className="flex items-center gap-0.5">
+              {showPermission ? (
+                <ComposerPermissionMenu
+                  value={activePermission}
+                  open={permissionOpen}
+                  onOpenChange={setPermissionOpen}
+                  onChange={(mode) => {
+                    setInternalPermission(mode)
+                    onPermissionChange?.(mode)
+                  }}
+                />
+              ) : null}
+
+              {knowledge ? <ComposerKnowledgeChip data={knowledge} /> : null}
+            </div>
           </div>
 
           {/* 右下：双栏模型路由/推理等级 + 语音入口 + 发送/终止三态钮 */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <ComposerModelPicker
               {...(accountBanner !== undefined ? { accountBanner } : {})}
               providers={providers}
@@ -3393,9 +3399,9 @@ export function ComposerPanel({
                 size="icon-sm"
                 aria-label="停止生成"
                 onClick={onStop}
-                className="rounded-full"
+                className="ml-0.5 size-8 rounded-full"
               >
-                <SquareIcon strokeWidth={1.5} className="size-3 fill-current" />
+                <SquareIcon strokeWidth={1.75} className="size-3.5 fill-current" />
               </Button>
             ) : (
               <>
@@ -3405,9 +3411,9 @@ export function ComposerPanel({
                   disabled={!canSend}
                   aria-label="发送消息"
                   onClick={handleSend}
-                  className="rounded-full"
+                  className="ml-0.5 size-8 rounded-full"
                 >
-                  <ArrowUpIcon strokeWidth={1.75} className="size-3.5" />
+                  <ArrowUpIcon strokeWidth={2} className="size-4" />
                 </Button>
                 {isStreaming ? (
                   <Button
@@ -3416,9 +3422,9 @@ export function ComposerPanel({
                     size="icon-sm"
                     aria-label="停止生成"
                     onClick={onStop}
-                    className="rounded-full"
+                    className="size-8 rounded-full"
                   >
-                    <SquareIcon strokeWidth={1.5} className="size-3 fill-current" />
+                    <SquareIcon strokeWidth={1.75} className="size-3.5 fill-current" />
                   </Button>
                 ) : null}
               </>

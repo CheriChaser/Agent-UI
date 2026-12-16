@@ -69,33 +69,38 @@ const AVATAR_ROLE_ALIASES: Record<string, ResearchAgentAvatarId> = {
   "werden-ideation": "ideation",
   idea: "ideation",
   hypothesis: "ideation",
+  "werden-ideation-referee": "peer-review",
   experiment: "experiment-design",
   "werden-experiment": "experiment-design",
   lab: "experiment-design",
   runner: "experiment-design",
+  "werden-audit-referee": "evidence-verification",
   analysis: "data-analysis",
   data: "data-analysis",
   "werden-data": "data-analysis",
+  "werden-lab-l2-analyst": "data-analysis",
   stats: "data-analysis",
   writing: "academic-writing",
   manuscript: "academic-writing",
   "werden-manuscript": "academic-writing",
   "werden-writing": "academic-writing",
-  patent: "academic-writing",
   writer: "academic-writing",
+  patent: "knowledge-curation",
+  "werden-patent": "knowledge-curation",
   review: "peer-review",
-  audit: "peer-review",
   referee: "peer-review",
   "werden-review": "peer-review",
-  "werden-audit-referee": "peer-review",
+  "werden-math-referee": "peer-review",
   math: "math-reasoning",
   "werden-math": "math-reasoning",
+  "werden-math-explorer": "paper-reading",
   proof: "math-reasoning",
   code: "code-development",
   coding: "code-development",
   dev: "code-development",
   "werden-code": "code-development",
   evidence: "evidence-verification",
+  audit: "evidence-verification",
   verify: "evidence-verification",
   "fact-check": "evidence-verification",
   knowledge: "knowledge-curation",
@@ -109,6 +114,7 @@ const AVATAR_ROLE_ALIASES: Record<string, ResearchAgentAvatarId> = {
   planning: "project-planning",
   plan: "project-planning",
   project: "project-planning",
+  "werden-lab-l1-lead": "project-planning",
   ppt: "presentation",
   slides: "presentation",
   "werden-presentation": "presentation",
@@ -116,13 +122,86 @@ const AVATAR_ROLE_ALIASES: Record<string, ResearchAgentAvatarId> = {
   translation: "academic-translation",
 }
 
+/** 科研工作台标准工作流排序：总控置顶 -> 文献 -> Idea -> 实验 -> 数理 -> 绘图 -> 写作 -> 专利 -> 演示 -> 其他。 */
+export const RESEARCH_AGENT_WORKFLOW_ORDER = [
+  "werden-supervisor",
+  "auto",
+  "werden-literature",
+  "literature",
+  "werden-ideation",
+  "ideation",
+  "werden-experiment",
+  "experiment",
+  "werden-math",
+  "math",
+  "werden-figures",
+  "figures",
+  "werden-manuscript",
+  "writing",
+  "werden-patent",
+  "patent",
+  "werden-presentation",
+  "ppt",
+] as const
+
+const WORKFLOW_RANK = new Map<string, number>(
+  RESEARCH_AGENT_WORKFLOW_ORDER.map((id, index) => [id, index])
+)
+
+export function isSupervisorAgentId(id?: string | null): boolean {
+  if (!id) return false
+  const key = id.trim().toLowerCase()
+  return key === "werden-supervisor" || key === "auto" || key === "supervisor"
+}
+
+export function researchAgentWorkflowRank(id?: string | null, kind?: string): number {
+  if (!id) return 999
+  const key = id.trim().toLowerCase()
+  const exact = WORKFLOW_RANK.get(key)
+  if (exact !== undefined) return exact
+  if (kind === "custom") return 200
+  return 100
+}
+
+/** 为未命中 16 套角色关键词的自定义分身生成稳定、克制的矢量角色配置（替代简陋单字灰框）。 */
+export function customAgentAvatarConfig(seed: string): {
+  hue: number
+  saturation: number
+  lightness: number
+  foldShape: "round" | "square" | "cloud" | "shield" | "slender"
+  eyes: "neutral" | "happy" | "wide" | "curious"
+  face: boolean
+} {
+  let hash = 2166136261
+  for (let i = 0; i < seed.length; i += 1) {
+    hash ^= seed.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  const paletteHues = [212, 168, 258, 32, 336, 192, 145, 282] as const
+  const shapes = ["round", "shield", "cloud", "square", "slender"] as const
+  const eyeStyles = ["neutral", "happy", "curious", "wide"] as const
+  const abs = Math.abs(hash)
+  return {
+    hue: paletteHues[abs % paletteHues.length] ?? 212,
+    saturation: 56,
+    lightness: 78,
+    foldShape: shapes[(abs >>> 3) % shapes.length] ?? "round",
+    eyes: eyeStyles[(abs >>> 6) % eyeStyles.length] ?? "neutral",
+    face: true,
+  }
+}
+
 const AVATAR_KEYWORD_RULES: readonly (readonly [RegExp, ResearchAgentAvatarId])[] = [
-  [/critic|audit|referee|verifier|review|blind|盲审|审计|评审/, "peer-review"],
+  [/evidence|audit|证据链|投稿审计|审计官|核验/, "evidence-verification"],
+  [/critic|referee|verifier|review|blind|盲审|评审|审稿/, "peer-review"],
+  [/patent|专利/, "knowledge-curation"],
+  [/l1[-_]?lead|自定义研究总控|项目规划|plan|project/, "project-planning"],
+  [/analyst|data|stat|数据|分析/, "data-analysis"],
+  [/explorer|证明探索/, "paper-reading"],
   [/prover|math|proof|theorem|数学|证明|推导/, "math-reasoning"],
   [/ideation|idea|hypothesis|构想|选题/, "ideation"],
-  [/patent|writing|manuscript|draft|写作|论文|专利/, "academic-writing"],
-  [/supervisor|coord|lead|总控|统筹/, "coordinator"],
-  [/analyst|data|stat|数据|分析/, "data-analysis"],
+  [/writing|manuscript|draft|写作|论文/, "academic-writing"],
+  [/supervisor|coord|总控|统筹/, "coordinator"],
   [/literature|survey|scout|文献|情报/, "literature-search"],
   [/reader|reading|阅读/, "paper-reading"],
   [/experiment|ablation|runner|实验/, "experiment-design"],
@@ -130,8 +209,6 @@ const AVATAR_KEYWORD_RULES: readonly (readonly [RegExp, ResearchAgentAvatarId])[
   [/ppt|slide|present|deck|演示|汇报/, "presentation"],
   [/code|coding|dev|代码/, "code-development"],
   [/knowledge|curat|知识/, "knowledge-curation"],
-  [/evidence|verify|fact|证据|核验/, "evidence-verification"],
-  [/plan|project|规划/, "project-planning"],
   [/translat|翻译/, "academic-translation"],
 ]
 

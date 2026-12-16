@@ -4,7 +4,10 @@ import * as React from "react"
 import { CompassIcon } from "lucide-react"
 
 import { SessionList, type SessionListItem } from "@/registry/blocks/session/session-list"
-import { resolveResearchAgentAvatarId } from "@/registry/lib/research-agent-avatars"
+import {
+  isSupervisorAgentId,
+  resolveResearchAgentAvatarId,
+} from "@/registry/lib/research-agent-avatars"
 import { cn } from "@/registry/lib/utils"
 import {
   Empty,
@@ -393,11 +396,20 @@ function ResearchHome({
             >
               {(() => {
                 const activeObj = agents.find((candidate) => candidate.name === agentName)
+                const isSupervisor =
+                  !activeObj || activeObj.kind === "auto" || isSupervisorAgentId(activeObj.id)
                 const activeAvatarId = resolveResearchAgentAvatarId(
-                  activeObj?.kind === "auto" ? "coordinator" : activeObj?.id ?? "coordinator"
+                  isSupervisor ? "coordinator" : activeObj.id
                 )
                 return activeAvatarId ? (
-                  <ResearchAgentAvatar agent={activeAvatarId} name={agentName} size={16} shape="circle" decorative />
+                  <ResearchAgentAvatar
+                    agent={activeAvatarId}
+                    name={agentName}
+                    size={18}
+                    shape="circle"
+                    featured={isSupervisor}
+                    decorative
+                  />
                 ) : (
                   <SessionMark tone={1} className="size-3" />
                 )

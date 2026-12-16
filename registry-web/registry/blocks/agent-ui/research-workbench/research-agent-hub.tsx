@@ -14,12 +14,18 @@ import {
   WifiOff,
   X,
 } from "lucide-react"
+import { AgentAvatar } from "@/registry/ui/agent-avatar"
 import { Badge } from "@/registry/ui/badge"
 import { AgentMark } from "@/registry/ui/agent-mark"
 import { Empty, EmptyDescription, EmptyTitle } from "@/registry/ui/empty"
 import { ModelProviderMark } from "@/registry/ui/model-provider-mark"
 import { ResearchAgentAvatar } from "@/registry/ui/research-agent-avatar"
-import { resolveResearchAgentAvatarId } from "@/registry/lib/research-agent-avatars"
+import {
+  customAgentAvatarConfig,
+  isSupervisorAgentId,
+  researchAgentWorkflowRank,
+  resolveResearchAgentAvatarId,
+} from "@/registry/lib/research-agent-avatars"
 import {
   Popover,
   PopoverContent,
@@ -32,7 +38,6 @@ import {
 import { Skeleton } from "@/registry/ui/skeleton"
 import { cn } from "@/registry/lib/utils"
 import {
-  agentSeal,
   formatCompactTokens,
   mergePack,
   parsePromptDocument,
@@ -231,6 +236,49 @@ function RosterBranch({ last }: { last: boolean }) {
   )
 }
 
+function HubAgentPortrait({
+  agent,
+  size = 30,
+}: {
+  agent: HubAgent
+  size?: number
+}) {
+  if (agent.runtime && agent.runtime !== "dsh-native") {
+    return (
+      <span
+        aria-hidden="true"
+        style={{ width: size, height: size }}
+        className="grid shrink-0 place-items-center rounded-lg border border-border/80 bg-card"
+      >
+        <AgentMark brand={agent.runtime} size={size >= 34 ? "md" : "sm"} decorative />
+      </span>
+    )
+  }
+  const isSupervisor = isSupervisorAgentId(agent.id)
+  const avatarId =
+    resolveResearchAgentAvatarId(isSupervisor ? "coordinator" : agent.id) ??
+    resolveResearchAgentAvatarId(`${agent.name} ${agent.role}`)
+  if (avatarId) {
+    return (
+      <ResearchAgentAvatar
+        agent={avatarId}
+        name={agent.name}
+        size={size}
+        shape="rounded"
+        featured={isSupervisor}
+        decorative
+      />
+    )
+  }
+  return (
+    <AgentAvatar
+      config={customAgentAvatarConfig(agent.id || agent.name)}
+      size={size}
+      className="shrink-0 rounded-[28%]"
+    />
+  )
+}
+
 function RosterMemberButton({
   agent,
   selected,
@@ -248,53 +296,13 @@ function RosterMemberButton({
       title={`${agent.name} · ${agent.role}`}
       onClick={() => onSelect(agent.id)}
       className={cn(
-        "relative grid h-13 w-full shrink-0 cursor-pointer grid-cols-[1.875rem_minmax(0,1fr)] items-center gap-2.5 rounded-lg px-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+        "relative grid h-13 w-full shrink-0 cursor-pointer grid-cols-[1.875rem_minmax(0,1fr)] items-center gap-2.5 rounded-lg px-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
         selected
           ? "bg-card text-card-foreground shadow-2xs ring-1 ring-border/90"
           : "text-foreground hover:bg-muted/70",
       )}
     >
-      {(() => {
-        if (agent.runtime && agent.runtime !== "dsh-native") {
-          return (
-            <span
-              aria-hidden="true"
-              className="grid size-7.5 place-items-center rounded-md border border-border/80 bg-card"
-            >
-              <AgentMark brand={agent.runtime} size="sm" decorative />
-            </span>
-          )
-        }
-        const avatarId =
-          resolveResearchAgentAvatarId(agent.id) ??
-          resolveResearchAgentAvatarId(`${agent.name} ${agent.role}`)
-        if (avatarId) {
-          return (
-            <ResearchAgentAvatar
-              agent={avatarId}
-              name={agent.name}
-              size={30}
-              shape="rounded"
-              decorative
-            />
-          )
-        }
-        return (
-          <span
-            aria-hidden="true"
-            className={cn(
-              "grid size-7.5 place-items-center rounded-md border text-xs leading-none font-semibold",
-              selected
-                ? "border-foreground/80 bg-foreground text-background"
-                : agent.kind === "builtin"
-                  ? "border-border/80 bg-card text-foreground"
-                  : "border-dashed border-border bg-card text-muted-foreground",
-            )}
-          >
-            {agentSeal(agent)}
-          </span>
-        )
-      })()}
+      <HubAgentPortrait agent={agent} size={30} />
       <span className="grid min-w-0">
         <b
           className={cn(
@@ -853,33 +861,37 @@ function DossierPaper({
             <div className="mx-auto w-full max-w-3xl">
             {/* Document Header */}
             <header className="flex items-start justify-between gap-4 border-b border-border/70 pb-4">
-              <div className="min-w-0 flex-1">
-                <h1 className="text-xl leading-snug font-semibold tracking-tight text-foreground">
-                  <InlineLineEdit
-                    value={a.name}
-                    ariaLabel="成员名称"
-                    placeholder="填写智能体名称"
-                    editable={a.kind !== "builtin"}
-                    autoEdit={autoFocusTitle}
-                    onCommit={(name) => {
-                      setLastEditedKey("header:name")
-                      change({ name })
-                    }}
-                  />
-                </h1>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  <InlineLineEdit
-                    value={a.role}
-                    ariaLabel="职责定位"
-                    placeholder="点击填写一句话职责"
-                    editable={a.kind !== "builtin"}
-                    onCommit={(role) => {
-                      setLastEditedKey("header:role")
-                      change({ role })
-                    }}
-                  />
-                </p>
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+              <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                <div className="mt-0.5 shrink-0">
+                  <HubAgentPortrait agent={a} size={36} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h1 className="text-xl leading-snug font-semibold tracking-tight text-foreground">
+                    <InlineLineEdit
+                      value={a.name}
+                      ariaLabel="成员名称"
+                      placeholder="填写智能体名称"
+                      editable={a.kind !== "builtin"}
+                      autoEdit={autoFocusTitle}
+                      onCommit={(name) => {
+                        setLastEditedKey("header:name")
+                        change({ name })
+                      }}
+                    />
+                  </h1>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    <InlineLineEdit
+                      value={a.role}
+                      ariaLabel="职责定位"
+                      placeholder="点击填写一句话职责"
+                      editable={a.kind !== "builtin"}
+                      onCommit={(role) => {
+                        setLastEditedKey("header:role")
+                        change({ role })
+                      }}
+                    />
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="rounded-md bg-muted/70 px-1.5 py-0.5 font-mono text-foreground/80">
                     @{a.id}
                   </span>
@@ -902,6 +914,7 @@ function DossierPaper({
                     ) : null}
                     <span>{!a.model || a.model === "auto" ? "自动选模型" : a.model}</span>
                   </span>
+                </div>
                 </div>
               </div>
 
@@ -2070,16 +2083,20 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
             <Skeleton className="h-40 w-full" />
           </div>
         ) : (
-          <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[13.25rem_minmax(0,1fr)] overflow-hidden @6xl/agents:grid-cols-[14.75rem_minmax(0,1fr)]">
+          <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[17.25rem_minmax(0,1fr)] overflow-hidden @6xl/agents:grid-cols-[18.25rem_minmax(0,1fr)]">
             <nav
               aria-label="团队成员"
               className="flex min-h-0 flex-col gap-0.5 overflow-y-auto border-r border-border/70 bg-sidebar/55 px-2.5 py-3.5"
             >
               {(Object.keys(SECTIONS) as (keyof typeof SECTIONS)[]).map(
                 (kind, sectionIdx) => {
-                  const group = p.agents.filter(
-                    (x) => x.kind === kind && !isRosterChild(x, p.agents),
-                  )
+                  const group = p.agents
+                    .filter((x) => x.kind === kind && !isRosterChild(x, p.agents))
+                    .sort(
+                      (left, right) =>
+                        researchAgentWorkflowRank(left.id, left.kind) -
+                        researchAgentWorkflowRank(right.id, right.kind),
+                    )
                   if (group.length === 0) return null
                   return (
                     <div
@@ -2089,7 +2106,7 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
                         sectionIdx > 0 && "mt-3",
                       )}
                     >
-                      <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
+                      <p className="px-2 py-1.5 text-xs text-muted-foreground">
                         {SECTIONS[kind]}
                       </p>
                       {group.map((agent) => {
@@ -2112,13 +2129,13 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
                               selected={parent.id === p.selectedId}
                               onSelect={p.onSelect}
                             />
-                            {/* 树干对准父级印章中心：px-2.5 + size-7.5 / 2，再减去描边起点 0.5px。 */}
-                            <ul className="ps-[calc(var(--spacing)*6.25-0.5px)]">
+                            {/* 树干对准父级头像中心：px-2 + size-7.5 / 2，再减去描边起点 0.5px。 */}
+                            <ul className="ps-[calc(var(--spacing)*5.75-0.5px)]">
                               {children.map((member, index) => (
                                 <li
                                   key={member.id}
                                   data-slot="agent-family-branch"
-                                  className="relative ps-4"
+                                  className="relative ps-3"
                                 >
                                   <RosterBranch last={index === children.length - 1} />
                                   <RosterMemberButton

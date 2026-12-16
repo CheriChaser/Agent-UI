@@ -2262,6 +2262,7 @@
         "block-research-agent-hub"
       ],
       "dependencies": [
+        "agent-avatar",
         "agent-hub-model",
         "agent-mark",
         "badge",
@@ -2285,6 +2286,7 @@
       "coverage": "internal",
       "placements": [],
       "dependencies": [
+        "agent-avatar",
         "block-research-types",
         "button",
         "research-agent-avatar",

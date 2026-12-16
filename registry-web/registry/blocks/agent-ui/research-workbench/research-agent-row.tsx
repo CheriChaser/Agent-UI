@@ -1,30 +1,29 @@
 "use client"
 
+import * as React from "react"
 import {
   BlocksIcon,
-  BookOpenIcon,
   BotIcon,
   ChevronRightIcon,
   CornerUpLeftIcon,
-  FlaskConicalIcon,
   LibraryIcon,
-  LightbulbIcon,
   MenuIcon,
   MessageSquareIcon,
   NetworkIcon,
-  NotebookPenIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
   PanelRightOpenIcon,
-  PenLineIcon,
   PlusIcon,
-  PresentationIcon,
-  ScaleIcon,
   SparklesIcon,
 } from "lucide-react"
 
-import { resolveResearchAgentAvatarId } from "@/registry/lib/research-agent-avatars"
+import {
+  customAgentAvatarConfig,
+  isSupervisorAgentId,
+  resolveResearchAgentAvatarId,
+} from "@/registry/lib/research-agent-avatars"
 import { cn } from "@/registry/lib/utils"
+import { AgentAvatar } from "@/registry/ui/agent-avatar"
 import { Button } from "@/registry/ui/button"
 import { ResearchAgentAvatar } from "@/registry/ui/research-agent-avatar"
 
@@ -76,19 +75,22 @@ function ScreenGlyph({ screen }: { screen: ResearchScreen }) {
 function ResearchAgentGlyph({
   agent,
   tone: _tone,
-  selected = false,
-  size = 18,
+  selected: _selected = false,
+  size = 22,
+  featured,
   className,
 }: {
   agent?: Pick<ResearchAgent, "id" | "name" | "role" | "kind"> | undefined
   tone: ResearchAgentTone
   selected?: boolean
   size?: number
+  featured?: boolean
   className?: string
 }) {
-  const avatarId = resolveResearchAgentAvatarId(
-    !agent || agent.kind === "auto" ? "coordinator" : agent.id
-  )
+  const isSupervisor = !agent || agent.kind === "auto" || isSupervisorAgentId(agent.id)
+  const avatarId =
+    resolveResearchAgentAvatarId(isSupervisor ? "coordinator" : agent.id) ??
+    resolveResearchAgentAvatarId(`${agent?.name ?? ""} ${agent?.role ?? ""}`)
   if (avatarId) {
     return (
       <ResearchAgentAvatar
@@ -96,39 +98,19 @@ function ResearchAgentGlyph({
         name={agent?.name}
         size={size}
         shape="rounded"
+        featured={featured ?? isSupervisor}
         decorative
         className={className}
       />
     )
   }
-  const key = `${agent?.id ?? ""} ${agent?.name ?? ""} ${agent?.role ?? ""}`.toLowerCase()
-  const iconClass = cn(
-    "size-3.5 shrink-0 transition-colors",
-    selected ? "text-info" : "text-muted-foreground",
-    className
+  return (
+    <AgentAvatar
+      config={customAgentAvatarConfig(agent?.id || agent?.name || "custom")}
+      size={size}
+      className={cn("rounded-[28%]", className)}
+    />
   )
-  if (key.includes("literature") || key.includes("文献") || key.includes("survey")) {
-    return <BookOpenIcon aria-hidden strokeWidth={1.5} className={iconClass} />
-  }
-  if (key.includes("ideation") || key.includes("选题") || key.includes("构想")) {
-    return <LightbulbIcon aria-hidden strokeWidth={1.5} className={iconClass} />
-  }
-  if (key.includes("experiment") || key.includes("实验")) {
-    return <FlaskConicalIcon aria-hidden strokeWidth={1.5} className={iconClass} />
-  }
-  if (key.includes("writing") || key.includes("写作") || key.includes("论文")) {
-    return <PenLineIcon aria-hidden strokeWidth={1.5} className={iconClass} />
-  }
-  if (key.includes("patent") || key.includes("专利")) {
-    return <ScaleIcon aria-hidden strokeWidth={1.5} className={iconClass} />
-  }
-  if (key.includes("ppt") || key.includes("presentation") || key.includes("汇报")) {
-    return <PresentationIcon aria-hidden strokeWidth={1.5} className={iconClass} />
-  }
-  if (key.includes("note") || key.includes("笔记") || agent?.kind === "custom") {
-    return <NotebookPenIcon aria-hidden strokeWidth={1.5} className={iconClass} />
-  }
-  return <SparklesIcon aria-hidden strokeWidth={1.5} className={iconClass} />
 }
 
 /** 复用 Agent 工作台模板的八瓣星芒标识，仅用于总控 Auto 形成核心锚点。 */
@@ -407,13 +389,13 @@ function ResearchAgentRow({
       </div>
       ) : null}
 
-      {/* 主界面内嵌智能体直选行（无底边分割线，自然融入舞台内容区） */}
+      {/* 主界面内嵌智能体直选行（紧凑平衡边距 + 22px 头像 + 13px 字号 + 内置/自定义分组竖线） */}
       {showPresets ? (
         <div
           data-slot="research-agent-toolbar"
           className={cn(
-            "flex h-11 w-full min-w-0 items-center justify-between gap-2 border-b border-border/50 px-3",
-            presetsOnly ? "pt-1" : "pb-1"
+            "flex h-10 w-full min-w-0 items-center justify-between gap-2 border-b border-border/50 px-2.5",
+            presetsOnly ? "" : "pb-0.5"
           )}
         >
           <div className="relative min-w-0 flex-1">
@@ -422,43 +404,54 @@ function ResearchAgentRow({
               aria-label="选择智能体"
               data-slot="research-agent-presets"
               data-hide-scrollbar=""
-              className="flex min-w-0 items-center gap-1 overflow-x-auto pr-6"
+              className="flex min-w-0 items-center gap-0.5 overflow-x-auto pr-5"
             >
               {agents.map((agent, index) => {
                 const selected = agent.id === activeAgentId
                 const isRunning = running.has(agent.id)
                 const tone = toneFor(agent, index)
+                const prevAgent = index > 0 ? agents[index - 1] : undefined
+                const showCustomDivider =
+                  agent.kind === "custom" && prevAgent !== undefined && prevAgent.kind !== "custom"
                 return (
-                  <button
-                    key={agent.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    title={`${agent.name} · ${agent.description}`}
-                    data-slot="research-agent-preset"
-                    data-kind={agent.kind}
-                    data-running={isRunning ? "" : undefined}
-                    onClick={() => onActiveAgentChange(agent)}
-                    className={cn(
-                      "relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
-                      selected
-                        ? "border-border/60 bg-muted/75 font-medium text-foreground dark:border-border/80 dark:bg-accent dark:text-accent-foreground"
-                        : isRunning
-                          ? "border-transparent text-foreground hover:bg-accent/60"
-                          : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-                    )}
-                  >
-                    <ResearchAgentGlyph agent={agent} tone={tone} selected={selected} />
-                    <span className="max-w-32 truncate">{agent.name}</span>
-                    {isRunning ? (
+                  <React.Fragment key={agent.id}>
+                    {showCustomDivider ? (
                       <span
-                        role="img"
-                        aria-label="有会话在运行"
-                        data-slot="research-agent-running-badge"
-                        className="ml-0.5 size-1.5 shrink-0 rounded-full bg-success motion-safe:animate-pulse motion-reduce:animate-none"
+                        aria-hidden
+                        data-slot="research-agent-group-divider"
+                        className="mx-1 h-4 w-px shrink-0 bg-border/80"
                       />
                     ) : null}
-                  </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      title={`${agent.name} · ${agent.description}`}
+                      data-slot="research-agent-preset"
+                      data-kind={agent.kind}
+                      data-running={isRunning ? "" : undefined}
+                      onClick={() => onActiveAgentChange(agent)}
+                      className={cn(
+                        "relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-[13px] whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                        selected
+                          ? "border-border/65 bg-muted/80 font-medium text-foreground dark:border-border/80 dark:bg-accent dark:text-accent-foreground"
+                          : isRunning
+                            ? "border-transparent text-foreground hover:bg-accent/60"
+                            : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                      )}
+                    >
+                      <ResearchAgentGlyph agent={agent} tone={tone} selected={selected} size={22} />
+                      <span className="max-w-36 truncate">{agent.name}</span>
+                      {isRunning ? (
+                        <span
+                          role="img"
+                          aria-label="有会话在运行"
+                          data-slot="research-agent-running-badge"
+                          className="ml-0.5 size-1.5 shrink-0 rounded-full bg-success motion-safe:animate-pulse motion-reduce:animate-none"
+                        />
+                      ) : null}
+                    </button>
+                  </React.Fragment>
                 )
               })}
               <span
@@ -470,7 +463,7 @@ function ResearchAgentRow({
                 data-slot="research-agent-add"
                 title="在智能体工作台改装或添加智能体"
                 onClick={onAddAgent}
-                className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2.5 text-xs text-muted-foreground whitespace-nowrap outline-none transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 text-[13px] text-muted-foreground whitespace-nowrap outline-none transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 <PlusIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
                 <span>添加</span>

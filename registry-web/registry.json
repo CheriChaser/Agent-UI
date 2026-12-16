@@ -2808,7 +2808,9 @@
       "name": "research-agent-avatar",
       "type": "registry:ui",
       "title": "research-agent-avatar",
-      "dependencies": [],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
         "http://localhost:3000/r/research-agent-avatar-assets.json",
         "http://localhost:3000/r/research-agent-avatars.json",
@@ -5032,6 +5034,7 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "agent-avatar",
         "agent-hub-model",
         "agent-mark",
         "badge",
@@ -5060,6 +5063,7 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "agent-avatar",
         "block-research-types",
         "button",
         "research-agent-avatar",
