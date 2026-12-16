@@ -21,6 +21,7 @@ import { cn } from "@/registry/lib/utils"
 import { Alert, AlertDescription, AlertTitle } from "@/registry/ui/alert"
 import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
+import { ModelProviderMark } from "@/registry/ui/model-provider-mark"
 import {
   Collapsible,
   CollapsibleContent,
@@ -126,10 +127,10 @@ export function ModelPicker({
   const selected = models.find((model) => (model.selectionKey ?? model.id) === value)
   const needle = query.trim().toLowerCase()
   const groups = React.useMemo(() => {
-    const map = new Map<string, { name: string; models: ModelOption[] }>()
+    const map = new Map<string, { id: string; name: string; models: ModelOption[] }>()
     for (const model of models) {
       if (needle && !`${model.name} ${model.providerName} ${model.label}`.toLowerCase().includes(needle)) continue
-      const group = map.get(model.provider) ?? { name: model.providerName, models: [] }
+      const group = map.get(model.provider) ?? { id: model.provider, name: model.providerName, models: [] }
       group.models.push(model)
       map.set(model.provider, group)
     }
@@ -149,6 +150,14 @@ export function ModelPicker({
           aria-label={placeholder}
           className="max-w-64"
         >
+          {selected ? (
+            <ModelProviderMark
+              providerId={selected.provider}
+              providerName={selected.providerName}
+              size={14}
+              decorative
+            />
+          ) : null}
           <span className="min-w-0 truncate">
             {selected ? `${selected.providerName} · ${selected.name}` : value || placeholder}
           </span>
@@ -195,8 +204,11 @@ export function ModelPicker({
             </p>
           ) : (
             groups.map((group) => (
-              <div key={group.name} className="pt-1">
-                <p className="px-2 py-1 text-xs font-medium text-muted-foreground">{group.name}</p>
+              <div key={group.id} className="pt-1">
+                <p className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-muted-foreground">
+                  <ModelProviderMark providerId={group.id} providerName={group.name} size={13} decorative />
+                  <span className="truncate">{group.name}</span>
+                </p>
                 {group.models.map((model) => (
                   <button
                     key={model.selectionKey ?? model.id}
@@ -210,6 +222,12 @@ export function ModelPicker({
                       (model.selectionKey ?? model.id) === value && "bg-accent/60"
                     )}
                   >
+                    <ModelProviderMark
+                      providerId={model.provider}
+                      providerName={model.providerName}
+                      size={13}
+                      decorative
+                    />
                     <span className="min-w-0 flex-1 truncate">{model.name}</span>
                     {(model.selectionKey ?? model.id) === value ? <CheckIcon aria-hidden className="size-3.5 text-primary" /> : null}
                   </button>
@@ -579,6 +597,9 @@ function KnowledgeModelRow({
   return (
     <SettingsRow label={title} description={usage}>
       <div className="flex flex-wrap items-center justify-end gap-2">
+        {selection ? (
+          <ModelProviderMark providerId={selection.provider} size={14} decorative />
+        ) : null}
         <select
           className={nativeSelectClass}
           aria-label={title}

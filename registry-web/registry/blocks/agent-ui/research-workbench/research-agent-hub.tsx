@@ -15,7 +15,11 @@ import {
   X,
 } from "lucide-react"
 import { Badge } from "@/registry/ui/badge"
+import { AgentMark } from "@/registry/ui/agent-mark"
 import { Empty, EmptyDescription, EmptyTitle } from "@/registry/ui/empty"
+import { ModelProviderMark } from "@/registry/ui/model-provider-mark"
+import { ResearchAgentAvatar } from "@/registry/ui/research-agent-avatar"
+import { resolveResearchAgentAvatarId } from "@/registry/lib/research-agent-avatars"
 import {
   Popover,
   PopoverContent,
@@ -250,19 +254,47 @@ function RosterMemberButton({
           : "text-foreground hover:bg-muted/70",
       )}
     >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "grid size-7.5 place-items-center rounded-md border text-xs leading-none font-semibold",
-          selected
-            ? "border-foreground/80 bg-foreground text-background"
-            : agent.kind === "builtin"
-              ? "border-border/80 bg-card text-foreground"
-              : "border-dashed border-border bg-card text-muted-foreground",
-        )}
-      >
-        {agentSeal(agent)}
-      </span>
+      {(() => {
+        if (agent.runtime && agent.runtime !== "dsh-native") {
+          return (
+            <span
+              aria-hidden="true"
+              className="grid size-7.5 place-items-center rounded-md border border-border/80 bg-card"
+            >
+              <AgentMark brand={agent.runtime} size="sm" decorative />
+            </span>
+          )
+        }
+        const avatarId =
+          resolveResearchAgentAvatarId(agent.id) ??
+          resolveResearchAgentAvatarId(`${agent.name} ${agent.role}`)
+        if (avatarId) {
+          return (
+            <ResearchAgentAvatar
+              agent={avatarId}
+              name={agent.name}
+              size={30}
+              shape="rounded"
+              decorative
+            />
+          )
+        }
+        return (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "grid size-7.5 place-items-center rounded-md border text-xs leading-none font-semibold",
+              selected
+                ? "border-foreground/80 bg-foreground text-background"
+                : agent.kind === "builtin"
+                  ? "border-border/80 bg-card text-foreground"
+                  : "border-dashed border-border bg-card text-muted-foreground",
+            )}
+          >
+            {agentSeal(agent)}
+          </span>
+        )
+      })()}
       <span className="grid min-w-0">
         <b
           className={cn(
@@ -332,7 +364,12 @@ function RuntimeInlineMenu({
     value
 
   if (runtimes.length <= 1) {
-    return <span>{currentLabel}</span>
+    return (
+      <span className="inline-flex items-center gap-1">
+        <AgentMark brand={value} size="xs" decorative />
+        <span>{currentLabel}</span>
+      </span>
+    )
   }
 
   return (
@@ -341,8 +378,9 @@ function RuntimeInlineMenu({
         <button
           type="button"
           aria-label="运行底座"
-          className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 -mx-1 text-muted-foreground transition-colors hover:bg-secondary/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="inline-flex cursor-pointer items-center gap-1 rounded px-1 -mx-1 text-muted-foreground transition-colors hover:bg-secondary/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
+          <AgentMark brand={value} size="xs" decorative />
           <span>{currentLabel}</span>
           <ChevronDown aria-hidden="true" className="size-3 opacity-70" />
         </button>
@@ -375,15 +413,18 @@ function RuntimeInlineMenu({
                       : "cursor-pointer hover:bg-muted",
                 )}
               >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-foreground">
-                    {shortLabel}
-                  </span>
-                  {!r.available && r.reason ? (
-                    <span className="block truncate text-muted-foreground">
-                      {r.reason}
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <AgentMark brand={r.id} size="xs" decorative />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-foreground">
+                      {shortLabel}
                     </span>
-                  ) : null}
+                    {!r.available && r.reason ? (
+                      <span className="block truncate text-muted-foreground">
+                        {r.reason}
+                      </span>
+                    ) : null}
+                  </span>
                 </span>
                 {selected ? (
                   <Check aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
@@ -855,8 +896,11 @@ function DossierPaper({
                       }}
                     />
                   </span>
-                  <span className="rounded-md bg-muted/70 px-1.5 py-0.5">
-                    {!a.model || a.model === "auto" ? "自动选模型" : a.model}
+                  <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5">
+                    {a.model && a.model !== "auto" ? (
+                      <ModelProviderMark providerId={a.model} size={12} decorative />
+                    ) : null}
+                    <span>{!a.model || a.model === "auto" ? "自动选模型" : a.model}</span>
                   </span>
                 </div>
               </div>

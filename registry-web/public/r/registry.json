@@ -4932,6 +4932,7 @@
         "collapsible",
         "domain-knowledge-tradeoffs",
         "input-group",
+        "model-provider-mark",
         "popover",
         "progress",
         "select",
@@ -5032,10 +5033,14 @@
       ],
       "registryDependencies": [
         "agent-hub-model",
+        "agent-mark",
         "badge",
         "empty",
+        "model-provider-mark",
         "popover",
         "portal-container",
+        "research-agent-avatar",
+        "research-agent-avatars",
         "skeleton",
         "utils"
       ],
@@ -5057,6 +5062,8 @@
       "registryDependencies": [
         "block-research-types",
         "button",
+        "research-agent-avatar",
+        "research-agent-avatars",
         "utils"
       ],
       "files": [
@@ -5259,6 +5266,8 @@
         "block-research-types",
         "block-session-list",
         "empty",
+        "research-agent-avatar",
+        "research-agent-avatars",
         "utils"
       ],
       "files": [
@@ -5411,8 +5420,11 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "agent-mark",
         "button",
         "portal-container",
+        "research-agent-avatar",
+        "research-agent-avatars",
         "utils"
       ],
       "files": [
@@ -5564,6 +5576,7 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "block-research-topbar",
         "block-research-types",
         "popover",
         "utils"
@@ -5736,6 +5749,7 @@
         "button",
         "markdown-view",
         "portal-container",
+        "research-agent-avatar",
         "utils"
       ],
       "files": [
@@ -6985,6 +6999,7 @@
         "agent-mark",
         "empty",
         "kpi-format",
+        "model-provider-mark",
         "skeleton",
         "utils"
       ],

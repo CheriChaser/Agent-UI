@@ -1217,6 +1217,10 @@ export interface ResearchSidebarProps extends ResearchTopicNavigation {
   showHeaderToggle?: boolean
   /** Windows 标题栏已接管左上角折叠键时，隐藏品牌行右侧的重复折叠按钮。 */
   hideCollapseButton?: boolean
+  /** 真宿主双 Portal 分栏模式：展开态顶部显示品牌行，折叠态显示紧凑图标轨而不返回 null。 */
+  hostSplit?: boolean
+  /** 课题栏头部附加检索/切换入口（宿主分栏模式下替代旧的顶部独立课题栏）。 */
+  topicSearchSlot?: ReactNode
   className?: string
 }
 
@@ -2022,6 +2026,12 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions, ResearchT
   /** 可选 Werden 云账号状态；为 null 时视为插件已关闭，彻底隐藏账号与余额 UI。 */
   account?: ResearchAccountState | null
   accountActions?: ResearchAccountActions
+  /** 外部注入科研角色头像 PNG 基础路径（如 DSH Bridge `/werden/api/research-agent-avatars`）。 */
+  avatarBaseUrl?: string
+  /** 课题栏头部附加检索/切换入口（宿主分栏模式下内嵌到左侧栏「课题」区，避免压低顶栏）。 */
+  topicSearchSlot?: ReactNode
+  /** 外部受控首启引导触发器（即使未传内联 `firstRun` 配置，侧栏底部仍显示「首启引导」）。 */
+  onOpenFirstRun?: () => void
   /** 受控账号登录 / 充值弹窗模式（传 null 关闭）；缺省由工作台内部管理。 */
   accountModalMode?: ResearchAccountModalMode | null
   onAccountModalModeChange?: (mode: ResearchAccountModalMode | null) => void

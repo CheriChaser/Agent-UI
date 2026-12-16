@@ -1549,9 +1549,18 @@ const CLOUD_FAMILY_ORDER = [
   "openai",
   "gemini",
   "deepseek",
+  "qwen",
   "glm",
+  "kimi",
+  "doubao",
   "grok",
   "minimax",
+  "mistral",
+  "llama",
+  "stepfun",
+  "xiaomi",
+  "baichuan",
+  "cohere",
   "other",
 ] as const
 
@@ -1560,9 +1569,18 @@ const CLOUD_FAMILY_META: Record<string, { label: string; glyphId: string }> = {
   openai: { label: "OpenAI", glyphId: "openai" },
   gemini: { label: "Gemini", glyphId: "google" },
   deepseek: { label: "DeepSeek", glyphId: "deepseek" },
+  qwen: { label: "Qwen", glyphId: "qwen" },
   glm: { label: "GLM", glyphId: "zhipu" },
-  grok: { label: "Grok", glyphId: "grok" },
+  kimi: { label: "Kimi", glyphId: "moonshot" },
+  doubao: { label: "豆包", glyphId: "volcengine" },
+  grok: { label: "Grok", glyphId: "xai" },
   minimax: { label: "MiniMax", glyphId: "minimax" },
+  mistral: { label: "Mistral", glyphId: "mistral" },
+  llama: { label: "Llama", glyphId: "meta" },
+  stepfun: { label: "阶跃星辰", glyphId: "stepfun" },
+  xiaomi: { label: "Xiaomi", glyphId: "xiaomi" },
+  baichuan: { label: "百川", glyphId: "baichuan" },
+  cohere: { label: "Cohere", glyphId: "cohere" },
   other: { label: "其他云模型", glyphId: "werden-cloud" },
 }
 
@@ -1584,9 +1602,18 @@ function inferModelFamily(model: ComposerModelOption): string {
   if (lower.includes("gpt") || /\bo[134]\b/.test(lower) || lower.includes("codex")) return "openai"
   if (lower.includes("gemini")) return "gemini"
   if (lower.includes("deepseek")) return "deepseek"
+  if (lower.includes("qwen") || lower.includes("qwq") || lower.includes("tongyi")) return "qwen"
   if (lower.includes("glm") || lower.includes("zhipu")) return "glm"
+  if (lower.includes("kimi") || lower.includes("moonshot")) return "kimi"
+  if (lower.includes("doubao") || lower.includes("volcengine")) return "doubao"
   if (lower.includes("grok")) return "grok"
-  if (lower.includes("minimax")) return "minimax"
+  if (lower.includes("minimax") || lower.includes("abab")) return "minimax"
+  if (lower.includes("mistral") || lower.includes("mixtral") || lower.includes("codestral")) return "mistral"
+  if (lower.includes("llama")) return "llama"
+  if (lower.includes("stepfun") || /\bstep-/.test(lower)) return "stepfun"
+  if (lower.includes("mimo") || lower.includes("xiaomi")) return "xiaomi"
+  if (lower.includes("baichuan")) return "baichuan"
+  if (lower.includes("cohere") || lower.includes("command-r")) return "cohere"
   return "other"
 }
 

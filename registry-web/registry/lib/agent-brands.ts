@@ -49,7 +49,7 @@ export const AGENT_BRAND_CATEGORY_LABEL: Record<AgentBrandCategory, string> = {
 export const AGENT_BRANDS = [
   { id: "claude", name: "Claude Code", short: "Claude", vendor: "Anthropic", category: "cli", tone: 1, shape: "hex", monogram: "CL", aliases: ["claude-code", "anthropic"] },
   { id: "codex", name: "Codex", short: "Codex", vendor: "OpenAI", category: "cli", tone: 2, shape: "hex", monogram: "CX", aliases: ["openai-codex"] },
-  { id: "deepseek", name: "DeepSeek", short: "DeepSeek", vendor: "DeepSeek", category: "cli", tone: 5, shape: "hex", monogram: "DS" },
+  { id: "deepseek", name: "DeepSeek", short: "DeepSeek", vendor: "DeepSeek", category: "cli", tone: 5, shape: "hex", monogram: "DS", aliases: ["dsh", "dsh-native"] },
   { id: "antigravity", name: "Antigravity", short: "Antigravity", vendor: "Google", category: "ide", tone: 3, shape: "squircle", monogram: "AG", aliases: ["agy"] },
   { id: "cursor", name: "Cursor", short: "Cursor", vendor: "Anysphere", category: "ide", tone: 4, shape: "squircle", monogram: "CU" },
   { id: "grok-cli", name: "Grok CLI", short: "Grok CLI", vendor: "xAI", category: "cli", tone: 4, shape: "hex", monogram: "GK", aliases: ["grok"] },
@@ -99,14 +99,20 @@ export const UNKNOWN_AGENT_BRAND: AgentBrand = {
   monogram: "?",
 }
 
-const BRAND_BY_ID = new Map<string, AgentBrand>(
-  AGENT_BRANDS.map((brand) => [brand.id, brand as AgentBrand])
-)
+const BRAND_BY_ID = new Map<string, AgentBrand>()
+for (const brand of AGENT_BRANDS) {
+  BRAND_BY_ID.set(brand.id.toLowerCase(), brand as AgentBrand)
+  for (const alias of ("aliases" in brand ? brand.aliases : [])) {
+    const key = alias.trim().toLowerCase()
+    if (key && !BRAND_BY_ID.has(key)) BRAND_BY_ID.set(key, brand as AgentBrand)
+  }
+}
 
-/** id 字符串或完整 brand 都接受：调用方常常只拿到 session.client */
+/** id 字符串或完整 brand 都接受：调用方常常只拿到 session.client（自动兼容别名如 claude-code / dsh-native） */
 export function getAgentBrand(brand: AgentBrandId | AgentBrand | string): AgentBrand {
   if (typeof brand !== "string") return brand
-  return BRAND_BY_ID.get(brand) ?? { ...UNKNOWN_AGENT_BRAND, id: brand }
+  const normalized = brand.trim().toLowerCase()
+  return BRAND_BY_ID.get(normalized) ?? { ...UNKNOWN_AGENT_BRAND, id: brand }
 }
 
 const BRAND_TONES = [

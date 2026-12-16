@@ -77,7 +77,7 @@ export function AgentAvatar({ config, size = 64, label, paused = false, classNam
   const lightness = config.lightness ?? 76;
   const body = `hsl(${hue} ${saturation}% ${lightness}%)`;
   const ink = config.lightEyes ? "hsl(40 30% 98%)" : "hsl(240 15% 8%)";
-  const expression = EYE_EXPRESSION[config.eyes ?? "neutral"] ?? EYE_EXPRESSION.neutral;
+  const expression = EYE_EXPRESSION[config.eyes ?? "neutral"] ?? { left: 1, right: 1, smile: 0.4 };
   const showFace = config.face !== false;
 
   return (

@@ -12,6 +12,8 @@ import {
   MessagesSquareIcon,
   MessageSquareIcon,
   MoonIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
   PlusIcon,
   SettingsIcon,
   SparklesIcon,
@@ -23,6 +25,7 @@ import {
 
 import { cn } from "@/registry/lib/utils"
 import { Popover, PopoverContent, PopoverTrigger } from "@/registry/ui/popover"
+import { WerdenLogo } from "./research-topbar"
 
 import type {
   ResearchScreen,
@@ -111,7 +114,12 @@ function ResearchSidebar({
   ingest,
   topicSessionLibrary,
   onOpenTopics,
+  workspaceHint,
   collapsed,
+  hostSplit = false,
+  topicSearchSlot,
+  onToggleSidebar,
+  hideCollapseButton = false,
   topics,
   activeTopicId,
   screen,
@@ -133,11 +141,12 @@ function ResearchSidebar({
   className,
 }: ResearchSidebarProps) {
   const [menuOpen, setMenuOpen] = React.useState(false)
+  const displayUserName = userName.trim() || "研究者"
   // `system` has no toggle direction of its own; resolve it to the host's current palette.
   const effectiveMode = resolvedColorMode ?? (colorMode === "dark" ? "dark" : "light")
 
-  // 折叠态完全隐去整个左侧栏，不保留窄图标轨。
-  if (collapsed) {
+  // 独立预览折叠态完全隐去整个左侧栏；真宿主分栏模式（hostSplit）宿主列仍保留 ~56px，渲染紧凑图标轨。
+  if (collapsed && !hostSplit) {
     return null
   }
 
@@ -148,6 +157,106 @@ function ResearchSidebar({
     } else {
       onScreenChange(tab === "profile" ? "profile" : "settings")
     }
+  }
+
+  if (collapsed && hostSplit) {
+    return (
+      <nav
+        data-slot="research-sidebar"
+        data-collapsed="true"
+        aria-label="科研工作台导航"
+        className={cn(
+          "flex h-full min-h-0 w-full min-w-0 flex-col items-center bg-sidebar text-sidebar-foreground select-none",
+          className
+        )}
+      >
+        <div className="flex h-10 w-full shrink-0 items-center justify-center px-1.5">
+          {!hideCollapseButton && onToggleSidebar ? (
+            <button
+              type="button"
+              aria-label="展开左栏"
+              title="展开左栏"
+              data-slot="research-sidebar-expand"
+              onClick={onToggleSidebar}
+              className="flex size-7 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground/80 outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
+            >
+              <PanelLeftOpenIcon aria-hidden strokeWidth={1.5} className="size-4" />
+            </button>
+          ) : (
+            <WerdenLogo className="size-5" />
+          )}
+        </div>
+        <ul className="flex flex-1 flex-col items-center gap-1 px-1.5 pt-1">
+          {MAIN_ENTRIES.map((entry) => {
+            const Icon = entry.icon
+            const active =
+              !topicSessionLibrary?.active &&
+              (entry.screen === "home" ? isChatScreen(screen) : entry.screen === screen)
+            return (
+              <li key={entry.screen} className="list-none">
+                <button
+                  type="button"
+                  aria-label={entry.label}
+                  aria-current={active ? "page" : undefined}
+                  title={entry.label}
+                  data-slot="research-sidebar-item"
+                  data-screen={entry.screen}
+                  data-active={active ? "true" : undefined}
+                  onClick={() => onScreenChange(entry.screen)}
+                  className={cn(
+                    "flex size-8 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50",
+                    active && "bg-sidebar-accent text-sidebar-accent-foreground"
+                  )}
+                >
+                  <Icon aria-hidden strokeWidth={1.5} className="size-4" />
+                </button>
+              </li>
+            )
+          })}
+          {topicSearchSlot ? (
+            <li className="list-none border-t border-sidebar-border/70 pt-1.5">{topicSearchSlot}</li>
+          ) : null}
+        </ul>
+        <div className="flex shrink-0 flex-col items-center gap-1 px-1.5 pb-2">
+          {onColorModeChange ? (
+            <button
+              type="button"
+              data-slot="research-user-menu-mode"
+              aria-label={effectiveMode === "dark" ? "切换到浅色模式" : "切换到深色模式"}
+              title={effectiveMode === "dark" ? "切换到浅色模式" : "切换到深色模式"}
+              onClick={() => onColorModeChange(effectiveMode === "dark" ? "light" : "dark")}
+              className="flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
+            >
+              {effectiveMode === "dark" ? (
+                <SunIcon strokeWidth={1.5} className="size-3.5" aria-hidden />
+              ) : (
+                <MoonIcon strokeWidth={1.5} className="size-3.5" aria-hidden />
+              )}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            data-slot="research-user-menu-settings"
+            aria-label="设置"
+            title="设置"
+            onClick={() => openSettingsTab("workflow")}
+            className="flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
+          >
+            <SettingsIcon strokeWidth={1.5} className="size-3.5" aria-hidden />
+          </button>
+          <button
+            type="button"
+            data-slot="research-user-menu-exit"
+            aria-label="返回 DSH 对话"
+            title="返回 DSH 对话"
+            onClick={onExit}
+            className="flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
+          >
+            <LogOutIcon strokeWidth={1.5} className="size-3.5" aria-hidden />
+          </button>
+        </div>
+      </nav>
+    )
   }
 
   const showTopicsSection =
@@ -162,6 +271,47 @@ function ResearchSidebar({
         className
       )}
     >
+      {hostSplit ? (
+        <div
+          data-slot="research-sidebar-header"
+          className="flex h-10 shrink-0 items-center justify-between gap-1 px-2.5"
+        >
+          {onOpenTopics ? (
+            <button
+              type="button"
+              data-slot="research-topbar-brand"
+              aria-label="Werden Science，返回全部课题"
+              title={workspaceHint || "返回全部课题"}
+              onClick={onOpenTopics}
+              className="flex h-7 min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
+            >
+              <WerdenLogo />
+              <span className="truncate text-sm font-semibold tracking-tight">Werden Science</span>
+            </button>
+          ) : (
+            <span
+              data-slot="research-topbar-brand"
+              title={workspaceHint}
+              className="flex h-7 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-sidebar-foreground"
+            >
+              <WerdenLogo />
+              <span className="truncate text-sm font-semibold tracking-tight">Werden Science</span>
+            </span>
+          )}
+          {!hideCollapseButton && onToggleSidebar ? (
+            <button
+              type="button"
+              aria-label="收起左栏"
+              title="收起左栏"
+              data-slot="research-topbar-sidebar-toggle"
+              onClick={onToggleSidebar}
+              className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground/75 outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
+            >
+              <PanelLeftCloseIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pt-1 pb-2">
         <ul className="flex w-full min-w-0 flex-col gap-1">
           {MAIN_ENTRIES.map((entry) => (
@@ -207,18 +357,21 @@ function ResearchSidebar({
                   课题
                 </span>
               )}
-              {onCreateTopic ? (
-                <button
-                  type="button"
-                  aria-label="新建课题"
-                  title="新建课题"
-                  data-slot="research-sidebar-create-topic"
-                  onClick={onCreateTopic}
-                  className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
-                >
-                  <PlusIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
-                </button>
-              ) : null}
+              <div className="flex shrink-0 items-center gap-0.5">
+                {topicSearchSlot}
+                {onCreateTopic ? (
+                  <button
+                    type="button"
+                    aria-label="新建课题"
+                    title="新建课题"
+                    data-slot="research-sidebar-create-topic"
+                    onClick={onCreateTopic}
+                    className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
+                  >
+                    <PlusIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
+                  </button>
+                ) : null}
+              </div>
             </div>
 
             {topics.length > 0 ? (
@@ -289,21 +442,21 @@ function ResearchSidebar({
             <button
               type="button"
               data-slot="research-sidebar-user-trigger"
-              aria-label={`${userName}，打开账户与工作台菜单`}
+              aria-label={`${displayUserName}，打开账户与工作台菜单`}
               className="flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1.5 text-left text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
             >
               <span
                 aria-hidden
                 className="relative flex size-7 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-semibold text-sidebar-accent-foreground"
               >
-                {userName.slice(0, 1)}
+                {displayUserName.slice(0, 1)}
                 {diagnosticsDegraded ? (
                   <span className="absolute right-0 bottom-0 size-2 rounded-full bg-warning ring-2 ring-sidebar" />
                 ) : null}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-medium text-sidebar-foreground">
-                  {userName}
+                  {displayUserName}
                 </span>
                 <span className="block truncate text-xs text-muted-foreground">
                   {account?.status === "authenticated"

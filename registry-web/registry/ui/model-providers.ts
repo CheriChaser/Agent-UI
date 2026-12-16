@@ -421,6 +421,9 @@ export type ModelProviderId = keyof typeof MODEL_PROVIDER_MARKS
 export const MODEL_PROVIDER_ALIASES = {
   "deepseek-account": "deepseek",
   "deepseek-official": "deepseek",
+  dsh: "deepseek",
+  "dsh-native": "deepseek",
+  "dsh 宿主": "deepseek",
   claude: "anthropic",
   chatgpt: "openai",
   gpt: "openai",
@@ -526,6 +529,36 @@ export const MODEL_PROVIDER_CATEGORY: Record<
   modelscope: "local-oss",
 }
 
+const MODEL_PROVIDER_PATTERNS: readonly (readonly [RegExp, ModelProviderId])[] = [
+  [/\b(?:anthropic|claude)\b/, "anthropic"],
+  [/\b(?:openai|gpt|chatgpt|o1|o3|o4)\b/, "openai"],
+  [/\b(?:deepseek|dsh)\b/, "deepseek"],
+  [/\b(?:google|gemini|gemma)\b/, "google"],
+  [/\b(?:zhipu|chatglm|glm)\b/, "zhipu"],
+  [/\b(?:qwen|tongyi|qwq)\b/, "qwen"],
+  [/\b(?:moonshot|kimi)\b/, "moonshot"],
+  [/\b(?:volcengine|doubao|ark)\b/, "volcengine"],
+  [/\b(?:minimax|abab)\b/, "minimax"],
+  [/\b(?:xai|grok)\b/, "xai"],
+  [/\b(?:mistral|mixtral|codestral)\b/, "mistral"],
+  [/\b(?:meta|llama)\b/, "meta"],
+  [/\b(?:stepfun|step)\b/, "stepfun"],
+  [/\b(?:xiaomi|mimo)\b/, "xiaomi"],
+  [/\b(?:baichuan)\b/, "baichuan"],
+  [/\b(?:cohere|command)\b/, "cohere"],
+  [/\b(?:openrouter)\b/, "openrouter"],
+  [/\b(?:siliconflow|siliconcloud)\b/, "siliconflow"],
+  [/\b(?:ollama)\b/, "ollama"],
+  [/\b(?:groq)\b/, "groq"],
+  [/\b(?:together)\b/, "together"],
+  [/\b(?:fireworks)\b/, "fireworks"],
+  [/\b(?:bedrock)\b/, "bedrock"],
+  [/\b(?:azure)\b/, "azure"],
+  [/\b(?:vertex)\b/, "vertex"],
+  [/\b(?:hunyuan|tencent)\b/, "hunyuan"],
+  [/\b(?:wenxin|ernie|baidu)\b/, "wenxin"],
+]
+
 export function resolveModelProviderId(id: string): ModelProviderId | undefined {
   const normalized = id.trim().toLowerCase()
   if (!normalized) return undefined
@@ -534,6 +567,10 @@ export function resolveModelProviderId(id: string): ModelProviderId | undefined 
   const key = alias ?? normalized
   if (Object.prototype.hasOwnProperty.call(MODEL_PROVIDER_MARKS, key)) {
     return key as ModelProviderId
+  }
+  const tokenized = normalized.replace(/[/._:-]+/g, " ")
+  for (const [pattern, target] of MODEL_PROVIDER_PATTERNS) {
+    if (pattern.test(tokenized)) return target
   }
   return undefined
 }

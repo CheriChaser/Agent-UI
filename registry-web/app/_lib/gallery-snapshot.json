@@ -1901,6 +1901,7 @@
         "collapsible",
         "domain-knowledge-tradeoffs",
         "input-group",
+        "model-provider-mark",
         "popover",
         "progress",
         "select",
@@ -2262,10 +2263,14 @@
       ],
       "dependencies": [
         "agent-hub-model",
+        "agent-mark",
         "badge",
         "empty",
+        "model-provider-mark",
         "popover",
         "portal-container",
+        "research-agent-avatar",
+        "research-agent-avatars",
         "skeleton",
         "utils"
       ]
@@ -2282,6 +2287,8 @@
       "dependencies": [
         "block-research-types",
         "button",
+        "research-agent-avatar",
+        "research-agent-avatars",
         "utils"
       ]
     },
@@ -2526,6 +2533,8 @@
         "block-research-types",
         "block-session-list",
         "empty",
+        "research-agent-avatar",
+        "research-agent-avatars",
         "utils"
       ]
     },
@@ -2647,8 +2656,11 @@
       "coverage": "leaf",
       "placements": [],
       "dependencies": [
+        "agent-mark",
         "button",
         "portal-container",
+        "research-agent-avatar",
+        "research-agent-avatars",
         "utils"
       ]
     },
@@ -2797,6 +2809,7 @@
       "coverage": "internal",
       "placements": [],
       "dependencies": [
+        "block-research-topbar",
         "block-research-types",
         "popover",
         "utils"
@@ -2937,6 +2950,7 @@
         "button",
         "markdown-view",
         "portal-container",
+        "research-agent-avatar",
         "utils"
       ]
     },
@@ -3051,6 +3065,7 @@
         "agent-mark",
         "empty",
         "kpi-format",
+        "model-provider-mark",
         "skeleton",
         "utils"
       ]

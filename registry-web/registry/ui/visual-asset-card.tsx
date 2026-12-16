@@ -1,7 +1,5 @@
 "use client"
 
-import * as React from "react"
-
 import { cn } from "@/registry/lib/utils"
 import { VisualAssetPreview } from "@/registry/ui/visual-asset-preview"
 import {

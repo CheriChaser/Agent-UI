@@ -52,6 +52,29 @@ const STATUS_CLASS: Record<
   error: "bg-destructive",
 }
 
+const ResearchAgentAvatarBaseUrlContext = React.createContext<string>(
+  RESEARCH_AGENT_AVATAR_ASSET_BASE
+)
+
+export function ResearchAgentAvatarProvider({
+  baseUrl,
+  children,
+}: {
+  baseUrl?: string
+  children: React.ReactNode
+}) {
+  const inherited = React.useContext(ResearchAgentAvatarBaseUrlContext)
+  return (
+    <ResearchAgentAvatarBaseUrlContext.Provider value={baseUrl ?? inherited}>
+      {children}
+    </ResearchAgentAvatarBaseUrlContext.Provider>
+  )
+}
+
+export function useResearchAgentAvatarBaseUrl(): string {
+  return React.useContext(ResearchAgentAvatarBaseUrlContext)
+}
+
 /**
  * 固定尺寸、多档 srcSet 的科研角色头像；图片缺失或加载失败时明确退回中性首字。
  * CLI 安装后执行 `node scripts/install-research-agent-avatar-assets.mjs` 写入 PNG。
@@ -63,18 +86,21 @@ export function ResearchAgentAvatar({
   shape = "circle",
   status = "none",
   tone = "auto",
-  assetBaseUrl = RESEARCH_AGENT_AVATAR_ASSET_BASE,
-  loading = "lazy",
+  assetBaseUrl,
+  loading,
   decorative = false,
   className,
   style,
   ...props
 }: ResearchAgentAvatarProps) {
+  const contextBaseUrl = React.useContext(ResearchAgentAvatarBaseUrlContext)
+  const resolvedBaseUrl = assetBaseUrl ?? contextBaseUrl
   const resolved = getResearchAgentAvatar(agent)
   const displayName = name ?? resolved?.name ?? agent.trim() ?? "未知角色"
   const pixels = Number.isFinite(size) ? Math.max(16, Math.round(size)) : 64
+  const effectiveLoading = loading ?? (pixels <= 64 ? "eager" : "lazy")
   const src = resolved
-    ? researchAgentAvatarUrl(resolved.id, 128, assetBaseUrl)
+    ? researchAgentAvatarUrl(resolved.id, 128, resolvedBaseUrl)
     : ""
   const [failedSrc, setFailedSrc] = React.useState<string | null>(null)
   const showFallback = !resolved || failedSrc === src
@@ -119,12 +145,12 @@ export function ResearchAgentAvatar({
         ) : (
           <img
             src={src}
-            srcSet={researchAgentAvatarSrcSet(resolved.id, assetBaseUrl)}
+            srcSet={researchAgentAvatarSrcSet(resolved.id, resolvedBaseUrl)}
             sizes={`${pixels}px`}
             width={pixels}
             height={pixels}
             alt=""
-            loading={loading}
+            loading={effectiveLoading}
             decoding="async"
             draggable="false"
             className="size-full object-contain"

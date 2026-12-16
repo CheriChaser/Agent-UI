@@ -23,8 +23,10 @@ import {
   SparklesIcon,
 } from "lucide-react"
 
+import { resolveResearchAgentAvatarId } from "@/registry/lib/research-agent-avatars"
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
+import { ResearchAgentAvatar } from "@/registry/ui/research-agent-avatar"
 
 import type {
   ResearchAgent,
@@ -70,22 +72,36 @@ function ScreenGlyph({ screen }: { screen: ResearchScreen }) {
   }
 }
 
-/** 为不同垂直科研分身提供语义线性图标；仅总控 Auto 保留品牌八瓣星芒。 */
+/** 为不同垂直科研分身提供统一头像或语义线性图标；优先渲染 16 套原创科研角色头像。 */
 function ResearchAgentGlyph({
   agent,
-  tone,
+  tone: _tone,
   selected = false,
+  size = 18,
   className,
 }: {
   agent?: Pick<ResearchAgent, "id" | "name" | "role" | "kind"> | undefined
   tone: ResearchAgentTone
   selected?: boolean
+  size?: number
   className?: string
 }) {
-  if (!agent || agent.kind === "auto") {
-    return <AgentMark tone={tone} className={cn("size-3.5", className)} />
+  const avatarId = resolveResearchAgentAvatarId(
+    !agent || agent.kind === "auto" ? "coordinator" : agent.id
+  )
+  if (avatarId) {
+    return (
+      <ResearchAgentAvatar
+        agent={avatarId}
+        name={agent?.name}
+        size={size}
+        shape="rounded"
+        decorative
+        className={className}
+      />
+    )
   }
-  const key = `${agent.id} ${agent.name} ${agent.role}`.toLowerCase()
+  const key = `${agent?.id ?? ""} ${agent?.name ?? ""} ${agent?.role ?? ""}`.toLowerCase()
   const iconClass = cn(
     "size-3.5 shrink-0 transition-colors",
     selected ? "text-info" : "text-muted-foreground",
@@ -109,7 +125,7 @@ function ResearchAgentGlyph({
   if (key.includes("ppt") || key.includes("presentation") || key.includes("汇报")) {
     return <PresentationIcon aria-hidden strokeWidth={1.5} className={iconClass} />
   }
-  if (key.includes("note") || key.includes("笔记") || agent.kind === "custom") {
+  if (key.includes("note") || key.includes("笔记") || agent?.kind === "custom") {
     return <NotebookPenIcon aria-hidden strokeWidth={1.5} className={iconClass} />
   }
   return <SparklesIcon aria-hidden strokeWidth={1.5} className={iconClass} />

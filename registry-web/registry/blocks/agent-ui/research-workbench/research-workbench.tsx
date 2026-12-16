@@ -13,6 +13,7 @@ import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
 import { MarkdownView } from "@/registry/ui/markdown-view"
 import { PortalContainerProvider } from "@/registry/ui/portal-container"
+import { ResearchAgentAvatarProvider } from "@/registry/ui/research-agent-avatar"
 import {
   enqueuePendingPptFigure,
   readPendingPptFigures,
@@ -336,7 +337,7 @@ export function ResearchWorkbench({
   renderEmbeddedDetail,
   detailReturn,
   tavotto,
-  shellVariant = "inset",
+  shellVariant: _shellVariant = "inset",
   resolveGuide,
   sidebarHost,
   stageHost,
@@ -355,6 +356,9 @@ export function ResearchWorkbench({
   dossierMetrics, libraryData, modelSettings,
   account,
   accountActions,
+  avatarBaseUrl,
+  topicSearchSlot,
+  onOpenFirstRun,
   accountModalMode: accountModalModeProp,
   onAccountModalModeChange,
 }: ResearchWorkbenchProps & ResearchEmbeddedDetailOptions) {
@@ -898,6 +902,8 @@ export function ResearchWorkbench({
     <ResearchSidebar
       ingest={libraryData?.ingest}
       collapsed={sidebarCollapsed && (!narrow || (split && !!topicSessionLibrary))}
+      hostSplit={split}
+      {...(topicSearchSlot !== undefined ? { topicSearchSlot } : {})}
       {...(topicSessionLibrary ? {
         topicSessionLibrary: {
           ...topicSessionLibrary,
@@ -921,7 +927,11 @@ export function ResearchWorkbench({
         setScreen("stream")
       }}
       onOpenSettings={openSettingsModal}
-      {...(firstRun !== undefined ? { onOpenFirstRun: () => setFirstRunOpen(true) } : {})}
+      {...(onOpenFirstRun
+        ? { onOpenFirstRun }
+        : firstRun !== undefined
+          ? { onOpenFirstRun: () => setFirstRunOpen(true) }
+          : {})}
       onColorModeChange={handleColorModeChange}
       {...(account !== undefined ? { account } : {})}
       {...(accountActions !== undefined ? { accountActions } : {})}
@@ -1477,9 +1487,9 @@ export function ResearchWorkbench({
   const topbarNode = (
     <ResearchTopbar
       demo={demo}
-      showBrand
+      showBrand={!split || sidebarCollapsed || narrow}
       sidebarCollapsed={sidebarCollapsed}
-      showSidebarToggle={!inWindowsCaption}
+      showSidebarToggle={!inWindowsCaption && (!split || sidebarCollapsed || narrow)}
       showWindowControls={showWindowControls ?? (!split && !inWindowsCaption)}
       {...(onMinimizeWindow ? { onMinimizeWindow } : {})}
       {...(onMaximizeWindow ? { onMaximizeWindow } : {})}
@@ -1825,53 +1835,57 @@ export function ResearchWorkbench({
 
   if (split && sidebarHost && stageHost) {
     return (
-      <PortalContainerProvider container={portalEl}>
-        {createPortal(themedSidebar, sidebarHost)}
-        {createPortal(splitStage, stageHost)}
-        {hasFullOverlay && overlayHost && themedOverlay
-          ? createPortal(themedOverlay, overlayHost)
-          : null}
-      </PortalContainerProvider>
+      <ResearchAgentAvatarProvider {...(avatarBaseUrl !== undefined ? { baseUrl: avatarBaseUrl } : {})}>
+        <PortalContainerProvider container={portalEl}>
+          {createPortal(themedSidebar, sidebarHost)}
+          {createPortal(splitStage, stageHost)}
+          {hasFullOverlay && overlayHost && themedOverlay
+            ? createPortal(themedOverlay, overlayHost)
+            : null}
+        </PortalContainerProvider>
+      </ResearchAgentAvatarProvider>
     )
   }
 
   // 独立预览：贯通全宽顶栏（LOGO、对话/画布药丸、左右栏折叠与窗口控制）+ 左栏（折叠后完全隐去）+ 小圆角纯白/纯黑主舞台。
   return (
-    <div
-      data-slot="research-workbench"
-      data-werden-ui=""
-      data-theme={skin}
-      data-density={density}
-      data-reading-scale={readingScale}
-      data-reduced-motion={reducedMotion ? "" : undefined}
-      style={{ colorScheme: resolvedColorMode }}
-      className={frame(cn("relative flex h-[820px] w-full flex-col overflow-hidden rounded-xl border border-sidebar-border", className))}
-    >
-      <PortalContainerProvider container={portalEl}>
-        {topbarNode}
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-row overflow-hidden">
-          {narrow || sidebarCollapsed ? null : <div className="w-60 shrink-0">{sidebar}</div>}
-          <div
-            ref={setStageEl}
-            data-slot="research-stage"
-            className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col"
-            style={{ containerType: "size", containerName: "stage" }}
-          >
-            {stageSurface}
-            {topicLibraryStage}
+    <ResearchAgentAvatarProvider {...(avatarBaseUrl !== undefined ? { baseUrl: avatarBaseUrl } : {})}>
+      <div
+        data-slot="research-workbench"
+        data-werden-ui=""
+        data-theme={skin}
+        data-density={density}
+        data-reading-scale={readingScale}
+        data-reduced-motion={reducedMotion ? "" : undefined}
+        style={{ colorScheme: resolvedColorMode }}
+        className={frame(cn("relative flex h-[820px] w-full flex-col overflow-hidden rounded-xl border border-sidebar-border", className))}
+      >
+        <PortalContainerProvider container={portalEl}>
+          {topbarNode}
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-row overflow-hidden">
+            {narrow || sidebarCollapsed ? null : <div className="w-60 shrink-0">{sidebar}</div>}
+            <div
+              ref={setStageEl}
+              data-slot="research-stage"
+              className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col"
+              style={{ containerType: "size", containerName: "stage" }}
+            >
+              {stageSurface}
+              {topicLibraryStage}
+            </div>
           </div>
-        </div>
-        {navOpen && narrow ? (
-          <div className="absolute inset-0 z-30 flex bg-foreground/30 backdrop-blur-xs">
-            <div className="h-full w-64 max-w-[80%] border-r bg-sidebar">{sidebar}</div>
-            <button type="button" className="min-w-0 flex-1" aria-label="关闭导航" onClick={() => setNavOpen(false)} />
-          </div>
-        ) : null}
-        {settingsModal}
-        {accountDialogModal}
-        {firstRunOverlay}
-        <div ref={setPortalEl} data-werden-portal className="pointer-events-none absolute inset-0 z-40" />
-      </PortalContainerProvider>
-    </div>
+          {navOpen && narrow ? (
+            <div className="absolute inset-0 z-30 flex bg-foreground/30 backdrop-blur-xs">
+              <div className="h-full w-64 max-w-[80%] border-r bg-sidebar">{sidebar}</div>
+              <button type="button" className="min-w-0 flex-1" aria-label="关闭导航" onClick={() => setNavOpen(false)} />
+            </div>
+          ) : null}
+          {settingsModal}
+          {accountDialogModal}
+          {firstRunOverlay}
+          <div ref={setPortalEl} data-werden-portal className="pointer-events-none absolute inset-0 z-40" />
+        </PortalContainerProvider>
+      </div>
+    </ResearchAgentAvatarProvider>
   )
 }

@@ -14,8 +14,11 @@ import {
   XIcon,
 } from "lucide-react"
 
+import { resolveResearchAgentAvatarId } from "@/registry/lib/research-agent-avatars"
 import { cn } from "@/registry/lib/utils"
+import { AgentMark } from "@/registry/ui/agent-mark"
 import { Button } from "@/registry/ui/button"
+import { ResearchAgentAvatar } from "@/registry/ui/research-agent-avatar"
 import {
   PortalContainerProvider,
   usePortalContainer,
@@ -139,6 +142,7 @@ function Sprite({
   sprite: OfficeSprite | undefined
 }) {
   if (!sprite) {
+    const avatarId = resolveResearchAgentAvatarId(agent.id)
     return (
       <span
         aria-hidden="true"
@@ -153,7 +157,13 @@ function Sprite({
                 : "border-border/75 bg-muted/65 text-foreground/80"
         )}
       >
-        {agent.name.slice(0, 1)}
+        {avatarId ? (
+          <ResearchAgentAvatar agent={avatarId} name={agent.name} size={30} shape="rounded" decorative />
+        ) : agent.runtime && agent.runtime !== "dsh-native" ? (
+          <AgentMark brand={agent.runtime} size="sm" decorative />
+        ) : (
+          agent.name.slice(0, 1)
+        )}
         <span
           className={cn(
             "absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-card",
@@ -218,9 +228,13 @@ function OfficePopover({
                 className={cn("size-2 rounded-full", ACTIVITY_DOT[agent.activity])}
               />
               {ACTIVITY_LABEL[agent.activity]}
-              {agent.runtime && agent.runtime !== "dsh-native"
-                ? ` · ${agent.runtime}`
-                : " · DSH 原生"}
+              <span aria-hidden="true">·</span>
+              <AgentMark brand={agent.runtime ?? "deepseek"} size="xs" decorative />
+              <span>
+                {agent.runtime && agent.runtime !== "dsh-native"
+                  ? agent.runtime
+                  : "DSH 原生"}
+              </span>
             </span>
           </div>
           <Button

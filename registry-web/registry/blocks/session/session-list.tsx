@@ -12,6 +12,7 @@ import {
 import { formatKpiValue } from "@/registry/lib/kpi-format"
 import { cn } from "@/registry/lib/utils"
 import { AgentMark } from "@/registry/ui/agent-mark"
+import { ModelProviderMark } from "@/registry/ui/model-provider-mark"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/registry/ui/empty"
 import { Skeleton } from "@/registry/ui/skeleton"
 
@@ -251,7 +252,7 @@ function SessionListRow({
           className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted/50 transition-colors group-hover/row:bg-muted/80"
         >
           {item.agentLogo ? (
-            <span className="inline-flex size-4 items-center justify-center [&>svg]:size-4">
+            <span className="inline-flex size-5 items-center justify-center [&>svg]:size-4">
               {item.agentLogo}
             </span>
           ) : brand ? (
@@ -308,7 +309,14 @@ function SessionListRow({
                     ·
                   </span>
                 ) : null}
-                <span className={part.className}>{part.text}</span>
+                {part.key === "model" ? (
+                  <span className={cn("inline-flex items-center gap-1", part.className)}>
+                    <ModelProviderMark providerId={part.text} size={12} decorative />
+                    <span className="truncate">{part.text}</span>
+                  </span>
+                ) : (
+                  <span className={part.className}>{part.text}</span>
+                )}
               </React.Fragment>
             ))}
             {inlineUpdatedAt === "inline" && item.updatedAt ? (

@@ -4,6 +4,7 @@ import * as React from "react"
 import { CompassIcon } from "lucide-react"
 
 import { SessionList, type SessionListItem } from "@/registry/blocks/session/session-list"
+import { resolveResearchAgentAvatarId } from "@/registry/lib/research-agent-avatars"
 import { cn } from "@/registry/lib/utils"
 import {
   Empty,
@@ -11,6 +12,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/registry/ui/empty"
+import { ResearchAgentAvatar } from "@/registry/ui/research-agent-avatar"
 
 import { ResearchAgentGlyph } from "./research-agent-row"
 import { WerdenLogo } from "./research-topbar"
@@ -335,6 +337,7 @@ function ResearchHome({
               agent={matchedAgent}
               tone={tone}
               selected={session.running}
+              size={22}
             />
           )
           item.agentLabel = matchedAgent?.name ?? agentName
@@ -388,7 +391,17 @@ function ResearchHome({
               data-slot="research-home-agent-tag"
               className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border/70 bg-muted/50 px-2.5 py-0.5 text-xs font-medium text-foreground"
             >
-              <SessionMark tone={1} className="size-3" />
+              {(() => {
+                const activeObj = agents.find((candidate) => candidate.name === agentName)
+                const activeAvatarId = resolveResearchAgentAvatarId(
+                  activeObj?.kind === "auto" ? "coordinator" : activeObj?.id ?? "coordinator"
+                )
+                return activeAvatarId ? (
+                  <ResearchAgentAvatar agent={activeAvatarId} name={agentName} size={16} shape="circle" decorative />
+                ) : (
+                  <SessionMark tone={1} className="size-3" />
+                )
+              })()}
               <span className="truncate">{agentName}</span>
             </span>
             <span>，今天想从哪里开始？</span>
@@ -443,14 +456,14 @@ function ResearchHome({
 
       <div
         data-slot="research-home-corridor"
-        className="relative -mt-4 min-h-[24rem] w-full shrink-0"
+        className="relative mt-2 min-h-[24rem] w-full shrink-0 border-t border-border/50"
       >
         <div
           aria-hidden
           data-slot="research-home-glass"
-          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16 bg-linear-to-b from-background via-background/60 to-transparent backdrop-blur-sm [mask-image:linear-gradient(to_bottom,black,transparent)]"
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-6 bg-linear-to-b from-background/80 to-transparent"
         />
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pt-12 pb-12">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pt-8 pb-12">
           <div className="flex flex-col gap-1">
             <h2 className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
               <CompassIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
