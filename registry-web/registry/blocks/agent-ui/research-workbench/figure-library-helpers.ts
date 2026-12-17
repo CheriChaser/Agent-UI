@@ -134,6 +134,7 @@ export function matchesMaterialViewMode(
 ): boolean {
   const taxonomy = inferMaterialTaxonomy(material)
   const primaryL1 = material.purposePrimary?.l1
+  if (mode === "compare" && !includeSurveyFigures && material.paperType === "survey") return false
   if (mode === "overview") {
     if (!includeSurveyFigures && material.paperType === "survey") return false
     return (

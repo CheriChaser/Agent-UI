@@ -22,9 +22,10 @@ export function useFigureDialogFocus(ref: React.RefObject<HTMLDivElement | null>
     const previous = document.activeElement
     dialog.focus({ preventScroll: true })
     const containTab = (event: KeyboardEvent) => {
-      if (event.key !== "Tab" || event.defaultPrevented || dialog.querySelector('[role="dialog"]')) return
+      if (event.key !== "Tab" || event.defaultPrevented || dialog.querySelector('[aria-modal="true"]')) return
+      if (event.target instanceof Element && event.target !== document.body && !dialog.contains(event.target)) return
       const controls = Array.from(dialog.querySelectorAll<HTMLElement>(
-        'button:enabled, input:enabled, textarea:enabled, select:enabled, a[href], [tabindex="0"]'
+        'button:enabled, input:enabled, textarea:enabled, select:enabled, a[href], summary, [tabindex="0"]'
       )).filter(node => node.getClientRects().length && node.tabIndex >= 0)
       const first = controls[0] ?? dialog
       const last = controls.at(-1) ?? dialog
@@ -70,7 +71,7 @@ export function TagAssignModal({
     }
     setSelectedTags(base)
     setCustomTag("")
-  }, [open, mode, material.id, material.manualTags])
+  }, [open, mode, material.id])
 
   const dialogRef = React.useRef<HTMLDivElement>(null)
   useFigureDialogFocus(dialogRef, open)
@@ -78,6 +79,7 @@ export function TagAssignModal({
     if (!open || typeof window === "undefined") return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.isComposing || event.repeat || event.defaultPrevented || event.key !== "Escape") return
+      if (event.target instanceof Element && event.target !== document.body && !dialogRef.current?.contains(event.target)) return
       event.preventDefault()
       event.stopPropagation()
       onClose()
@@ -221,7 +223,7 @@ export function TagAssignModal({
             variant="default"
             size="sm"
             data-slot="figure-tag-modal-confirm"
-            onClick={() => onConfirm(selectedTags)}
+            onClick={() => onConfirm([...new Set([...selectedTags, customTag.trim()].filter(Boolean))])}
           >
             {isFavorite ? "确认收藏并打标" : "确认加入 PPT 队列"}
           </Button>

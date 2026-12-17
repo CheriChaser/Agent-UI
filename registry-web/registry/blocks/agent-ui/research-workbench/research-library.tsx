@@ -128,7 +128,7 @@ function paperTableItem(paper: ResearchPaper): PaperTableItem {
   }
 }
 
-function MaterialPreview({ material, failed = false }: { material: ResearchMaterial; failed?: boolean }) {
+function MaterialPreview({ material, failed = false, showCaption = false }: { material: ResearchMaterial; failed?: boolean; showCaption?: boolean }) {
   const [failedSrc, setFailedSrc] = React.useState<string>()
   if (!failed && material.imageSrc?.trim() && failedSrc !== material.imageSrc) {
     return (
@@ -147,7 +147,7 @@ function MaterialPreview({ material, failed = false }: { material: ResearchMater
     <span data-slot={table ? "table-image-missing" : "figure-image-missing"}
       className="flex min-h-28 w-full flex-col items-center justify-center gap-1 p-3 text-center text-xs text-muted-foreground">
       <strong className="font-medium text-foreground">{table ? "表格原图" : "原图"}{material.imageSrc?.trim() ? "加载失败" : "不可用"}</strong>
-      请查看原文或重新解析论文
+      {showCaption && <span className="line-clamp-2 leading-relaxed">{material.captionZh?.trim() || material.caption.trim() || "查看图表详情"}</span>}
     </span>
   )
 }
@@ -322,7 +322,7 @@ export function ResearchLibrary({
   }, [upgradeStatus, papers, mergedMaterials])
 
   const degradedReason = retrieval.degraded
-    ? (retrieval.reason ?? "检索已降级，当前结果可能不完整")
+    ? (retrieval.reason?.replace("DigUp 未就绪，使用关键词检索", "语义检索暂不可用，当前按关键词搜索") ?? "检索已降级，当前结果可能不完整")
     : ""
   const [feedback, setFeedback] = React.useState("")
   const [addingPurpose, setAddingPurpose] = React.useState(false)
@@ -349,7 +349,10 @@ export function ResearchLibrary({
   ), [mergedMaterials, scanFilters, papersById, needle])
   function rowsFor(target: ResearchMaterialViewMode, kind: MaterialFilter) {
     const rows = target === "custom" ? custom : standard
-    return rows.filter(item => matchesMaterialViewMode(item, target, includeSurveyFigures) && matchesMaterialFilter(item, kind))
+    return rows.filter(item => {
+      if (target === "compare" && compareIds.includes(item.id)) return false
+      return matchesMaterialViewMode(item, target, includeSurveyFigures) && matchesMaterialFilter(item, kind)
+    })
   }
   const shownMaterials = rowsFor(mode, filter)
   React.useEffect(() => {
@@ -573,7 +576,7 @@ export function ResearchLibrary({
                     aria-selected={active}
                     data-gallery-view={m.key}
                     onClick={() => {
-                      if (filter !== "all" && !rowsFor(m.key, filter).length) setFilter("all")
+                      if (m.key === "compare" || (filter !== "all" && !rowsFor(m.key, filter).length)) setFilter("all")
                       setMode(m.key)
                     }}
                     className={cn(
@@ -589,6 +592,7 @@ export function ResearchLibrary({
                 )
               })}
             </div>
+            {mode === "compare" && <span className="shrink-0 text-xs text-muted-foreground">筛选候选图表</span>}
             <div role="tablist" aria-label="素材类型" className="flex min-w-0 items-center gap-0.5 overflow-x-auto">
               {FILTERS.map((option) => {
                 const active = filter === option.key
@@ -798,7 +802,7 @@ export function ResearchLibrary({
               </button>
             ))}
           </div>
-          {mode === "overview" ? (
+          {mode === "overview" || mode === "compare" ? (
             <button
               type="button"
               aria-pressed={includeSurveyFigures}
@@ -817,7 +821,7 @@ export function ResearchLibrary({
         </div>
       ) : null}
 
-      {view === "materials" && legacyPendingCount > 0 ? (
+      {view === "materials" && mode !== "compare" && legacyPendingCount > 0 ? (
         <div
           data-slot="legacy-upgrade-banner"
           className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/40 px-4 py-1.5 text-xs"
@@ -825,7 +829,7 @@ export function ResearchLibrary({
           <span className="flex items-center gap-1.5 text-muted-foreground">
             <SparklesIcon className="size-3.5 shrink-0 text-primary" aria-hidden />
             <span>
-              有 <strong className="font-medium text-foreground tabular-nums">{legacyPendingCount}</strong> 篇存量旧版记录待补全领域、正式年月与研究用途
+              <strong className="font-medium text-foreground tabular-nums">{legacyPendingCount}</strong> 篇论文待补全领域、发表时间或研究用途
             </span>
           </span>
           {onUpgradeLegacyPapers ? (
@@ -837,7 +841,7 @@ export function ResearchLibrary({
               data-slot="legacy-upgrade-trigger"
               onClick={handleUpgradeLegacy}
             >
-              {upgradingLegacy ? "正在入队升级…" : "后台批量升级存量论文"}
+              {upgradingLegacy ? "正在提交…" : "补全论文信息"}
             </Button>
           ) : null}
         </div>
@@ -1171,10 +1175,11 @@ export function ResearchLibrary({
               onOpen={(id) => { setComparing(true); setLightboxId(id) }}
               {...(onCompareWithAi ? { onCompareWithAi } : {})}
             />
+            {shownMaterials.length > 0 && <h3 className="mt-5 border-t border-border pt-4 text-sm font-medium">其他候选图表 · {shownMaterials.length}</h3>}
           </div>
         ) : null}
         {view === "materials" ? (
-          shownMaterials.length === 0 ? (
+          mode === "compare" && !shownMaterials.length && !query && validCompareIds.length ? null : shownMaterials.length === 0 ? (
             <Empty className="rounded-2xl border border-dashed border-border bg-card/40 p-8">
               <EmptyHeader>
                 <EmptyTitle>
@@ -1222,9 +1227,9 @@ export function ResearchLibrary({
                       {checked ? <CheckSquareIcon strokeWidth={1.5} className="size-3.5 text-primary" aria-hidden /> : <SquareIcon strokeWidth={1.5} className="size-3.5 text-muted-foreground" aria-hidden />}
                       <span>{checked ? "已选对比" : validCompareIds.length >= 4 ? "已满 4 幅" : "对比"}</span>
                     </button>
-                    {onImitate || onPin ? (
+                    {(onImitate && material.imageSrc?.trim()) || onPin ? (
                       <span className="flex shrink-0 items-center gap-1">
-                        {onImitate ? (
+                        {onImitate && material.imageSrc?.trim() ? (
                           <Button
                             type="button"
                             variant="ghost"
@@ -1261,7 +1266,7 @@ export function ResearchLibrary({
                       data-slot="research-library-preview"
                       className="flex min-h-28 w-full items-center justify-center overflow-hidden border-b border-border/50 bg-muted/35"
                     >
-                      <MaterialPreview material={material} />
+                      <MaterialPreview material={material} showCaption />
                     </span>
                     <span className="flex min-w-0 flex-col gap-1 p-3">
                       <span
@@ -1425,7 +1430,12 @@ export function ResearchLibrary({
           onClose={() => setLightboxId(null)}
           onOpenOrigin={(materialId) => {
             setLightboxId(null)
-            onOpenMaterial(materialId)
+            if (activeLightboxPaperId && onLoadPaperPdf && papersById.get(activeLightboxPaperId)?.hasPdf) {
+              setView("papers")
+              openPdf(activeLightboxPaperId)
+            } else {
+              onOpenMaterial(materialId)
+            }
           }}
           onUpdateMaterial={applyMaterialPatch}
           {...(onUpdateFigureV3 ? { onUpdateFigureV3 } : {})}

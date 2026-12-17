@@ -376,6 +376,7 @@ export function FigureMetaHeader({
   onReEnrich,
   onOpenFavoriteModal,
   onOpenPptModal,
+  onEditingChange,
   onOpenOrigin,
 }: {
   material: ResearchMaterial
@@ -392,6 +393,7 @@ export function FigureMetaHeader({
   onReEnrich: () => void
   onOpenFavoriteModal: () => void
   onOpenPptModal: () => void
+  onEditingChange?: (editing: boolean) => void
   onOpenOrigin: () => void
 }) {
   const [openPanel, setOpenPanel] = React.useState<"purpose" | "domains" | "tag" | "actions" | null>(null)
@@ -411,24 +413,33 @@ export function FigureMetaHeader({
     setCustomL2Draft("")
     setDomainDraft("")
     setTagDraft("")
+  }, [material.id])
+  React.useEffect(() => {
     setSelectedL1(material.purposePrimary?.l1 ?? "method_system")
   }, [material.id, material.purposePrimary?.l1])
 
+  React.useLayoutEffect(() => {
+    onEditingChange?.(editingTitle || Boolean(openPanel))
+  }, [editingTitle, openPanel, onEditingChange])
   React.useEffect(() => {
     if (!openPanel && !editingTitle) return
     const dismiss = (event: KeyboardEvent) => {
       if (event.isComposing || event.defaultPrevented) return
       const dialog = barRef.current?.closest('[role="dialog"]')
+      if (event.target instanceof Element && event.target !== document.body && !dialog?.contains(event.target)) return
       if (dialog?.querySelector('[data-slot="figure-tag-modal"], [data-slot="figure-word-popover"]')) return
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         if (!event.target || !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) event.stopPropagation()
         return
       }
       if (event.key !== "Escape" || event.repeat) return
+      if (editingTitle && !openPanel && event.target instanceof Element && !barRef.current?.contains(event.target)) return
       event.stopPropagation()
       event.preventDefault()
       if (openPanel) setOpenPanel(null)
       else setEditingTitle(false)
+      dialog?.querySelector<HTMLElement>('[data-slot="figure-meta-header"] [aria-expanded="true"]')?.focus()
+      if (!openPanel && dialog instanceof HTMLElement) dialog.focus()
     }
     document.addEventListener("keydown", dismiss, true)
     return () => document.removeEventListener("keydown", dismiss, true)
@@ -589,7 +600,7 @@ export function FigureMetaHeader({
               ? `${purposeL1Label(material.purposePrimary.l1)} · ${material.purposePrimary.l2}`
               : "研究用途：待确认"}
           </span>
-          {material.purposeStatus === "pending" ? <span className="text-muted-foreground">(待确认)</span> : null}
+          {material.purposePrimary && material.purposeStatus === "pending" ? <span className="text-muted-foreground">(待确认)</span> : null}
           {material.purposeLocked ? <LockIcon className="size-2.5 text-muted-foreground" aria-hidden /> : null}
         </button>
         {secondaryPurposes.map((sec) => (
@@ -625,16 +636,14 @@ export function FigureMetaHeader({
 
       <div data-slot="figure-source-meta" className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="truncate">{metaLine}{material.paperTitle ? ` · ${material.paperTitle}` : ""}</span>
-        {material.page !== undefined ? (
           <button
             type="button"
             data-slot="figure-header-open-origin"
             onClick={onOpenOrigin}
             className="shrink-0 cursor-pointer text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
           >
-            原论文 P.{material.page} ↗
+            查看来源{material.page ? ` · P.${material.page}` : ""} ↗
           </button>
-        ) : null}
       </div>
 
       {openPanel === "purpose" ? (
@@ -806,7 +815,7 @@ export function FigureMetaHeader({
             className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-normal text-foreground transition-colors hover:bg-accent"
           >
             <ExternalLinkIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-            <span>跳回原论文页</span>
+            <span>查看论文来源</span>
           </button>
         </div>
       ) : null}
@@ -886,7 +895,9 @@ export function OcrImageStage({
   onClose,
   onPrev,
   onNext,
-  onRecover,
+  position,
+  total,
+  onDerive,
   renderFallbackPreview,
   onSelectTextWithRect,
   onSelectTerm,
@@ -897,7 +908,9 @@ export function OcrImageStage({
   showTermUnderlines?: boolean
   onToggleTermUnderlines?: () => void
   onClose?: () => void
-  onRecover?: () => void
+  position?: number
+  total?: number
+  onDerive?: () => void
   onPrev?: () => void
   onNext?: () => void
   renderFallbackPreview: (item: ResearchMaterial, failed?: boolean) => React.ReactNode
@@ -939,6 +952,7 @@ export function OcrImageStage({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || e.code !== "Space" || isEditable(e.target)) return
       const dialog = wrapperRef.current?.closest('[role="dialog"]')
+      if (e.target instanceof Element && e.target !== document.body && !dialog?.contains(e.target)) return
       if (dialog?.querySelector('[data-slot="figure-tag-modal"], [data-slot="figure-word-popover"]')) return
       if (e.target instanceof Element && e.target.closest('[data-slot="figure-reader-sidebar"]')) return
       if (!spacePressedRef.current) {
@@ -1036,13 +1050,20 @@ export function OcrImageStage({
   }
 
   const topbar = (
-    <div data-slot="figure-stage-topbar" className="flex shrink-0 items-center justify-between gap-2 border-b border-border/50 bg-muted/20 px-3 py-1.5 text-xs">
-      <div className="flex items-center gap-1.5">
+    <div data-slot="figure-stage-topbar" className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/50 bg-muted/20 px-3 py-1.5 text-xs">
+      <div className="flex flex-wrap items-center gap-1.5">
         {onClose ? (
           <Button type="button" variant="ghost" size="xs" aria-label="返回，关闭图表详情" data-slot="figure-lightbox-close" onClick={onClose}>
             <ArrowLeftIcon className="size-3.5" aria-hidden />
             返回
           </Button>
+        ) : null}
+        {position && total && total > 1 ? (
+          <div className="flex items-center gap-1 tabular-nums">
+            <Button type="button" size="xs" variant="ghost" data-slot="figure-prev" disabled={!onPrev} onClick={onPrev}>上一幅</Button>
+            <span aria-live="polite">{position} / {total}</span>
+            <Button type="button" size="xs" variant="ghost" data-slot="figure-next" disabled={!onNext} onClick={onNext}>下一幅</Button>
+          </div>
         ) : null}
         {onToggleTermUnderlines ? (
           <button
@@ -1063,6 +1084,7 @@ export function OcrImageStage({
         ) : null}
       </div>
       <div className="flex items-center gap-2">
+        {hasImage && onDerive && <Button type="button" variant="outline" size="xs" data-slot="figure-derive-new" onClick={onDerive}>参考构图开新图</Button>}
         {hasImage && <span data-slot="figure-zoom-badge" className="rounded-full border border-border/70 bg-card px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
           {Math.round(zoom * 100)}%
         </span>}
@@ -1093,9 +1115,8 @@ export function OcrImageStage({
           className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto p-4"
         >
           {renderFallbackPreview(material, Boolean(currentImage?.failed))}
-          {onRecover && <Button type="button" size="sm" variant="outline" onClick={onRecover}>查看来源</Button>}
         </div>
-        {material.kind !== "table" && ocrBlocks.length > 0 && (
+        {currentImage?.failed && material.kind !== "table" && ocrBlocks.length > 0 && (
           <OcrAccessibleFallback ocrBlocks={ocrBlocks} onSelectBlock={onSelectTextWithRect} />
         )}
       </div>
@@ -1200,6 +1221,7 @@ export function FigureQaSection({
   qaInsights,
   qaMessages,
   dialogueTurns,
+  draftKey,
   currentMaterialId,
   activeModel,
   fallbackUsed = false,
@@ -1210,6 +1232,7 @@ export function FigureQaSection({
   qaInsights: readonly ResearchQaInsight[]
   qaMessages: readonly { role: "user" | "assistant"; content: string }[]
   dialogueTurns?: readonly ResearchPaperFigureDialogueTurn[]
+  draftKey?: string
   currentMaterialId?: string
   activeModel?: string
   fallbackUsed?: boolean
@@ -1217,7 +1240,10 @@ export function FigureQaSection({
   onSendQuestion: (question: string) => void
   onDistillQa: () => void
 }) {
-  const [question, setQuestion] = React.useState("")
+  const [drafts, setDrafts] = React.useState<Record<string, string>>({})
+  const key = draftKey ?? currentMaterialId ?? ""
+  const question = drafts[key] ?? ""
+  const setQuestion = (value: string) => setDrafts(previous => ({ ...previous, [key]: value }))
   const endRef = React.useRef<HTMLDivElement | null>(null)
 
   const displayTurns: readonly ResearchPaperFigureDialogueTurn[] = React.useMemo(() => {
