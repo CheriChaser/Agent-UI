@@ -261,6 +261,7 @@ export function ResearchLibrary({
   const activeTopicTitle = topics.find((t) => t.id === activeTopicId)?.title
   const selectedPaper = selectedPaperId ? papers.find((p) => p.id === selectedPaperId) : undefined
   const [paperSurface, setPaperSurface] = React.useState<"sentences" | "pdf">("sentences")
+  const [pdfOrigin, setPdfOrigin] = React.useState<ResearchMaterial>()
   React.useEffect(() => {
     if (selectedPaperId === undefined) setPaperSurface("sentences")
   }, [selectedPaperId])
@@ -269,7 +270,8 @@ export function ResearchLibrary({
     setSelectedPaperId(paperId)
     onOpenPaper?.(paperId)
   }
-  const openPdf = (paperId: string) => {
+  const openPdf = (paperId: string, origin?: ResearchMaterial) => {
+    setPdfOrigin(origin)
     setPaperSurface("pdf")
     setSelectedPaperId(paperId)
   }
@@ -1351,9 +1353,16 @@ export function ResearchLibrary({
               paperSurface === "pdf" ? (
                 <PaperPdfStage
                   paper={selectedPaper}
+                  initialPage={pdfOrigin?.page ?? 1}
+                  backLabel={pdfOrigin ? "返回图表详情" : "返回论文列表"}
                   onBack={() => {
                     setPaperSurface("sentences")
                     setSelectedPaperId(undefined)
+                    if (pdfOrigin) {
+                      setView("materials")
+                      setLightboxId(pdfOrigin.id)
+                      setPdfOrigin(undefined)
+                    }
                   }}
                   {...(onLoadPaperPdf ? { onLoad: onLoadPaperPdf } : {})}
                 />
@@ -1432,7 +1441,7 @@ export function ResearchLibrary({
             setLightboxId(null)
             if (activeLightboxPaperId && onLoadPaperPdf && papersById.get(activeLightboxPaperId)?.hasPdf) {
               setView("papers")
-              openPdf(activeLightboxPaperId)
+              openPdf(activeLightboxPaperId, activeLightboxMaterial)
             } else {
               onOpenMaterial(materialId)
             }

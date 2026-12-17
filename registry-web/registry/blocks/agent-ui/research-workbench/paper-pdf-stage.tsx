@@ -25,10 +25,14 @@ function pageScale(scale: number | "fit", pageWidth: number, frameWidth: number)
 export function PaperPdfStage({
   paper,
   onBack,
+  initialPage = 1,
+  backLabel = "返回论文列表",
   onLoad,
 }: {
   paper: ResearchPaper
   onBack: () => void
+  initialPage?: number
+  backLabel?: string
   onLoad?: (paperId: string, signal: AbortSignal) => Promise<ResearchPaperPdfPayload>
 }) {
   const [phase, setPhase] = React.useState<Phase>("loading")
@@ -89,12 +93,12 @@ export function PaperPdfStage({
         <div className="flex min-w-0 items-center gap-3">
           <Button type="button" variant="outline" size="xs" data-slot="paper-pdf-back" onClick={onBack}>
             <ArrowLeftIcon aria-hidden />
-            返回论文列表
+            {backLabel}
           </Button>
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold text-foreground">{paper.title}</h3>
             <p className="truncate text-xs text-muted-foreground">
-              {paper.authors} · {paper.venue} · <span className="tabular-nums">{paper.year}</span>
+              {[paper.authors, paper.venue, paper.year].filter(Boolean).join(" · ")}
             </p>
           </div>
         </div>
@@ -105,7 +109,7 @@ export function PaperPdfStage({
         ) : <p className="text-xs text-muted-foreground">原文版面 · 只读</p>}
       </div>
       {phase === "ready" && payload !== undefined ? (
-        <PdfViewport data={payload.data} />
+        <PdfViewport data={payload.data} initialPage={initialPage} />
       ) : phase === "ready" ? null : (
         <StageNotice phase={phase} message={message} />
       )}
@@ -152,7 +156,7 @@ function noticeTitle(phase: Exclude<Phase, "loading" | "ready">) {
   }
 }
 
-function PdfViewport({ data }: { data: Uint8Array }) {
+function PdfViewport({ data, initialPage }: { data: Uint8Array; initialPage: number }) {
   const scrollerRef = React.useRef<HTMLDivElement>(null)
   const [document, setDocument] = React.useState<PDFDocumentProxy | undefined>(undefined)
   const [error, setError] = React.useState<string | undefined>(undefined)
@@ -229,6 +233,16 @@ function PdfViewport({ data }: { data: Uint8Array }) {
     setPage(nextPage)
     setRange(visible)
   }, [heights])
+
+  const openedPage = React.useRef<number | null>(null)
+  React.useLayoutEffect(() => {
+    const scroller = scrollerRef.current
+    if (!scroller || !heights.length || openedPage.current === initialPage) return
+    openedPage.current = initialPage
+    if (Number.isInteger(initialPage) && initialPage > 1 && initialPage <= heights.length) {
+      scroller.scrollTop = offsetOf(initialPage, heights, readListMetrics(scroller))
+    }
+  }, [initialPage, heights])
 
   React.useEffect(() => {
     publishScroll()

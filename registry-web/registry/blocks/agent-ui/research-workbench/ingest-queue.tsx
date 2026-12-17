@@ -175,16 +175,16 @@ export function IngestStatusPill({
     ["parsing", "deriving", "embedding", "condensing"].includes(job.stage),
   )
   const modeShort = {
-    keyword: "R0 关键词",
-    semantic: "R1 语义",
-    image: "R2 图文",
+    keyword: "关键词检索",
+    semantic: "语义检索",
+    image: "图文检索",
   }[retrieval.mode]
   const progressLabel = ingest
     ? ingest.running
       ? `整理 ${ingest.done}/${ingest.total}`
       : ingest.paused
         ? `已暂停 ${ingest.done}/${ingest.total}`
-        : `${ingest.mineruChannel ?? "就绪"} · ${modeShort}`
+        : modeShort
     : modeShort
 
   return (
@@ -412,9 +412,9 @@ export function IngestBanner({
           onClick={onModels}
           title={retrieval.reason}
         >
-          {ingest?.mineruChannel ?? "解析器待确认"} ·{" "}
+          {ingest?.mineruChannel && ingest.mineruChannel !== "auto" ? ingest.mineruChannel + " · " : ""}
           {
-            { keyword: "R0 关键词", semantic: "R1 语义", image: "R2 图文" }[
+            { keyword: "关键词检索", semantic: "语义检索", image: "图文检索" }[
               retrieval.mode
             ]
           }
