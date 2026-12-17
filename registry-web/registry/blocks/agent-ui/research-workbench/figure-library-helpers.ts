@@ -332,7 +332,7 @@ export function buildCompareAiPrompt(materials: readonly ResearchMaterial[]): st
     const paper = item.paperTitle?.trim()
     const reference = paper && !label.includes(paper) ? label + " · " + paper : label
     const page = item.page ? " · P." + item.page : ""
-    return `${index + 1}. ${reference}${page}`
+    return `${index + 1}. ${reference.replace(/ +/g, " ")}${page}`
   })
   const captions = materials.map((item, index) => {
     const caption = item.captionZh?.trim() || item.caption.trim() || "暂无图注"

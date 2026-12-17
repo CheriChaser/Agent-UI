@@ -163,6 +163,7 @@ function PdfViewport({ data, initialPage }: { data: Uint8Array; initialPage: num
   const [scale, setScale] = React.useState<number | "fit">("fit")
   const [frameWidth, setFrameWidth] = React.useState(0)
   const [heights, setHeights] = React.useState<number[]>([])
+  const [pageWidths, setPageWidths] = React.useState<number[]>([])
   const [page, setPage] = React.useState(1)
   const [range, setRange] = React.useState({ start: 1, end: 2 })
   const bytes = React.useMemo(() => data.slice(), [data])
@@ -211,14 +212,19 @@ function PdfViewport({ data, initialPage }: { data: Uint8Array; initialPage: num
     let cancelled = false
     void (async () => {
       const next: number[] = []
+      const widths: number[] = []
       for (let index = 1; index <= pdf.numPages; index += 1) {
         const pdfPage = await pdf.getPage(index)
         if (cancelled) return
         const base = pdfPage.getViewport({ scale: 1 })
+        widths.push(base.width)
         next.push(Math.ceil(base.height * pageScale(scale, base.width, frameWidth)))
       }
-      if (!cancelled) setHeights(next)
-    })()
+      if (!cancelled) {
+        setPageWidths(widths)
+        setHeights(next)
+      }
+    })().catch((error: unknown) => { if (!cancelled) setError(error instanceof Error ? error.message : "无法读取 PDF 页面") })
     return () => {
       cancelled = true
     }
@@ -258,7 +264,7 @@ function PdfViewport({ data, initialPage }: { data: Uint8Array; initialPage: num
   }
 
   const stepZoom = (direction: -1 | 1) => {
-    const current = scale === "fit" ? 1 : scale
+    const current = pageScale(scale, pageWidths[page - 1] ?? 0, frameWidth)
     setScale(Math.min(4, Math.max(0.25, Math.round((current + direction * 0.25) * 100) / 100)))
   }
 
@@ -266,7 +272,7 @@ function PdfViewport({ data, initialPage }: { data: Uint8Array; initialPage: num
     return <StageNotice phase="unavailable" message={error} />
   }
 
-  const percent = scale === "fit" ? "适应宽度" : `${Math.round(scale * 100)}%`
+  const percent = pageWidths.length ? `${Math.round(pageScale(scale, pageWidths[page - 1] ?? 0, frameWidth) * 100)}%` : "—"
   const pageCount = document?.numPages ?? 0
 
   return (
@@ -278,6 +284,7 @@ function PdfViewport({ data, initialPage }: { data: Uint8Array; initialPage: num
         onScroll={publishScroll}
       >
         <div className="flex flex-col gap-3 p-3">
+          {!heights.length && <p role="status" className="p-6 text-center text-sm text-muted-foreground">正在读取 PDF 页面…</p>}
           {heights.map((height, index) => {
             const pageNumber = index + 1
             const shown = document !== undefined && pageNumber >= range.start && pageNumber <= range.end
@@ -339,11 +346,16 @@ function PdfPageCanvas({
 }) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   const textRef = React.useRef<HTMLDivElement>(null)
+  const [phase, setPhase] = React.useState<"loading" | "ready" | "failed" | "text-failed">("loading")
+  const [attempt, setAttempt] = React.useState(0)
 
   React.useEffect(() => {
     const canvas = canvasRef.current
     const textHost = textRef.current
     if (canvas === null || textHost === null || frameWidth <= 0) return
+    setPhase("loading")
+    textHost.replaceChildren()
+    let painted = false
     let cancelled = false
     let task: RenderTask | undefined
     void (async () => {
@@ -359,35 +371,45 @@ function PdfPageCanvas({
       canvas.style.width = `${viewport.width}px`
       canvas.style.height = `${viewport.height}px`
       const context = canvas.getContext("2d")
-      if (context === null) return
+      if (context === null) throw new Error("无法创建 PDF 画布")
       task = pdfPage.render({ canvasContext: context, viewport, transform: [ratio, 0, 0, ratio, 0, 0] })
-      try {
-        await task.promise
-      } catch (error) {
-        // 滚出视口或改缩放会取消还没画完的页。其余单页绘制失败留白，不打断已经打开的文档。
-        if (cancelled || error instanceof Error) return
-      }
+      await task.promise
       if (cancelled) return
-      textHost.replaceChildren()
+      painted = true
+      setPhase("ready")
       const content = await pdfPage.getTextContent()
       if (cancelled) return
       const layer = new pdfjs.TextLayer({ textContentSource: content, container: textHost, viewport })
       await layer.render()
-    })()
+    })().catch(() => {
+      if (!cancelled) setPhase(painted ? "text-failed" : "failed")
+    })
     return () => {
       cancelled = true
       task?.cancel()
     }
-  }, [document, frameWidth, pageNumber, scale])
+  }, [document, frameWidth, pageNumber, scale, attempt])
 
   return (
-    <div className="relative h-full bg-card shadow-xs">
+    <div className="relative h-full bg-card shadow-xs" data-render-state={phase}>
       <canvas ref={canvasRef} className="block" />
       <div
         ref={textRef}
         data-slot="paper-pdf-text"
         className="absolute inset-0 overflow-hidden leading-none select-text [&_span]:absolute [&_span]:cursor-text [&_span]:whitespace-pre [&_span]:text-transparent"
       />
+      {phase !== "ready" && (
+        <div className="absolute inset-x-0 top-4 flex justify-center">
+          {phase === "loading" ? (
+            <span role="status" className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">正在绘制第 {pageNumber} 页…</span>
+          ) : (
+            <div role="alert" className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm">
+              {phase === "failed" ? "第 " + pageNumber + " 页加载失败" : "本页文字暂时无法选取"}
+              <Button type="button" size="xs" variant="outline" onClick={() => setAttempt(value => value + 1)}>重试</Button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }
