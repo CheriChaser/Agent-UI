@@ -417,7 +417,14 @@ export function FigureMetaHeader({
   React.useEffect(() => {
     if (!openPanel && !editingTitle) return
     const dismiss = (event: KeyboardEvent) => {
-      if (event.isComposing || event.defaultPrevented || event.key !== "Escape") return
+      if (event.isComposing || event.defaultPrevented) return
+      const dialog = barRef.current?.closest('[role="dialog"]')
+      if (dialog?.querySelector('[data-slot="figure-tag-modal"], [data-slot="figure-word-popover"]')) return
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        if (!event.target || !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) event.stopPropagation()
+        return
+      }
+      if (event.key !== "Escape" || event.repeat) return
       event.stopPropagation()
       event.preventDefault()
       if (openPanel) setOpenPanel(null)
@@ -893,14 +900,14 @@ export function OcrImageStage({
   onRecover?: () => void
   onPrev?: () => void
   onNext?: () => void
-  renderFallbackPreview: (item: ResearchMaterial) => React.ReactNode
+  renderFallbackPreview: (item: ResearchMaterial, failed?: boolean) => React.ReactNode
   onSelectTextWithRect: (text: string, anchorRect: DOMRect) => void
   onSelectTerm: (term: ResearchGlossaryTerm, anchorRect: DOMRect) => void
 }) {
   const [imageState, setImageState] = React.useState<{ src: string; failed: boolean }>()
   const currentImage = imageState?.src === material.imageSrc ? imageState : undefined
   const [boxSize, setBoxSize] = React.useState({ width: 640, height: 400 })
-  const hasImage = Boolean(material.imageSrc && !currentImage?.failed)
+  const hasImage = Boolean(material.imageSrc?.trim() && !currentImage?.failed)
   const [zoom, setZoom] = React.useState(1)
   const pan = React.useRef({ x: 0, y: 0 })
   const [spacePanning, setSpacePanning] = React.useState(false)
@@ -925,12 +932,15 @@ export function OcrImageStage({
   }, [material.id])
 
   React.useEffect(() => {
-    if (typeof window === "undefined") return
+    if (!hasImage || typeof window === "undefined") return
     const isEditable = (target: EventTarget | null) =>
       target instanceof HTMLElement &&
       (target.isContentEditable || Boolean(target.closest("input, textarea, select, button, summary, a, [role=button]")))
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || e.code !== "Space" || isEditable(e.target)) return
+      const dialog = wrapperRef.current?.closest('[role="dialog"]')
+      if (dialog?.querySelector('[data-slot="figure-tag-modal"], [data-slot="figure-word-popover"]')) return
+      if (e.target instanceof Element && e.target.closest('[data-slot="figure-reader-sidebar"]')) return
       if (!spacePressedRef.current) {
         spacePressedRef.current = true
         setSpacePanning(true)
@@ -960,7 +970,7 @@ export function OcrImageStage({
       window.removeEventListener("keyup", onKeyUp)
       window.removeEventListener("blur", onBlur)
     }
-  }, [])
+  }, [hasImage])
 
   React.useEffect(() => {
     const el = wrapperRef.current
@@ -1034,7 +1044,7 @@ export function OcrImageStage({
             返回
           </Button>
         ) : null}
-        {hasImage && onToggleTermUnderlines ? (
+        {onToggleTermUnderlines ? (
           <button
             type="button"
             aria-pressed={showTermUnderlines}
@@ -1082,7 +1092,7 @@ export function OcrImageStage({
           onWheel={handleCanvasWheel}
           className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto p-4"
         >
-          {renderFallbackPreview({ ...material, imageSrc: "" })}
+          {renderFallbackPreview(material, Boolean(currentImage?.failed))}
           {onRecover && <Button type="button" size="sm" variant="outline" onClick={onRecover}>查看来源</Button>}
         </div>
         {material.kind !== "table" && ocrBlocks.length > 0 && (

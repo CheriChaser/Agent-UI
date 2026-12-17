@@ -31,7 +31,7 @@ import {
   WordAnchoredTermPopover,
   type WordPopoverState,
 } from "./figure-lightbox-sections"
-import { TagAssignModal } from "./figure-tag-modal"
+import { TagAssignModal, useFigureDialogFocus } from "./figure-tag-modal"
 import type {
   ResearchCustomPurposeTagRecord,
   ResearchFigurePurposeL1,
@@ -89,7 +89,7 @@ export function ResearchFigureLightbox({
   paperDialogueTurns?: readonly ResearchPaperFigureDialogueTurn[]
   dialogueActiveModel?: string
   dialogueFallbackUsed?: boolean
-  renderPreview: (item: ResearchMaterial) => React.ReactNode
+  renderPreview: (item: ResearchMaterial, failed?: boolean) => React.ReactNode
   onSelectMaterial: (item: ResearchMaterial) => void
   onClose: () => void
   onOpenOrigin: (materialId: string) => void
@@ -156,6 +156,7 @@ export function ResearchFigureLightbox({
   const [summaryDraft, setSummaryDraft] = React.useState("")
   const [takeawaysDraft, setTakeawaysDraft] = React.useState("")
   const lightboxRef = React.useRef<HTMLDivElement | null>(null)
+  useFigureDialogFocus(lightboxRef, true)
   const paperKey = material.paperId?.trim() || material.id
   const activePaperKeyRef = React.useRef(paperKey)
   activePaperKeyRef.current = paperKey
@@ -240,17 +241,20 @@ export function ResearchFigureLightbox({
       if (e.isComposing || e.defaultPrevented) return
       if (e.key === "Escape") {
         if (e.repeat) return
-        if (isEditable(e.target) && tagModalMode === null && !editingCaption && !editingExplanation && !wordPopover) return
         e.preventDefault()
         e.stopPropagation()
         if (tagModalMode !== null) {
           setTagModalMode(null)
         } else if (wordPopover) {
           setWordPopover(null)
+        } else if (e.target instanceof HTMLElement && e.target.matches('[data-slot="figure-qa-input"]')) {
+          e.target.blur()
         } else if (editingCaption) {
           setEditingCaption(false)
         } else if (editingExplanation) {
           setEditingExplanation(false)
+        } else if (isEditable(e.target) && e.target instanceof HTMLElement) {
+          e.target.blur()
         } else {
           flushPendingDistill()
           onClose()
@@ -258,12 +262,12 @@ export function ResearchFigureLightbox({
         return
       }
       if (isEditable(e.target) || tagModalMode !== null || editingCaption || editingExplanation || wordPopover) return
-      if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      if (e.key === "ArrowLeft") {
         if (prevItem) {
           e.preventDefault()
           onSelectMaterial(prevItem)
         }
-      } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      } else if (e.key === "ArrowRight") {
         if (nextItem) {
           e.preventDefault()
           onSelectMaterial(nextItem)
@@ -673,6 +677,7 @@ export function ResearchFigureLightbox({
   return (
     <div
       ref={lightboxRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={material.summaryTitleZh ?? material.summaryTagZh ?? material.title}
@@ -704,6 +709,7 @@ export function ResearchFigureLightbox({
 
         <div
           data-slot="figure-reader-sidebar"
+          tabIndex={0}
           className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 py-4"
           onWheel={(e) => e.stopPropagation()}
           onScroll={() => {
@@ -1107,7 +1113,8 @@ export function ResearchFigureCompareView({
 }) {
   const [captionLang, setCaptionLang] = React.useState<"zh" | "en">("zh")
   const bilingual = selected.some(item => item.caption.trim() && item.captionZh?.trim() && item.caption.trim() !== item.captionZh.trim())
-  const language = bilingual ? captionLang : "zh"
+  const hasChinese = selected.some(item => item.captionZh?.trim())
+  const language = bilingual ? captionLang : !hasChinese && selected.some(item => item.caption.trim()) ? "en" : "zh"
   return (
     <div data-slot="figure-compare-view" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-border bg-card px-4 py-3">

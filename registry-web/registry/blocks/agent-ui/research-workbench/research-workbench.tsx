@@ -32,7 +32,7 @@ import { ResearchDetail } from "./research-detail"
 import { ResearchDock } from "./research-dock"
 import { ResearchDossier } from "./research-dossier"
 import { ResearchHome } from "./research-home"
-import { buildCompareAiPrompt } from "./figure-library-helpers"
+import { buildCompareAiPrompt, formatMaterialCardTitle } from "./figure-library-helpers"
 import { libraryViews, type LibraryView } from "./library-contract"
 import { ResearchLibrary } from "./research-library"
 import { ResearchFirstRunModal } from "./research-first-run-flow"
@@ -1134,7 +1134,7 @@ export function ResearchWorkbench({
               }
               const material = materials.find((item) => item.id === materialId)
               if (material) {
-                onQuickPrompt?.(`参考「${material.title}」的设计思路，为当前课题绘制类似图表或方法方案。`)
+                onQuickPrompt?.(`参考「${formatMaterialCardTitle(material)}」的设计思路，为当前课题绘制类似图表或方法方案。`)
               }
               setScreen(topicId !== undefined ? "stream" : "home")
             } } : {})}

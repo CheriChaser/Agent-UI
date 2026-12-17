@@ -15,6 +15,33 @@ const PRESET_TAGS = [
   "PPT 待用",
 ] as const
 
+export function useFigureDialogFocus(ref: React.RefObject<HTMLDivElement | null>, open: boolean) {
+  React.useLayoutEffect(() => {
+    const dialog = ref.current
+    if (!open || !dialog) return
+    const previous = document.activeElement
+    dialog.focus({ preventScroll: true })
+    const containTab = (event: KeyboardEvent) => {
+      if (event.key !== "Tab" || event.defaultPrevented || dialog.querySelector('[role="dialog"]')) return
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'button:enabled, input:enabled, textarea:enabled, select:enabled, a[href], [tabindex="0"]'
+      )).filter(node => node.getClientRects().length && node.tabIndex >= 0)
+      const first = controls[0] ?? dialog
+      const last = controls.at(-1) ?? dialog
+      const current = document.activeElement
+      if (current === dialog || !dialog.contains(current) || current === (event.shiftKey ? first : last)) {
+        event.preventDefault()
+        ;(event.shiftKey ? last : first).focus()
+      }
+    }
+    document.addEventListener("keydown", containTab)
+    return () => {
+      document.removeEventListener("keydown", containTab)
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
+    }
+  }, [open, ref])
+}
+
 export interface TagAssignModalProps {
   open: boolean
   mode: "favorite" | "ppt"
@@ -45,10 +72,15 @@ export function TagAssignModal({
     setCustomTag("")
   }, [open, mode, material.id, material.manualTags])
 
+  const dialogRef = React.useRef<HTMLDivElement>(null)
+  useFigureDialogFocus(dialogRef, open)
   React.useEffect(() => {
     if (!open || typeof window === "undefined") return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!event.isComposing && !event.defaultPrevented && event.key === "Escape") onClose()
+      if (event.isComposing || event.repeat || event.defaultPrevented || event.key !== "Escape") return
+      event.preventDefault()
+      event.stopPropagation()
+      onClose()
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
@@ -75,6 +107,8 @@ export function TagAssignModal({
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={isFavorite ? "收藏给当前课题并打标" : "添加到 PPT 并打标"}

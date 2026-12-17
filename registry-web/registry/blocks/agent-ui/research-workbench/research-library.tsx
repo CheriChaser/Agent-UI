@@ -128,9 +128,9 @@ function paperTableItem(paper: ResearchPaper): PaperTableItem {
   }
 }
 
-function MaterialPreview({ material }: { material: ResearchMaterial }) {
+function MaterialPreview({ material, failed = false }: { material: ResearchMaterial; failed?: boolean }) {
   const [failedSrc, setFailedSrc] = React.useState<string>()
-  if (material.imageSrc && failedSrc !== material.imageSrc) {
+  if (!failed && material.imageSrc?.trim() && failedSrc !== material.imageSrc) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
@@ -146,7 +146,7 @@ function MaterialPreview({ material }: { material: ResearchMaterial }) {
   return (
     <span data-slot={table ? "table-image-missing" : "figure-image-missing"}
       className="flex min-h-28 w-full flex-col items-center justify-center gap-1 p-3 text-center text-xs text-muted-foreground">
-      <strong className="font-medium text-foreground">{table ? "表格原图" : "原图"}{material.imageSrc ? "加载失败" : "不可用"}</strong>
+      <strong className="font-medium text-foreground">{table ? "表格原图" : "原图"}{material.imageSrc?.trim() ? "加载失败" : "不可用"}</strong>
       请查看原文或重新解析论文
     </span>
   )
@@ -290,6 +290,7 @@ export function ResearchLibrary({
   const [upgradingLegacy, setUpgradingLegacy] = React.useState(false)
   const [includeSurveyFigures, setIncludeSurveyFigures] = React.useState(false)
   const [compareIds, setCompareIds] = React.useState<string[]>([])
+  const [comparing, setComparing] = React.useState(false)
   const [lightboxId, setLightboxId] = React.useState<string | null>(null)
   const [paperFilter, setPaperFilter] = React.useState<"all" | ResearchPaperStage>("all")
 
@@ -351,6 +352,9 @@ export function ResearchLibrary({
     return rows.filter(item => matchesMaterialViewMode(item, target, includeSurveyFigures) && matchesMaterialFilter(item, kind))
   }
   const shownMaterials = rowsFor(mode, filter)
+  React.useEffect(() => {
+    if (filter !== "all" && !shownMaterials.length) setFilter("all")
+  }, [filter, shownMaterials.length])
 
   const shownPapers = papers.filter(
     (paper) =>
@@ -606,6 +610,7 @@ export function ResearchLibrary({
                       setFilter(option.key)
                     }}
                     className={cn(
+                      "disabled:cursor-not-allowed disabled:opacity-50",
                       "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 text-xs whitespace-nowrap outline-none transition-colors",
                       active
                         ? "bg-accent/80 font-medium text-foreground"
@@ -1071,7 +1076,7 @@ export function ResearchLibrary({
                       data-slot="custom-purpose-l2-add"
                       disabled={addingPurpose || !newPurposeL2.trim()}
                       onClick={() => void handleAddCustomPurpose()}
-                      className="inline-flex h-6 cursor-pointer items-center gap-0.5 rounded-md border border-border/80 bg-background px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                      className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border px-2 text-xs disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <PlusIcon className="size-3" aria-hidden />
                       添加
@@ -1133,7 +1138,13 @@ export function ResearchLibrary({
         </div>
       ) : null}
 
-      {(feedback || degradedReason) && <p role="status" className="px-4 py-1 text-xs text-muted-foreground">{feedback || degradedReason}</p>}
+      {degradedReason && <p role="status" className="px-4 py-1 text-xs text-muted-foreground">{degradedReason}</p>}
+      {feedback && (
+        <div role="status" className="flex items-center justify-between px-4 py-1 text-xs">
+          {feedback}
+          <button type="button" onClick={() => setFeedback("")} className="cursor-pointer underline">关闭提示</button>
+        </div>
+      )}
       {libraryData.feedback && <p role="status" className="border-b border-border/50 px-4 py-1.5 text-xs text-foreground">{libraryData.feedback}</p>}
 
       <div
@@ -1157,7 +1168,7 @@ export function ResearchLibrary({
               renderPreview={(item) => <MaterialPreview material={item} />}
               onRemove={toggleCompare}
               onClearAll={() => setCompareIds([])}
-              onOpen={setLightboxId}
+              onOpen={(id) => { setComparing(true); setLightboxId(id) }}
               {...(onCompareWithAi ? { onCompareWithAi } : {})}
             />
           </div>
@@ -1195,12 +1206,13 @@ export function ResearchLibrary({
                   <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-muted/20 px-3 py-2">
                     <button
                       type="button"
-                      aria-label={checked ? "移出对比看图" : "加入对比看图"}
+                      aria-label={checked ? "移出对比看图" : validCompareIds.length >= 4 ? "已满 4 幅" : "加入对比看图"}
                       aria-pressed={checked}
                       data-compare-check={material.id}
                       disabled={!checked && validCompareIds.length >= 4}
                       onClick={() => toggleCompare(material.id)}
                       className={cn(
+                        "disabled:cursor-not-allowed disabled:opacity-50",
                         "inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 text-xs transition-colors",
                         checked
                           ? "border-primary bg-primary/15 font-medium text-foreground"
@@ -1242,16 +1254,12 @@ export function ResearchLibrary({
                     data-slot="research-library-card"
                     data-material-id={material.id}
                     data-kind={material.kind}
-                    onClick={() => setLightboxId(material.id)}
+                    onClick={() => { setComparing(false); setLightboxId(material.id) }}
                     className="flex w-full min-w-0 cursor-pointer flex-col text-left outline-none transition-colors hover:bg-accent/25 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
                   >
                     <span
                       data-slot="research-library-preview"
-                      className={cn(
-                        "flex w-full items-center justify-center overflow-hidden border-b border-border/50 bg-muted/35",
-                        "min-h-28",
-                        material.imageSrc ? "" : "p-3"
-                      )}
+                      className="flex min-h-28 w-full items-center justify-center overflow-hidden border-b border-border/50 bg-muted/35"
                     >
                       <MaterialPreview material={material} />
                     </span>
@@ -1327,6 +1335,7 @@ export function ResearchLibrary({
             {...(onCompareExperimentsV2 ? { onCompareV2: onCompareExperimentsV2 } : {})}
             onOpenArchitectureFigure={(figureMaterialId) => {
               setView("materials")
+              setComparing(false)
               setLightboxId(figureMaterialId)
             }}
             {...(onUpgradeLegacyPapers ? { onUpgradeLegacy: () => handleUpgradeLegacy() } : {})}
@@ -1403,7 +1412,7 @@ export function ResearchLibrary({
       {activeLightboxMaterial ? (
         <ResearchFigureLightbox
           material={activeLightboxMaterial}
-          allMaterials={shownMaterials.includes(activeLightboxMaterial) ? shownMaterials : mergedMaterials}
+          allMaterials={comparing ? selectedCompareMaterials : shownMaterials.includes(activeLightboxMaterial) ? shownMaterials : mergedMaterials}
           glossaryTerms={glossaryTerms}
           customPurposeTags={mergedCustomPurposeTags}
           {...(activeLightboxPaperId && paperDialogues[activeLightboxPaperId]
@@ -1411,7 +1420,7 @@ export function ResearchLibrary({
             : {})}
           {...(activeTopicTitle ? { activeTopicTitle } : {})}
           {...(activeTopicId ? { activeTopicId } : {})}
-          renderPreview={(item) => <MaterialPreview material={item} />}
+          renderPreview={(item, failed) => <MaterialPreview material={item} failed={Boolean(failed)} />}
           onSelectMaterial={(item) => setLightboxId(item.id)}
           onClose={() => setLightboxId(null)}
           onOpenOrigin={(materialId) => {

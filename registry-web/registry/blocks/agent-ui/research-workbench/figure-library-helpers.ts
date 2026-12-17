@@ -137,6 +137,7 @@ export function matchesMaterialViewMode(
   if (mode === "overview") {
     if (!includeSurveyFigures && material.paperType === "survey") return false
     return (
+      material.kind === "method" ||
       OVERVIEW_TAXONOMIES.has(taxonomy) ||
       primaryL1 === "method_system" ||
       primaryL1 === "background_problem"
@@ -407,7 +408,7 @@ export function getExplanationSectionHeadings(
   takeawaysHeading: string
   metricsHeading: string
 } {
-  const isFlowStructure = OVERVIEW_TAXONOMIES.has(taxonomy)
+  const isFlowStructure = kind !== "table" && OVERVIEW_TAXONOMIES.has(taxonomy)
   return {
     summaryHeading: isFlowStructure
       ? "视觉动线与流程拆解"
