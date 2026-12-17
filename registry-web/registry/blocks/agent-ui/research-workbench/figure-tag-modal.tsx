@@ -48,7 +48,7 @@ export function TagAssignModal({
   React.useEffect(() => {
     if (!open || typeof window === "undefined") return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose()
+      if (!event.isComposing && !event.defaultPrevented && event.key === "Escape") onClose()
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
@@ -156,7 +156,7 @@ export function TagAssignModal({
               value={customTag}
               onChange={(e) => setCustomTag(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (!e.nativeEvent.isComposing && e.key === "Enter") {
                   e.preventDefault()
                   addCustomTag()
                 }

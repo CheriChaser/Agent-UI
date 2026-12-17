@@ -11,6 +11,7 @@ import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
 import {
   buildCompareAiPrompt,
+  formatMaterialCardTitle,
   buildStructuredExplanation,
   findMatchingGlossaryTerm,
   findTableNotesGlossaryTerm,
@@ -236,16 +237,27 @@ export function ResearchFigureLightbox({
       setWordPopover(null)
     }
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.defaultPrevented) return
       if (e.key === "Escape") {
-        if (wordPopover) {
+        if (e.repeat) return
+        if (isEditable(e.target) && tagModalMode === null && !editingCaption && !editingExplanation && !wordPopover) return
+        e.preventDefault()
+        e.stopPropagation()
+        if (tagModalMode !== null) {
+          setTagModalMode(null)
+        } else if (wordPopover) {
           setWordPopover(null)
+        } else if (editingCaption) {
+          setEditingCaption(false)
+        } else if (editingExplanation) {
+          setEditingExplanation(false)
         } else {
           flushPendingDistill()
           onClose()
         }
         return
       }
-      if (isEditable(e.target)) return
+      if (isEditable(e.target) || tagModalMode !== null || editingCaption || editingExplanation || wordPopover) return
       if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
         if (prevItem) {
           e.preventDefault()
@@ -264,7 +276,7 @@ export function ResearchFigureLightbox({
       document.removeEventListener("pointerdown", handlePointerDown)
       document.removeEventListener("keydown", handleKeyDown)
     }
-  }, [wordPopover, prevItem, nextItem, onSelectMaterial, onClose, flushPendingDistill])
+  }, [tagModalMode, editingCaption, editingExplanation, wordPopover, prevItem, nextItem, onSelectMaterial, onClose, flushPendingDistill])
 
   React.useEffect(() => {
     pendingQaRef.current.existing = material.qaInsights ?? []
@@ -296,7 +308,8 @@ export function ResearchFigureLightbox({
     () => activeDialogueTurns.map((t) => ({ role: t.role, content: t.content })),
     [activeDialogueTurns]
   )
-  const rawSummaryText = material.deepExplanation?.summaryZh?.trim() || ""
+  const summary = material.deepExplanation?.summaryZh?.trim() || ""
+  const rawSummaryText = summary.includes("PREVIEW_NOT_ANALYZED") ? "" : summary
   const structuredExplanation = React.useMemo(
     () => buildStructuredExplanation(rawSummaryText),
     [rawSummaryText]
@@ -670,6 +683,7 @@ export function ResearchFigureLightbox({
       <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(18rem,45%)_minmax(16rem,1fr)] overflow-hidden @3xl/reader:grid-cols-[minmax(0,1.25fr)_minmax(22rem,1fr)] @3xl/reader:grid-rows-[minmax(0,1fr)]">
         <div className="flex min-h-0 min-w-0 flex-col border-b border-border/70 p-3 @3xl/reader:border-r @3xl/reader:border-b-0">
           <OcrImageStage
+            key={JSON.stringify([material.id, material.imageSrc])}
             material={material}
             ocrBlocks={material.ocrBlocks ?? []}
             terms={mergedTerms}
@@ -679,6 +693,7 @@ export function ResearchFigureLightbox({
               flushPendingDistill()
               onClose()
             }}
+            onRecover={() => onOpenOrigin(material.id)}
             onPrev={() => prevItem && onSelectMaterial(prevItem)}
             onNext={() => nextItem && onSelectMaterial(nextItem)}
             renderFallbackPreview={renderPreview}
@@ -761,7 +776,7 @@ export function ResearchFigureLightbox({
                       disabled={langKey === "zh" ? !hasZh : !hasEn || material.caption.trim() === material.captionZh?.trim()}
                       onClick={() => { setEditingCaption(false); setCaptionLang(langKey) }}
                       className={cn(
-                        "cursor-pointer rounded-full px-2.5 py-0.5 text-xs transition-colors",
+                        "cursor-pointer rounded-full px-2.5 py-0.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60",
                         effectiveLang === langKey ? "bg-card font-medium text-card-foreground shadow-2xs" : "font-normal text-muted-foreground hover:text-foreground"
                       )}
                     >
@@ -879,7 +894,7 @@ export function ResearchFigureLightbox({
               </div>
             ) : isNoAddition && !rawSummaryText ? (
               <div data-slot="figure-explanation-empty" className="min-h-6" />
-            ) : isAnalysisFailed && !rawSummaryText ? (
+            ) : isAnalysisFailed && !isAnalysisBusy && !rawSummaryText ? (
               <div role="alert" data-slot="figure-analysis-error" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-foreground">
                 <span>
                   {analysisState === "unconfigured"
@@ -911,7 +926,7 @@ export function ResearchFigureLightbox({
                   </div>
                 ) : null}
 
-                {rawSummaryText && !rawSummaryText.includes("PREVIEW_NOT_ANALYZED") ? (
+                {rawSummaryText ? (
                   <ol data-slot="figure-explanation-paragraphs" className="flex flex-col gap-2">
                     {structuredExplanation.steps.map((step, pIdx) => (
                       <li key={`exp-p-${pIdx}`} data-slot="figure-explanation-paragraph" className="flex items-start gap-2.5 rounded-lg border border-border/50 bg-background/70 px-3 py-2">
@@ -1079,16 +1094,20 @@ export function ResearchFigureCompareView({
   selected,
   renderPreview,
   onRemove,
+  onOpen,
   onClearAll,
   onCompareWithAi,
 }: {
   selected: readonly ResearchMaterial[]
   renderPreview: (item: ResearchMaterial) => React.ReactNode
   onRemove: (materialId: string) => void
+  onOpen?: (id: string) => void
   onClearAll?: () => void
   onCompareWithAi?: (materials: ResearchMaterial[], prompt: string) => void
 }) {
   const [captionLang, setCaptionLang] = React.useState<"zh" | "en">("zh")
+  const bilingual = selected.some(item => item.caption.trim() && item.captionZh?.trim() && item.caption.trim() !== item.captionZh.trim())
+  const language = bilingual ? captionLang : "zh"
   return (
     <div data-slot="figure-compare-view" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-border bg-card px-4 py-3">
@@ -1106,12 +1125,13 @@ export function ResearchFigureCompareView({
               <button
                 key={k}
                 type="button"
-                aria-pressed={captionLang === k}
+                aria-pressed={language === k}
+                disabled={!bilingual}
                 data-compare-lang-btn={k}
                 onClick={() => setCaptionLang(k)}
                 className={cn(
-                  "cursor-pointer rounded-full px-2.5 py-0.5 text-xs transition-colors",
-                  captionLang === k ? "bg-card font-medium text-card-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
+                  "cursor-pointer rounded-full px-2.5 py-0.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+                  language === k ? "bg-card font-medium text-card-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 {k === "zh" ? "中文" : "英文"}
@@ -1146,17 +1166,22 @@ export function ResearchFigureCompareView({
               <article key={item.id} data-slot="figure-compare-card" className="flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <strong className="line-clamp-1 text-sm font-semibold text-foreground">{item.summaryTagZh ?? item.title}</strong>
+                    <strong className="line-clamp-1 text-sm font-semibold text-foreground">{formatMaterialCardTitle(item)}</strong>
                     {item.paperTitle ? (
                       <span className="block truncate text-xs text-muted-foreground tabular-nums">
                         {item.paperTitle}{item.page !== undefined ? ` · P.${item.page}` : ""}
                       </span>
                     ) : null}
                   </div>
-                  <Button type="button" variant="ghost" size="xs" onClick={() => onRemove(item.id)}>移出</Button>
+                  <Button type="button" variant="ghost" size="xs" aria-label={"移出对比：" + formatMaterialCardTitle(item)} onClick={() => onRemove(item.id)}>移出</Button>
                 </div>
                 <div className="flex h-48 items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-muted/30 p-3">
-                  {renderPreview(item)}
+                  {onOpen ? (
+                    <button type="button" className="flex size-full cursor-pointer items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:ring-ring"
+                      aria-label={"查看详情：" + formatMaterialCardTitle(item)} onClick={() => onOpen(item.id)}>
+                      {renderPreview(item)}
+                    </button>
+                  ) : renderPreview(item)}
                 </div>
                 {dirs.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
@@ -1174,9 +1199,9 @@ export function ResearchFigureCompareView({
                   </div>
                 ) : null}
                 <p className="text-xs/relaxed text-muted-foreground">
-                  {captionLang === "zh" ? (item.captionZh ?? item.caption) : item.caption}
+                  {language === "zh" ? (item.captionZh?.trim() || item.caption.trim() || "暂无图注") : (item.caption.trim() || item.captionZh?.trim() || "暂无图注")}
                 </p>
-                {item.deepExplanation?.summaryZh ? (
+                {item.deepExplanation?.summaryZh && !item.deepExplanation.summaryZh.includes("PREVIEW_NOT_ANALYZED") ? (
                   <p className="mt-auto rounded-lg bg-muted/35 px-3 py-2 text-xs/relaxed text-foreground">
                     {item.deepExplanation.summaryZh}
                   </p>

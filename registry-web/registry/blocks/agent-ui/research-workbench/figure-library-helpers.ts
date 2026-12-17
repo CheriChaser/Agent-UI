@@ -111,6 +111,7 @@ const OVERVIEW_TAXONOMIES: ReadonlySet<ResearchFigureTaxonomy> = new Set([
   "evolution_timeline",
   "taxonomy_tree",
   "hardware_setup",
+  "method_table",
 ])
 
 const BENCHMARK_TAXONOMIES: ReadonlySet<ResearchFigureTaxonomy> = new Set([
@@ -325,8 +326,8 @@ export function buildFallbackGlossaryTerm(
 export function buildCompareAiPrompt(materials: readonly ResearchMaterial[]): string {
   const header = `请横向对比以下 ${materials.length} 幅科研图表，梳理方法机制差异、指标升降得失与潜在研究空白：`
   const rows = materials.map((item, index) => {
-    const label = item.summaryTagZh ?? item.title
-    const cap = item.captionZh ?? item.caption
+    const label = formatMaterialCardTitle(item)
+    const cap = item.captionZh?.trim() || item.caption?.trim() || "暂无图注"
     return `${index + 1}. 【${label}】(${item.paperTitle ?? "未命名论文"}${item.page !== undefined ? ` P.${item.page}` : ""})：${cap}`
   })
   return [header, ...rows].join("\n")
