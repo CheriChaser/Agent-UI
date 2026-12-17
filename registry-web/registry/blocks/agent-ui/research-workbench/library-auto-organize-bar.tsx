@@ -143,7 +143,7 @@ export function LibraryAutoOrganizeBar({
                 ? `正在处理《${effective.currentPaperTitle}》· ${stageLabelZh(effective.stage)}`
                 : `${stageLabelZh(effective.stage)}（队列 ${Math.max(1, effective.queuedPapers)} 篇）`
               : allReady
-                ? `共 ${total} 篇 · 图表、文字虚线句与实验指标已就绪`
+                ? `共 ${total} 篇 · 图表、文字原句与实验指标已就绪`
                 : total === 0
                   ? "全局库下载 PDF 后将自动整理图表、精选原句与实验指标"
                   : `已完成 ${done}/${total} 篇${effective.queuedPapers > 0 ? ` · 队列 ${effective.queuedPapers} 篇` : ""}`}

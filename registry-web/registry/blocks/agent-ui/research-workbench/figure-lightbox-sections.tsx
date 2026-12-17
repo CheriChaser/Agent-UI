@@ -1085,9 +1085,11 @@ export function OcrImageStage({
       </div>
       <div className="flex items-center gap-2">
         {hasImage && onDerive && <Button type="button" variant="outline" size="xs" data-slot="figure-derive-new" onClick={onDerive}>参考构图开新图</Button>}
+        {hasImage && <Button type="button" size="xs" variant="ghost" aria-label="缩小原图" disabled={zoom <= 0.5} onClick={() => setZoom(value => Math.max(0.5, value - 0.25))}>−</Button>}
         {hasImage && <span data-slot="figure-zoom-badge" className="rounded-full border border-border/70 bg-card px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
           {Math.round(zoom * 100)}%
         </span>}
+        {hasImage && <Button type="button" size="xs" variant="ghost" aria-label="放大原图" disabled={zoom >= 4} onClick={() => setZoom(value => Math.min(4, value + 0.25))}>+</Button>}
         {hasImage ? (
           <a
             href={material.imageSrc}

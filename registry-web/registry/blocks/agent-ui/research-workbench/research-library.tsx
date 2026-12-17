@@ -487,6 +487,43 @@ export function ResearchLibrary({
   const paperCount = (key: "all" | ResearchPaperStage) =>
     key === "all" ? papers.length : papers.filter((p) => p.stage === key).length
 
+  const typeFilters = (
+    <div role="tablist" aria-label="素材类型" className="flex min-w-0 items-center gap-0.5 overflow-x-auto">
+      {FILTERS.map((option) => {
+        const active = filter === option.key
+        const count = rowsFor(mode, option.key).length
+        const alternate = mode === "overview" ? "benchmark" : "overview"
+        const switchView = (mode === "overview" || mode === "benchmark") && option.key !== "all" &&
+          count === 0 && rowsFor(alternate, option.key).length > 0
+        const destination = alternate === "overview" ? "主图" : "结果基准图"
+        return (
+          <button
+            key={option.key}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            data-material-filter={option.key}
+            disabled={!count && !switchView && option.key !== "all"}
+            onClick={() => {
+              if (switchView) setMode(alternate)
+              setFilter(option.key)
+            }}
+            className={cn(
+              "disabled:cursor-not-allowed disabled:opacity-50",
+              "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 text-xs whitespace-nowrap outline-none transition-colors",
+              active
+                ? "bg-accent/80 font-medium text-foreground"
+                : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+            )}
+          >
+            <span>{option.label}</span>
+            <span className="text-muted-foreground/80 tabular-nums">{switchView ? "→ " + destination : count}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+
   return (
     <div
       data-slot="research-library"
@@ -594,41 +631,7 @@ export function ResearchLibrary({
                 )
               })}
             </div>
-            {mode === "compare" && <span className="shrink-0 text-xs text-muted-foreground">筛选候选图表</span>}
-            <div role="tablist" aria-label="素材类型" className="flex min-w-0 items-center gap-0.5 overflow-x-auto">
-              {FILTERS.map((option) => {
-                const active = filter === option.key
-                const count = rowsFor(mode, option.key).length
-                const alternate = mode === "overview" ? "benchmark" : "overview"
-                const switchView = (mode === "overview" || mode === "benchmark") && option.key !== "all" &&
-                  count === 0 && rowsFor(alternate, option.key).length > 0
-                const destination = alternate === "overview" ? "主图" : "结果基准图"
-                return (
-                  <button
-                    key={option.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    data-material-filter={option.key}
-                    disabled={!count && !switchView && option.key !== "all"}
-                    onClick={() => {
-                      if (switchView) setMode(alternate)
-                      setFilter(option.key)
-                    }}
-                    className={cn(
-                      "disabled:cursor-not-allowed disabled:opacity-50",
-                      "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 text-xs whitespace-nowrap outline-none transition-colors",
-                      active
-                        ? "bg-accent/80 font-medium text-foreground"
-                        : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
-                    )}
-                  >
-                    <span>{option.label}</span>
-                    <span className="text-muted-foreground/80 tabular-nums">{switchView ? "→ " + destination : count}</span>
-                  </button>
-                )
-              })}
-            </div>
+            {mode !== "compare" && typeFilters}
           </div>
         ) : view === "papers" ? (
           <div
@@ -1177,7 +1180,10 @@ export function ResearchLibrary({
               onOpen={(id) => { setComparing(true); setLightboxId(id) }}
               {...(onCompareWithAi ? { onCompareWithAi } : {})}
             />
-            {shownMaterials.length > 0 && <h3 className="mt-5 border-t border-border pt-4 text-sm font-medium">其他候选图表 · {shownMaterials.length}</h3>}
+            <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-4">
+              <h3 className="text-sm font-medium">其他候选图表 · {shownMaterials.length}</h3>
+              {typeFilters}
+            </div>
           </div>
         ) : null}
         {view === "materials" ? (

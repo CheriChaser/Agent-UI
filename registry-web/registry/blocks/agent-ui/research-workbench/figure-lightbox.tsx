@@ -324,7 +324,7 @@ export function ResearchFigureLightbox({
     [rawSummaryText]
   )
   const activeCaptionText =
-    effectiveLang === "zh" ? (material.captionZh ?? material.caption) : material.caption
+    effectiveLang === "zh" ? (material.captionZh?.trim() || material.caption) : material.caption
   const captionParagraphs = React.useMemo(
     () => splitCaptionParagraphs(activeCaptionText),
     [activeCaptionText]
@@ -1143,7 +1143,7 @@ export function ResearchFigureCompareView({
                   language === k ? "bg-card font-medium text-card-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {k === "zh" ? "中文" : "英文"}
+                {k === "zh" ? (hasChinese ? "中文" : "暂无中文") : "英文"}
               </button>
             ))}
           </div>
@@ -1210,7 +1210,7 @@ export function ResearchFigureCompareView({
                     ))}
                   </div>
                 ) : null}
-                <p className="text-sm/relaxed text-foreground/85">
+                <p className="text-sm/relaxed font-normal text-foreground/85">
                   {language === "zh" ? (item.captionZh?.trim() || item.caption.trim() || "暂无图注") : (item.caption.trim() || item.captionZh?.trim() || "暂无图注")}
                 </p>
                 {item.deepExplanation?.summaryZh && !item.deepExplanation.summaryZh.includes("PREVIEW_NOT_ANALYZED") ? (
