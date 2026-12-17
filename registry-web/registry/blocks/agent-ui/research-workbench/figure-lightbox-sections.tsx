@@ -1214,7 +1214,7 @@ export function OcrImageStage({
           />
         </div>
       </div>
-
+      {zoom > 1 && <span data-slot="figure-pan-hint" className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-card/95 px-2 py-1 text-xs text-muted-foreground shadow-sm">按住鼠标中键拖动平移</span>}
     </div>
   )
 }

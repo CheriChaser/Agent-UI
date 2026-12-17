@@ -3020,13 +3020,23 @@ export function ComposerPanel({
       attachments.length > 0) &&
     (allowSubmitWhileStreaming || !isStreaming)
 
-  // 自适应多行高度 (1 行起步，最高 200px)
+  const [expanded, setExpanded] = React.useState(false)
+  const [canExpand, setCanExpand] = React.useState(false)
   React.useLayoutEffect(() => {
     const el = textareaRef.current
     if (!el) return
-    el.style.height = "0px"
-    el.style.height = `${Math.min(200, Math.max(48, el.scrollHeight))}px`
-  }, [text])
+    const measure = () => {
+      el.style.height = "0px"
+      const height = el.scrollHeight
+      const limit = expanded ? Math.max(200, window.innerHeight * 0.55) : 200
+      el.style.height = `${Math.min(limit, Math.max(48, height))}px`
+      setCanExpand(height > 200)
+      if (height <= 200) setExpanded(false)
+    }
+    measure()
+    window.addEventListener("resize", measure)
+    return () => window.removeEventListener("resize", measure)
+  }, [text, expanded])
 
   function updateText(next: string, caretPos?: number) {
     if (value === undefined) setInternalText(next)
@@ -3295,8 +3305,15 @@ export function ComposerPanel({
               )
             }}
             onKeyDown={handleKeyDown}
-            className="block max-h-52 w-full resize-none bg-transparent text-sm leading-relaxed text-foreground outline-none placeholder:text-transparent"
+            className="block w-full resize-none overflow-y-auto bg-transparent text-sm font-normal leading-relaxed text-foreground outline-none placeholder:text-transparent"
           />
+          {canExpand && (
+            <button type="button" data-slot="composer-expand" aria-expanded={expanded}
+              className="mt-1 text-xs text-muted-foreground hover:text-foreground"
+              onClick={() => setExpanded(value => !value)}>
+              {expanded ? "收起输入框" : "展开查看完整草稿"}
+            </button>
+          )}
         </div>
 
         {/* 模块 4 & 5：底部双侧控制工具栏 */}
